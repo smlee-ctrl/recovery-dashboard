@@ -1289,7 +1289,7 @@ dd{margin:0;color:var(--muted)}
   --ease:cubic-bezier(.2,0,0,1);
   --dur:160ms;
 }
-html,body{font-family:var(--sans);font-size:var(--fs-body);background:var(--fill-base);color:var(--text);letter-spacing:0}
+html,body{font-family:var(--sans);font-size:var(--fs-body);background:var(--gw-background);color:var(--text);letter-spacing:0}
 body{font-variant-numeric:tabular-nums}
 h1{font-size:var(--fs-display);font-weight:600;letter-spacing:-.02em;line-height:1.2}
 h2{font-size:var(--fs-title);font-weight:600;letter-spacing:0}
@@ -1307,26 +1307,14 @@ svg text{font-family:var(--sans);font-variant-numeric:tabular-nums}
 .board{gap:var(--space-20)}
 .card,.heat,.grid2,.conns,.causes,.sx-grid{gap:var(--space-16)}
 
-/* Solid surfaces. The room photo and stacked glass stay in the DOM; they are not shown. */
-.gw-room,.gw-bloom,.gw-room-shade,#bg,.glass>.glare,.glass>.gfx,.gfx::before,.gfx::after,.glass::before,.nimbus-glass,.nimbus-host,.nimbus-water,.nimbus-drop{display:none !important}
-.gw-topbar,.gw-main{
-  background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;
-  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-.gw-topbar{height:auto !important;padding:0 0 var(--space-16) !important;margin:0 !important}
-.gw-main{padding:0 !important}
-.glass,.glass.dense,.card,.welcome,.bxcard,.w,.signin,.sheetpanel,.editbar{
-  background:var(--fill-elevated) !important;
-  border:0 !important;
-  box-shadow:none !important;
-  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-  border-radius:var(--r-card) !important}
+/* The room photo stays fixed behind every tab. Glass panels sit on top of it. */
+.gw-room,.gw-bloom,.gw-room-shade{display:block !important}
+#bg{display:none}
+.gw-topbar{height:auto !important;padding:0 var(--space-20) !important;margin:0 0 var(--space-16) !important}
 .card,.welcome,.bxcard,.w,.signin,.sheetpanel{padding:var(--pad-card) !important}
-.cause,.conn,.sx-panel,.lift,.slot,.sumcard,.drow,.mdetail,.plansess,.draftrow,.entry,.tot,.item,.cprop,.sx-result,.sx-warn,.sx-care,.mt-lift{
-  background:var(--fill-inset) !important;
-  border:0 !important;
-  box-shadow:none !important;
-  backdrop-filter:none !important;
-  border-radius:var(--r-inset) !important}
+.glass,.card,.welcome,.bxcard,.w,.signin,.sheetpanel,.editbar,.cause,.conn,.sx-panel,.lift,.slot,.sumcard,.drow,.mdetail{
+  border-radius:var(--r-card) !important}
+.cause,.conn,.sx-panel,.lift,.slot,.sumcard,.drow,.mdetail{border-radius:var(--r-inset) !important}
 .kv div,.row,.sheethead,th,td,.cause .t,.sheetex li{border-color:var(--separator) !important;border-width:0 0 0.5px !important}
 .drop{border:0.5px dashed var(--separator) !important;border-radius:var(--r-inset) !important;background:transparent !important}
 
@@ -1369,13 +1357,10 @@ svg text{font-family:var(--sans);font-variant-numeric:tabular-nums}
 select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;text-align-last:start;border-radius:var(--r-control);border:0.5px solid var(--separator);background:var(--fill-inset);color:var(--text);min-height:32px;padding:var(--space-8) var(--space-12)}
 .field input,.field select,.field textarea,.box,.signin-email input{border:0.5px solid var(--separator) !important;border-radius:var(--r-inset) !important;background:var(--fill-inset);font-size:var(--fs-body)}
 
-/* Navigation is a segmented control, not a glass capsule. */
-.nimbus-nav{
-  background:var(--fill-elevated) !important;border-radius:calc(var(--r-control) + 2px) !important;
-  box-shadow:none !important;border:0.5px solid var(--separator);padding:2px;gap:2px}
-.nimbus-item{border-radius:var(--r-control) !important;height:44px;width:auto;min-width:88px;font-size:var(--fs-caption);background:transparent;box-shadow:none !important}
-.nimbus-item::before{display:none !important}
-.nimbus-item[aria-current="page"]{background:var(--fill-inset);color:var(--text)}
+/* Tabs stay glass. The selected tab does not paint a new page background. */
+.nimbus-nav{background:transparent !important;box-shadow:none !important}
+.nimbus-item{height:44px;width:auto;min-width:88px;font-size:var(--fs-caption);background:transparent !important}
+.nimbus-item[aria-current="page"]{background:transparent !important;color:var(--text)}
 .nimbus-label{height:auto;line-height:1.2;font-size:var(--fs-caption)}
 .nv-ico img{animation:none !important;transition:opacity var(--dur) var(--ease)}
 .coachfab{box-shadow:none !important}
@@ -1411,14 +1396,11 @@ select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;t
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
-.gw-topbar.glass,.gw-main.glass.gw-shell{
-  background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;
-  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 .gw-navdock,.gw-main>.gw-navdock{
   position:fixed !important;left:0;right:0;bottom:0;margin:0 !important;z-index:40;
   display:flex !important;justify-content:center;
   padding:var(--space-8) var(--space-20) calc(var(--space-8) + env(safe-area-inset-bottom,0px));
-  background:var(--fill-base);pointer-events:none}
+  background:transparent !important;pointer-events:none}
 .app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important}
 .gauge{position:relative}
 .gauge-readout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-4);pointer-events:none;text-align:center;padding:var(--space-16)}
