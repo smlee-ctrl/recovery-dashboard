@@ -25,30 +25,23 @@ Liquid-glass refraction renders fully in Chromium browsers (Chrome, Edge, Arc). 
 
 ## Saving data
 
-The same page runs in two places:
-
-- **Inside Claude** (as an artifact): saves through Claude, and Google Calendar can connect live through the Claude connector.
-- **On Vercel**: saves to Supabase. People sign in with Google; each person's logs, layout, imports and set videos are private to them through row-level security. Google Calendar imports `.ics` files here.
-
-## Deploy (Vercel + Supabase)
-
-1. In Supabase, run `supabase/migrations/20261108000000_recovery_dashboard.sql` (SQL editor, or `supabase db push`). It creates the `rd_docs` table and a private `videos` bucket.
-2. In Supabase → Authentication → Providers, turn on **Google** with a Google OAuth client. Add your Vercel URL under Authentication → URL Configuration (Site URL and Redirect URLs).
-3. Put the project URL and publishable (anon) key in `config.js`.
-4. Import the repo in Vercel as a static site (no build command, output = repo root). Every push to `main` redeploys.
+The page was built as a Claude artifact. Logs, layout, imports and videos are saved through the artifact runtime (`window.claude`). Opened anywhere else, the dashboard and analysis still work, but new entries reset on reload. To keep data on your own host, replace `connect()`, `addLog()`, `savePrefs()` and `persistSource()` in `src/app.js` with localStorage or a backend.
 
 ## Project layout
 
 ```
-index.html        built page (deployed by Vercel)
-config.js         Supabase URL + publishable key for the Vercel build
-supabase/         database migration
-src/head.html     <head> and all CSS
+index.html        built page (ready to deploy)
+src/head.html     document head and CSS
 src/body.html     markup
 src/app.js        app logic
-data/whoop.json   embedded sample WHOOP history
+src/fx.js         shared visual effects
+src/session.js    session and meet mode
+src/body/         3D body
+data/starter.json empty WHOOP table embedded in the public build
 build.sh          rebuilds index.html from src/ and data/
 ```
+
+Type and spacing use four font-size tokens (12, 15, 17, 22px) and an 8-point spacing scale. The UI font is the Apple system stack.
 
 After editing anything in `src/` or `data/`, run `./build.sh`.
 
