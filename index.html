@@ -1091,6 +1091,10 @@ body.sheet-open{overflow:hidden}
 /* connections */
 .conns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:14px}
 .conn{background:var(--well);border-radius:18px;padding:16px;display:grid;gap:10px;align-content:start}
+.devpick{display:grid;gap:2px}
+.devicehow{display:grid;gap:6px}
+.devicehow ol{margin:0;padding-left:1.25em;display:grid;gap:4px}
+.devicehow li{color:var(--muted);font-size:var(--fs-body)}
 .connhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .cstate{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-caption);color:var(--muted)}
 .cstate i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
@@ -1669,6 +1673,19 @@ select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;t
       <p class="muted">Import an export, or connect where a live link exists.</p>
     </div>
     <div class="conns">
+      <div class="conn" id="devices">
+        <div class="connhead"><h3>Devices</h3><span class="cstate" id="deviceState"><i></i><span>Not chosen</span></span></div>
+        <span class="soonchip">Live sync coming soon</span>
+        <p class="muted">Choose where Myo should connect. A connected device will send heart rate, HRV, workouts, and sleep here, and can show session cues. Live sync needs the Myo iPhone app, which is not available yet.</p>
+        <div class="devpick" role="group" aria-label="Devices to connect">
+          <label class="check"><input type="checkbox" data-device="watch">Apple Watch</label>
+          <label class="check"><input type="checkbox" data-device="iphone">iPhone</label>
+          <label class="check"><input type="checkbox" data-device="whoop">WHOOP</label>
+          <label class="check"><input type="checkbox" data-device="other">Other wearables</label>
+        </div>
+        <div id="deviceHow"></div>
+        <p class="msgline" id="deviceMsg" aria-live="polite"></p>
+      </div>
       <div class="conn">
         <div class="connhead"><h3>WHOOP</h3><span class="cstate" id="whoopState"><i></i><span>Built-in export</span></span></div>
         <div class="modeseg" role="group" aria-label="WHOOP: how to bring data in" data-src="whoop"><button type="button" data-mode="import" aria-pressed="true">Import</button><button type="button" data-mode="connect" aria-pressed="false">Connect</button></div>
@@ -1726,7 +1743,7 @@ select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;t
       <dt>Your WHOOP data</dt><dd>Built from your export of June 11 to November 5, 2026. Readiness is WHOOP's Recovery score and Sleep is WHOOP's Sleep performance, shown as is. Days after November 5 have logs only until a new export is added.</dd>
       <dt>Your logs</dt><dd>Each tab works like a diary for the day picked in the week strip: summary cards up top, then rows you tap Log on to add an entry, or the dots to see and edit what you logged. Workouts can be tagged with a coach (Tanner Newman, Charlie Keane or Dillon Johnson). Saved to your account and private to you. Food, workouts and sleep notes feed the analysis and the body map; they never change WHOOP's own scores.</dd>
       <dt>What's holding you back</dt><dd>Shown on mornings under 67. Checks late bedtime, short sleep, low HRV, raised resting heart rate, hard training, alcohol, late caffeine, late meals, high sodium, low fluids, sleep debt, temperature or breathing changes, and the sleep notes you logged. Food and workouts count from the day before; sleep notes from the night you woke up from. These are likely causes, not a diagnosis.</dd>
-      <dt>Arranging tiles</dt><dd>Press and hold Readiness, Sleep or Strain for a moment, then drag it; only those three move. Every tile then shows a width handle on its right edge and a Hide button; drag any of them straight away. Tap Done, press Esc, or tap outside the tiles to finish. Keyboard users can Tab to "Arrange tiles" at the top.</dd><dt>Connections</dt><dd>Each card has an Import / Connect toggle. WHOOP and Apple Health import export files; live connections for them are coming soon, since neither offers one to a web page. Google Calendar connects live through your Claude connector, or imports an .ics file. WHOOP data replaces or extends the built-in export by date. Apple Health fills in steps, active energy, sleep, HRV and resting heart rate, nutrition and workouts. Apple measures HRV as SDNN and WHOOP as RMSSD, so each is only compared with itself. Apple workouts have no effort score, so they count as moderate effort.</dd><dt>Calendar and stress</dt><dd>Your calendar is turned into a busyness score for each day: hours scheduled past four, events ending after 9 pm, and starts before 7:30 am. A packed day adds to the next morning’s stress estimate (the pink “Busy calendar” segment) and can show up in What’s holding you back. All-day events, declined invites and events marked free don’t count.</dd><dt>Training times</dt><dd>Free gaps between 6 am and 10 pm, with 20 minutes of buffer around events and at least two hours before your usual bedtime. Session length follows your latest Readiness: 90 minutes when recovered, 60 when recovering, 40 for light work when under 34. Late afternoon is ranked first for strength work.</dd><dt>Tile sizes</dt><dd>While arranging, drag a tile’s right edge to resize it, or hide tiles you don’t need. A score widget one column wide shows the score; two or three columns add the headline or key numbers; full width adds contributors and the last 7 days. Your layout is saved to your account. With a keyboard, focus a handle and use the arrow keys.</dd>
+      <dt>Arranging tiles</dt><dd>Press and hold Readiness, Sleep or Strain for a moment, then drag it; only those three move. Every tile then shows a width handle on its right edge and a Hide button; drag any of them straight away. Tap Done, press Esc, or tap outside the tiles to finish. Keyboard users can Tab to "Arrange tiles" at the top.</dd><dt>Devices</dt><dd>The Devices card saves which of Apple Watch, iPhone, WHOOP, or other wearables you want Myo to use. A connection will read heart rate, HRV, workouts, and sleep, and can show session cues. Live sync is not available yet. The choice is saved to your account when you are signed in.</dd><dt>Connections</dt><dd>Each card has an Import / Connect toggle. WHOOP and Apple Health import export files; live connections for them are coming soon, since neither offers one to a web page. Google Calendar connects live through your Claude connector, or imports an .ics file. WHOOP data replaces or extends the built-in export by date. Apple Health fills in steps, active energy, sleep, HRV and resting heart rate, nutrition and workouts. Apple measures HRV as SDNN and WHOOP as RMSSD, so each is only compared with itself. Apple workouts have no effort score, so they count as moderate effort.</dd><dt>Calendar and stress</dt><dd>Your calendar is turned into a busyness score for each day: hours scheduled past four, events ending after 9 pm, and starts before 7:30 am. A packed day adds to the next morning’s stress estimate (the pink “Busy calendar” segment) and can show up in What’s holding you back. All-day events, declined invites and events marked free don’t count.</dd><dt>Training times</dt><dd>Free gaps between 6 am and 10 pm, with 20 minutes of buffer around events and at least two hours before your usual bedtime. Session length follows your latest Readiness: 90 minutes when recovered, 60 when recovering, 40 for light work when under 34. Late afternoon is ranked first for strength work.</dd><dt>Tile sizes</dt><dd>While arranging, drag a tile’s right edge to resize it, or hide tiles you don’t need. A score widget one column wide shows the score; two or three columns add the headline or key numbers; full width adds contributors and the last 7 days. Your layout is saved to your account. With a keyboard, focus a handle and use the arrow keys.</dd>
       <dt>Muscle readiness</dt><dd>An estimate from training load, not a measurement. Each exercise loads muscles by a fixed share; each muscle recovers at its own rate. The 3D body shows a muscle as No data when the training before that day isn't known: no WHOOP data for the day before and no workouts logged in the week before. The brain and upper spinal cord show No data without that morning's WHOOP data.</dd>
       <dt>Training load</dt><dd>Session load is duration × effort (session RPE). Over 600 counts as a hard day.</dd>
       <dt>Estimated 1RM</dt><dd>Load × (1 + (reps + reps in reserve) ÷ 30), where reps in reserve is 10 minus RPE.</dd>
@@ -2376,7 +2393,7 @@ async function connect(){
     col.onSnapshot(snap => { S.logs[k] = snap.docs.map(d => ({id: d.id, ...d.data()})); renderAll(); },
       e => { setStatus('off', 'Lost connection to your log'); });
   });
-  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
+  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (pd.devices) applyDevices(pd.devices); if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
   if (!SB_CFG) claude.use('assets').then(a => { S.assets = a; });
   const src = db.doc('data/users/' + uid + '/sources');
   S.srcCols = {whoop: src.collection('whoop'), apple: src.collection('apple'), calendar: src.collection('calendar')};
@@ -2422,7 +2439,7 @@ function savePrefs(){
   if (S.lazy && !S.base) { S.prefsDirty = true; ensureDb().then(ok => { if (ok) savePrefs(); }); return; }
   if (!S.prefsRef) return;
   clearTimeout(prefTimer);
-  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null}))}).catch(() => {}); }, 600);
+  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, devices: {...S.devices}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null}))}).catch(() => {}); }, 600);
 }
 async function addLog(kind, data){
   data.createdAt = new Date().toISOString(); await ensureDb();
@@ -4892,6 +4909,49 @@ async function calCreate(summary, startMs, endMs, description){
 }
 const calWriteErr = e => (e && (e.code === 'server_unavailable' || e.code === 'upstream_error' || e.code === 'cancelled')) ? 'It may have been added anyway. Check your calendar before trying again.' : calErr(e);
 const calLive = () => S.modes.calendar === 'connect' && !!CAL.live;
+
+// ---- devices (Apple Watch, iPhone, WHOOP, other). Choice is saved; live sync is not available yet. ----
+const DEVICE_HELP = {
+  watch: ['Install the Myo app on the iPhone paired with the watch.', 'Open Myo on the watch and sign in with this account.', 'The watch will send heart rate, HRV, workouts, and sleep here.', 'During a session it can show bar speed, arousal, and missed-lift cues.'],
+  iphone: ['Live Apple Watch data has to pass through the Health app on iPhone.', 'Sign in to the Myo iPhone app with this account.', 'Until that app is available, use Import on the Apple Health card.'],
+  whoop: ['A live WHOOP link needs an approved connection. It is not available yet.', 'Until then, use Import on the WHOOP card.', 'A connected WHOOP will add recovery, sleep, and strain, and can show session cues while you train.'],
+  other: ['Other brands are not listed yet.', 'This choice is saved so they can be added later.']
+};
+const DEVICE_NAME = {watch: 'Apple Watch', iphone: 'iPhone', whoop: 'WHOOP', other: 'Other wearables'};
+S.devices = {watch: false, iphone: false, whoop: false, other: false};
+function applyDevices(raw){
+  if (!raw || typeof raw !== 'object') return;
+  Object.keys(S.devices).forEach(k => { if (typeof raw[k] === 'boolean') S.devices[k] = raw[k]; });
+  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
+  renderDevices();
+}
+function loadDevices(){
+  try { applyDevices(JSON.parse(localStorage.getItem('myo.devices') || 'null')); } catch (e) {}
+}
+function renderDevices(){
+  const st = $('deviceState'); if (!st) return;
+  const chosen = Object.keys(S.devices).filter(k => S.devices[k]);
+  st.className = 'cstate';
+  st.querySelector('span').textContent = chosen.length ? 'Choice saved' : 'Not chosen';
+  document.querySelectorAll('[data-device]').forEach(i => { i.checked = !!S.devices[i.dataset.device]; });
+  const how = $('deviceHow'); how.replaceChildren();
+  chosen.forEach(id => {
+    const box = el('div', 'devicehow');
+    box.append(el('h3', null, DEVICE_NAME[id] || id));
+    const ol = document.createElement('ol');
+    (DEVICE_HELP[id] || []).forEach(step => ol.append(el('li', null, step)));
+    box.append(ol); how.append(box);
+  });
+  const msg = $('deviceMsg');
+  msg.textContent = chosen.length ? (S.base ? 'Saved to your account. Live sync is not available yet.' : 'Saved in this browser. Sign in to keep it on your account. Live sync is not available yet.') : '';
+}
+document.querySelectorAll('[data-device]').forEach(i => i.addEventListener('change', () => {
+  const id = i.dataset.device; if (!DEVICE_HELP[id]) return;
+  S.devices[id] = i.checked;
+  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
+  savePrefs(); renderDevices();
+}));
+loadDevices();
 
 // ---- the toggles ----
 function syncModes(){

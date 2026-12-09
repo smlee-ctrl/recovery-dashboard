@@ -245,7 +245,7 @@ async function connect(){
     col.onSnapshot(snap => { S.logs[k] = snap.docs.map(d => ({id: d.id, ...d.data()})); renderAll(); },
       e => { setStatus('off', 'Lost connection to your log'); });
   });
-  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
+  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (pd.devices) applyDevices(pd.devices); if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
   if (!SB_CFG) claude.use('assets').then(a => { S.assets = a; });
   const src = db.doc('data/users/' + uid + '/sources');
   S.srcCols = {whoop: src.collection('whoop'), apple: src.collection('apple'), calendar: src.collection('calendar')};
@@ -291,7 +291,7 @@ function savePrefs(){
   if (S.lazy && !S.base) { S.prefsDirty = true; ensureDb().then(ok => { if (ok) savePrefs(); }); return; }
   if (!S.prefsRef) return;
   clearTimeout(prefTimer);
-  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null}))}).catch(() => {}); }, 600);
+  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, devices: {...S.devices}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null}))}).catch(() => {}); }, 600);
 }
 async function addLog(kind, data){
   data.createdAt = new Date().toISOString(); await ensureDb();
@@ -2761,6 +2761,49 @@ async function calCreate(summary, startMs, endMs, description){
 }
 const calWriteErr = e => (e && (e.code === 'server_unavailable' || e.code === 'upstream_error' || e.code === 'cancelled')) ? 'It may have been added anyway. Check your calendar before trying again.' : calErr(e);
 const calLive = () => S.modes.calendar === 'connect' && !!CAL.live;
+
+// ---- devices (Apple Watch, iPhone, WHOOP, other). Choice is saved; live sync is not available yet. ----
+const DEVICE_HELP = {
+  watch: ['Install the Myo app on the iPhone paired with the watch.', 'Open Myo on the watch and sign in with this account.', 'The watch will send heart rate, HRV, workouts, and sleep here.', 'During a session it can show bar speed, arousal, and missed-lift cues.'],
+  iphone: ['Live Apple Watch data has to pass through the Health app on iPhone.', 'Sign in to the Myo iPhone app with this account.', 'Until that app is available, use Import on the Apple Health card.'],
+  whoop: ['A live WHOOP link needs an approved connection. It is not available yet.', 'Until then, use Import on the WHOOP card.', 'A connected WHOOP will add recovery, sleep, and strain, and can show session cues while you train.'],
+  other: ['Other brands are not listed yet.', 'This choice is saved so they can be added later.']
+};
+const DEVICE_NAME = {watch: 'Apple Watch', iphone: 'iPhone', whoop: 'WHOOP', other: 'Other wearables'};
+S.devices = {watch: false, iphone: false, whoop: false, other: false};
+function applyDevices(raw){
+  if (!raw || typeof raw !== 'object') return;
+  Object.keys(S.devices).forEach(k => { if (typeof raw[k] === 'boolean') S.devices[k] = raw[k]; });
+  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
+  renderDevices();
+}
+function loadDevices(){
+  try { applyDevices(JSON.parse(localStorage.getItem('myo.devices') || 'null')); } catch (e) {}
+}
+function renderDevices(){
+  const st = $('deviceState'); if (!st) return;
+  const chosen = Object.keys(S.devices).filter(k => S.devices[k]);
+  st.className = 'cstate';
+  st.querySelector('span').textContent = chosen.length ? 'Choice saved' : 'Not chosen';
+  document.querySelectorAll('[data-device]').forEach(i => { i.checked = !!S.devices[i.dataset.device]; });
+  const how = $('deviceHow'); how.replaceChildren();
+  chosen.forEach(id => {
+    const box = el('div', 'devicehow');
+    box.append(el('h3', null, DEVICE_NAME[id] || id));
+    const ol = document.createElement('ol');
+    (DEVICE_HELP[id] || []).forEach(step => ol.append(el('li', null, step)));
+    box.append(ol); how.append(box);
+  });
+  const msg = $('deviceMsg');
+  msg.textContent = chosen.length ? (S.base ? 'Saved to your account. Live sync is not available yet.' : 'Saved in this browser. Sign in to keep it on your account. Live sync is not available yet.') : '';
+}
+document.querySelectorAll('[data-device]').forEach(i => i.addEventListener('change', () => {
+  const id = i.dataset.device; if (!DEVICE_HELP[id]) return;
+  S.devices[id] = i.checked;
+  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
+  savePrefs(); renderDevices();
+}));
+loadDevices();
 
 // ---- the toggles ----
 function syncModes(){
