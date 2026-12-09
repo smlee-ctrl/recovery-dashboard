@@ -30,13 +30,18 @@ The page was built as a Claude artifact. Logs, layout, imports and videos are sa
 ## Project layout
 
 ```
-index.html        built page (ready to deploy, e.g. GitHub Pages)
-src/head.html     <head> and all CSS
+index.html        built page (ready to deploy)
+src/head.html     document head and CSS
 src/body.html     markup
 src/app.js        app logic
-data/whoop.json   embedded sample WHOOP history
+src/fx.js         shared visual effects
+src/session.js    session and meet mode
+src/body/         3D body
+data/starter.json empty WHOOP table embedded in the public build
 build.sh          rebuilds index.html from src/ and data/
 ```
+
+Type and spacing use four font-size tokens (12, 15, 17, 22px) and an 8-point spacing scale. The UI font is the Apple system stack.
 
 After editing anything in `src/` or `data/`, run `./build.sh`.
 

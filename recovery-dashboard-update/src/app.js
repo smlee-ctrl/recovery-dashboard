@@ -35,9 +35,11 @@ function buildData(){
   BYDATE = Object.fromEntries(WD.map(r => [r.date, r]));
   SESS = sessions;
   APPLE = IMPORT.apple || {days: {}, workouts: []};
-  LASTW = WD[WD.length - 1].date;
+  // With no WHOOP data yet (a new account), the dashboard still covers the last two weeks so logging works.
+  LASTW = WD.length ? WD[WD.length - 1].date : TODAY;
   const appleDates = Object.keys(APPLE.days).sort();
-  FIRST = appleDates.length && appleDates[0] < WD[0].date ? appleDates[0] : WD[0].date;
+  const firstW = WD.length ? WD[0].date : addDays(TODAY, -13);
+  FIRST = appleDates.length && appleDates[0] < firstW ? appleDates[0] : firstW;
   let last = TODAY > LASTW ? TODAY : LASTW; if (appleDates.length && appleDates[appleDates.length - 1] > last) last = appleDates[appleDates.length - 1];
   DAYS = []; for (let d = FIRST; d <= last; d = addDays(d, 1)) DAYS.push(d);
   const mean = g => g.length ? g.reduce((s, r) => s + r.recovery, 0) / g.length : null;
@@ -73,7 +75,7 @@ const stColor = s => s === 'ok' ? 'var(--ok)' : s === 'warn' ? 'var(--warn)' : '
 
 // ---------- state ----------
 const S = {
-  sel: LASTW, range: 90, muscle: 'lowerback', tab: 'food',
+  sel: LASTW, range: 90, muscle: 'lowerback', tab: 'workout',
   layout: null, editing: false,
   logs: {food: [], workouts: [], sleep: []},
   draft: [], vid: null, marks: [], rested: null,
@@ -120,16 +122,95 @@ function setVideoSrc(vd, id){
   if (!SB_CFG) { vd.src = '/_blob/' + id; return; }
   if (SB) SB.storage.from('videos').createSignedUrl(id, 3600).then(({data}) => { if (data) vd.src = data.signedUrl; });
 }
-function sbSignIn(){ const c = sbClient(); if (c) c.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}}); }
+// Sign-in: Google through Supabase when the project has it switched on, otherwise (or as well) a one-time email link.
+// The project's enabled providers are read first, so a switched-off provider never sends you to a bare error page.
+let SB_AUTH = null;
+async function sbProviders(){
+  if (SB_AUTH) return SB_AUTH;
+  try { const r = await fetch(SB_CFG.supabaseUrl + '/auth/v1/settings', {headers: {apikey: SB_CFG.supabaseKey}}); SB_AUTH = (await r.json()).external || {}; }
+  catch (e) { SB_AUTH = {}; }
+  return SB_AUTH;
+}
+const signReturn = () => location.origin + location.pathname;
+async function sbSignIn(){
+  const d = $('signin'), g = $('signinGoogle'), note = $('signinGoogleNote'); $('signinMsg').textContent = '';
+  if (!d.open) d.showModal();
+  g.disabled = true; note.hidden = true;
+  const p = await sbProviders();
+  g.disabled = !p.google; note.hidden = !!p.google;
+  note.textContent = p.google ? '' : 'Google sign-in isn’t switched on for this dashboard yet. Use an email link for now.';
+  (p.google ? g : $('signinAddr')).focus();
+}
+$('signinGoogle').addEventListener('click', async () => {
+  const c = sbClient(); if (!c) return;
+  $('signinMsg').textContent = 'Opening Google…';
+  const {error} = await c.auth.signInWithOAuth({provider: 'google', options: {redirectTo: signReturn()}});
+  if (error) $('signinMsg').textContent = 'Couldn’t start Google sign-in: ' + error.message;
+});
+$('signinEmail').addEventListener('submit', async e => {
+  e.preventDefault();
+  const c = sbClient(), addr = $('signinAddr').value.trim(), msg = $('signinMsg');
+  if (!c) return;
+  if (!$('signinAddr').checkValidity()) { msg.textContent = 'Enter a full email address.'; $('signinAddr').focus(); return; }
+  $('signinSend').disabled = true; msg.textContent = 'Sending…';
+  const {error} = await c.auth.signInWithOtp({email: addr, options: {emailRedirectTo: signReturn()}});
+  $('signinSend').disabled = false;
+  msg.textContent = error ? 'Couldn’t send the link: ' + error.message : 'Check your inbox for a sign-in link. Open it on this device.';
+});
+// ---------- your data: download a copy, or delete everything (privacy policy, "Your choices") ----------
+async function myAccount(){
+  const c = sbClient(); if (!c) return null;
+  const sess = (await c.auth.getSession()).data.session; return sess ? {c, uid: sess.user.id, email: sess.user.email} : null;
+}
+async function myVideos(c, uid){
+  const {data, error} = await c.storage.from('videos').list(uid, {limit: 1000}); if (error) throw error;
+  return (data || []).map(f => uid + '/' + f.name);
+}
+$('dataDownload').addEventListener('click', async () => {
+  const msg = $('dataMsg'), me = await myAccount(); if (!me) { msg.textContent = 'Sign in first.'; return; }
+  msg.textContent = 'Gathering your data…';
+  try {
+    const {data, error} = await me.c.from('rd_docs').select('path,data,updated_at').eq('user_id', me.uid); if (error) throw error;
+    const videos = await myVideos(me.c, me.uid);
+    const session = {}; for (const t of MS_TABLES) { const r = await me.c.from(t).select('*').eq('user_id', me.uid); session[t] = r.error ? MS.rows[t] : r.data; }
+    const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), account: {email: me.email}, documents: data, session, setVideos: videos}, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'myo-data-' + TODAY + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    msg.textContent = 'Downloaded ' + data.length + ' saved items' + (videos.length ? ' and a list of ' + videos.length + ' set videos' : '') + '.';
+  } catch (e) { msg.textContent = 'Couldn’t gather your data: ' + (e.message || 'try again') + '.'; }
+});
+$('dataDelete').addEventListener('click', async () => {
+  const msg = $('dataMsg'), me = await myAccount(); if (!me) { msg.textContent = 'Sign in first.'; return; }
+  if (!confirm('Delete all your Myo data?\n\nThis permanently removes your logs, imports, settings, coach history and set videos, then signs you out. It can’t be undone.')) return;
+  msg.textContent = 'Deleting…';
+  try {
+    const videos = await myVideos(me.c, me.uid);
+    if (videos.length) { const {error} = await me.c.storage.from('videos').remove(videos); if (error) throw error; }
+    for (const t of ['meet_checkins'].concat(MS_TABLES.filter(t => t !== 'meet_checkins'))) await me.c.from(t).delete().eq('user_id', me.uid);   // tables not created yet just return an error
+    const {error} = await me.c.from('rd_docs').delete().eq('user_id', me.uid); if (error) throw error;
+    try { localStorage.removeItem(MS_KEY); } catch (e) {}
+    await me.c.auth.signOut(); location.reload();
+  } catch (e) { msg.textContent = 'Couldn’t delete everything: ' + (e.message || 'try again') + '. Nothing else was changed after that point.'; }
+});
+// A failed sign-in comes back with the reason in the address; show it and tidy the address.
+(function signInErrors(){
+  const q = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  const why = q.get('error_description') || q.get('error');
+  if (!why) return;
+  history.replaceState(null, '', location.pathname);
+  const bn = $('banner'); bn.hidden = false; bn.textContent = 'Sign-in didn’t finish: ' + why.replace(/\+/g, ' ') + '. ';
+  const b = el('button', 'pill', 'Try again'); b.type = 'button'; b.onclick = sbSignIn; bn.appendChild(b);
+})();
 function sbAcct(signedIn){
+  $('yourData').hidden = !(SB_CFG && signedIn);
   const b = $('acct'); if (!SB_CFG) { b.hidden = true; return; }
-  b.hidden = false; b.textContent = signedIn ? 'Sign out' : 'Sign in with Google';
+  b.hidden = false; b.textContent = signedIn ? 'Sign out' : 'Sign in';
   b.onclick = signedIn ? async () => { await SB.auth.signOut(); location.reload(); } : sbSignIn;
+  if (WD) renderWelcome();
 }
 function sbNeedSignIn(){
   setStatus('off', 'Not saving'); sbAcct(false);
-  const bn = $('banner'); bn.hidden = false; bn.replaceChildren(document.createTextNode('Sign in with Google to save your logs, imports and layout. Anything you add before then resets when you reload. '));
-  const btn = el('button', 'pill', 'Sign in with Google'); btn.type = 'button'; btn.onclick = sbSignIn; bn.appendChild(btn);
+  const bn = $('banner'); bn.hidden = false; bn.replaceChildren(document.createTextNode('Sign in to save your logs, imports and layout. Anything you add before then resets when you reload. '));
+  const btn = el('button', 'pill', 'Sign in'); btn.type = 'button'; btn.onclick = sbSignIn; bn.appendChild(btn);
 }
 
 // ---------- persistence ----------
@@ -156,12 +237,15 @@ async function connect(){
   const root = db.doc('data/users/' + uid + '/logs');
   S.base = {food: root.collection('food'), workouts: root.collection('workouts'), sleep: root.collection('sleep')};
   S.prefsRef = db.doc('data/users/' + uid + '/prefs');
+  if (typeof msSync === 'function') msSync().catch(() => {});
+  S.coachRef = db.doc('data/users/' + uid + '/coach');
+  S.coachRef.get().then(d => { if (d.exists && !COACH.msgs.length) { COACH.msgs = (d.data().msgs || []).filter(m => m && m.role); renderCoach(); } }).catch(() => {});
   setStatus('on', 'Saved to your account');
   Object.entries(S.base).forEach(([k, col]) => {
     col.onSnapshot(snap => { S.logs[k] = snap.docs.map(d => ({id: d.id, ...d.data()})); renderAll(); },
       e => { setStatus('off', 'Lost connection to your log'); });
   });
-  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
+  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (pd.devices) applyDevices(pd.devices); if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
   if (!SB_CFG) claude.use('assets').then(a => { S.assets = a; });
   const src = db.doc('data/users/' + uid + '/sources');
   S.srcCols = {whoop: src.collection('whoop'), apple: src.collection('apple'), calendar: src.collection('calendar')};
@@ -207,7 +291,7 @@ function savePrefs(){
   if (S.lazy && !S.base) { S.prefsDirty = true; ensureDb().then(ok => { if (ok) savePrefs(); }); return; }
   if (!S.prefsRef) return;
   clearTimeout(prefTimer);
-  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}}).catch(() => {}); }, 600);
+  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, devices: {...S.devices}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null}))}).catch(() => {}); }, 600);
 }
 async function addLog(kind, data){
   data.createdAt = new Date().toISOString(); await ensureDb();
@@ -230,7 +314,9 @@ document.addEventListener('keydown', e => { if (e.target.closest('input,select,t
 
 // ---------- log lookups ----------
 const foodOn = d => S.logs.food.filter(f => f.date === d);
-const workOn = d => S.logs.workouts.filter(w => w.date === d).concat(APPLE.workouts.filter(w => w.date === d));
+const workOn = d => S.logs.workouts.filter(w => w.date === d).concat(APPLE.workouts.filter(w => w.date === d), SHEETS.work.filter(w => w.date === d));
+// Google Sheets imports: workouts feed the muscle model like logged ones; a coach's program shows in Training times
+const SHEETS = {list: [], work: [], plan: {}};
 const appleDay = d => APPLE.days[d] || null;
 function appleAvg(k, d, n){ const v = []; for (let i = 1; i <= n; i++) { const a = APPLE.days[addDays(d, -i)]; if (a && a[k] != null) v.push(a[k]); } return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
 const sleepOn = d => S.logs.sleep.filter(s => s.date === d).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0] || null;
@@ -256,6 +342,7 @@ function ridgeY(x, W, base, amp, seed){ const t = x / W; return base - amp * (0.
 let lastScene = '';
 function drawScene(force){
   const r = BYDATE[S.sel], z = r ? zone(r.recovery) : 'low';
+  if ($('bg').hidden) return; // the room photo is the backdrop now; the drawn sky stays available if the canvas is shown again
   const cv = $('bg'), W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   const key = z + W + 'x' + H; if (!force && key === lastScene) return; lastScene = key;
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -286,10 +373,43 @@ function gauge(frac, number, label, color, crown){
     <path d="${arcPath(150, 150, 118, A0, SWEEP)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9" stroke-linecap="round"/>
     ${p > 0.5 ? `<path class="arc" d="${arcPath(150, 150, 118, A0, p)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/>` : ''}
     ${crown ? '<path d="M136,74 l7,-10 l7,6 l7,-6 l7,10 z" fill="#fff"/>' : ''}
-    <text x="150" y="168" text-anchor="middle" font-size="88" font-weight="300" fill="#fff" font-family="Figtree, system-ui, sans-serif"></text>
-    <text x="150" y="212" text-anchor="middle" font-size="22" font-weight="600" fill="#fff" font-family="Figtree, system-ui, sans-serif"></text></svg>`;
+    <text class="fs-display" x="150" y="158" text-anchor="middle" font-weight="600" fill="#fff"></text>
+    <text class="fs-body" x="150" y="188" text-anchor="middle" font-weight="500" fill="rgba(235,235,245,.62)"></text></svg>`;
   const t = wrap.querySelectorAll('text'); t[0].textContent = number; t[1].textContent = label;
   wrap.querySelector('svg').setAttribute('aria-label', number + ', ' + label);
+  return wrap;
+}
+// ---------- dot gauge (readiness and strain) ----------
+// About 500 dots in five loose rows round a ring; the score lights its share of the ring, clockwise from
+// the top, as larger glowing dots that fade in in order. The layout is seeded, so it never jumps between renders.
+let DG_ROWS = null, DG_N = 0;
+function dgRows(){
+  if (DG_ROWS) return DG_ROWS;
+  const R = rng(11), out = [];
+  for (let i = 0; i < 5; i++) {
+    const r = 98 + i * 8.6, n = Math.round(2 * Math.PI * r / 7.4);
+    for (let j = 0; j < n; j++) out.push({a: (j + (i % 2) * 0.5) / n, r: r + (R() - 0.5) * 2.4, s: 1.1 + R() * 0.95, o: R()});
+  }
+  return (DG_ROWS = out);
+}
+// o.size: the ring's width in px. With it, the centre type follows the Figma Dot Gauge: value Bold 56px (o.num to override),
+// unit SemiBold 16px muted, label SemiBold 11px faint, all scaled into the 300-unit viewBox.
+function dotGauge(frac, number, unit, label, color, o){
+  const id = 'dgglow' + (DG_N++), f = clamp(frac || 0, 0, 1);
+  let off = '', on = '';
+  dgRows().forEach(d => {
+    const ang = d.a * Math.PI * 2 - Math.PI / 2, x = (150 + d.r * Math.cos(ang)).toFixed(1), y = (150 + d.r * Math.sin(ang)).toFixed(1);
+    if (f > 0 && d.a <= f) on += `<circle cx="${x}" cy="${y}" r="${(d.s * 1.55).toFixed(2)}" style="--d:${(d.a * 0.9 + d.o * 0.18).toFixed(2)}s" opacity="${(0.72 + d.o * 0.28).toFixed(2)}"/>`;
+    else off += `<circle cx="${x}" cy="${y}" r="${(d.s * 0.6).toFixed(2)}" opacity="${(0.2 + d.o * 0.3).toFixed(2)}"/>`;
+  });
+  const wrap = el('div', 'gauge dgauge');
+  wrap.innerHTML = `<svg viewBox="0 0 300 300" role="img" aria-label="${number}${unit || ''}, ${label}"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g class="dg-off" style="fill:#fff">${off}</g><g class="dg-on" style="fill:${color}" filter="url(#${id})">${on}</g></svg>`;
+  const read = el('div', 'gauge-readout');
+  read.append(el('b', null, String(number) + (unit || '')));
+  if (label) read.append(el('span', null, label));
+  wrap.append(read);
+  if (o && o.size) { wrap.classList.add('dgsized'); wrap.style.width = o.size + 'px'; }
   return wrap;
 }
 function kv(pairs){ const d = el('div', 'kv'); pairs.forEach(([k, v]) => { const r = el('div'); r.append(el('span', null, k), el('b', null, v)); d.appendChild(r); }); return d; }
@@ -311,7 +431,7 @@ const READY_COPY = {
 function contributorsReady(r){
   const out = [];
   if (r.rhr != null && r.rhr30 != null) { const d = r.rhr - r.rhr30; out.push(['Resting heart rate', r.rhr + ' bpm (' + sgn(d, 0) + ')', d <= 1 ? 'ok' : d <= 4 ? 'warn' : 'bad']); }
-  if (r.hrv7 != null && r.hrv30 != null) { const q = r.hrv7 / r.hrv30; out.push(['HRV balance', r.hrv + ' ms · 7-day ' + Math.round(r.hrv7) + ' vs ' + Math.round(r.hrv30), q >= .97 ? 'ok' : q >= .88 ? 'warn' : 'bad']); }
+  if (r.hrv7 != null && r.hrv30 != null) { const q = r.hrv7 / r.hrv30; out.push(['HRV balance', r.hrv + ' ms, 7-day ' + Math.round(r.hrv7) + ' vs ' + Math.round(r.hrv30), q >= .97 ? 'ok' : q >= .88 ? 'warn' : 'bad']); }
   if (r.temp != null && r.temp30 != null) { const d = r.temp - r.temp30; out.push(['Body temperature', sgn(d, 1) + ' °C', Math.abs(d) <= .3 ? 'ok' : Math.abs(d) <= .6 ? 'warn' : 'bad']); }
   if (r.resp != null && r.resp30 != null) { const d = r.resp - r.resp30; out.push(['Respiratory rate', r.resp.toFixed(1) + ' rpm (' + sgn(d, 1) + ')', Math.abs(d) <= .5 ? 'ok' : Math.abs(d) <= 1 ? 'warn' : 'bad']); }
   if (r.prevStrain != null) out.push(['Previous day strain', r.prevStrain.toFixed(1), r.prevStrain <= 14 ? 'ok' : r.prevStrain <= 17 ? 'warn' : 'bad']);
@@ -322,7 +442,7 @@ function statusList(items){
   items.forEach(([k, v, st]) => { const r = el('div'); const kspan = el('span'); const dot = el('i'); dot.style.cssText = 'display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;vertical-align:1px;background:' + stColor(st); kspan.append(dot, document.createTextNode(k)); r.append(kspan, el('b', null, v)); d.appendChild(r); });
   return d;
 }
-function noData(body, text){ body.appendChild(gauge(0, '—', 'No WHOOP data', '#fff')); const p = el('p', 'empty', text); body.appendChild(p); }
+function noData(body, text){ body.appendChild(dotGauge(0, '—', '', 'No WHOOP data', '#fff')); const p = el('p', 'empty', text); body.appendChild(p); }
 
 function renderWidgets(){
   document.querySelectorAll('.w').forEach(w => {
@@ -336,18 +456,23 @@ function renderWidgets(){
       if (!r) {
         const a = appleDay(S.sel);
         if (a && (a.hrv != null || a.rhr != null)) {
-          body.appendChild(gauge(0, '—', 'No WHOOP score', '#fff'));
+          body.appendChild(dotGauge(0, '—', '', 'No WHOOP score', '#fff'));
           if (size !== 'S') { const t = el('div'); t.style.cssText = 'display:grid;gap:10px'; const items = [];
-            if (a.hrv != null) { const m = appleAvg('hrv', S.sel, 30); items.push(['HRV (Apple)', Math.round(a.hrv) + ' ms' + (m ? ' · avg ' + Math.round(m) : '')]); }
-            if (a.rhr != null) { const m = appleAvg('rhr', S.sel, 30); items.push(['Resting HR (Apple)', Math.round(a.rhr) + ' bpm' + (m ? ' · avg ' + Math.round(m) : '')]); }
+            if (a.hrv != null) { const m = appleAvg('hrv', S.sel, 30); items.push(['HRV (Apple)', Math.round(a.hrv) + ' ms' + (m ? ', avg ' + Math.round(m) : '')]); }
+            if (a.rhr != null) { const m = appleAvg('rhr', S.sel, 30); items.push(['Resting HR (Apple)', Math.round(a.rhr) + ' bpm' + (m ? ', avg ' + Math.round(m) : '')]); }
             t.append(el('p', 'headline', 'From Apple Health'), kv(items), el('p', 'note', 'Apple measures HRV differently from WHOOP, so compare it only with its own average.')); body.appendChild(t); }
           return;
         }
         noData(body, 'WHOOP data here runs to ' + fmtShort(LASTW) + '. Import a newer export in Connections to fill this in.'); return;
       }
-      const z = zone(r.recovery), lab = r.recovery >= 85 ? 'Optimal' : r.recovery >= 67 ? 'Good' : r.recovery >= 34 ? 'Fair' : 'Pay attention';
-      body.appendChild(gauge(r.recovery / 100, String(r.recovery), lab, '#fff', r.recovery >= 85));
-      if (size !== 'S') { const t = el('div'); t.style.cssText = 'display:grid;gap:8px'; t.append(el('p', 'headline', READY_COPY[z][0]), el('p', 'msg', READY_COPY[z][1])); body.appendChild(t); }
+      const z = zone(r.recovery), lab = r.recovery >= 67 ? 'Ready' : r.recovery >= 34 ? 'Go steady' : 'Recover';   // PRD bands: never colour alone
+      body.appendChild(dotGauge(r.recovery / 100, String(r.recovery), '%', lab, zoneColor(r.recovery), {size: size === 'S' ? 190 : 230}));
+      if (size !== 'S') {
+        const t = el('div', 'wdetail'); t.append(el('p', 'headline', READY_COPY[z][0]), el('p', 'msg', READY_COPY[z][1]));
+        // the Figma card lists four contributors beside the ring; the full list with status dots stays on the wide tile
+        if (size === 'M') { const keep = ['Resting heart rate', 'HRV balance', 'Respiratory rate', 'Previous day strain']; t.append(kv(contributorsReady(r).filter(c => keep.includes(c[0])).map(c => [c[0], c[1]]).concat(sessionContrib(S.sel)))); }
+        body.appendChild(t);
+      }
       if (size === 'L') { const c = el('div'); c.style.cssText = 'display:grid;gap:12px'; c.append(statusList(contributorsReady(r)), spark(days7.map(d => BYDATE[d] ? BYDATE[d].recovery : null), zoneColor, 100, ci, labs)); body.appendChild(c); }
     }
     if (k === 'sleep') {
@@ -356,21 +481,22 @@ function renderWidgets(){
         const as = appleDay(S.sel) && appleDay(S.sel).sleep;
         if (as && as.asleep) {
           const need = avg(WD.slice(-30), 'need') || 480;
-          body.appendChild(gauge(as.asleep / need, (as.asleep / 60).toFixed(1), 'hours asleep', 'var(--deep)'));
+          body.appendChild(dotGauge(as.asleep / need, (as.asleep / 60).toFixed(1), 'h', 'hours asleep', '#7d9bff'));
           if (size !== 'S') { const t = el('div'); t.style.cssText = 'display:grid;gap:10px';
             const st = el('div', 'stages'); [['deep', 'var(--deep)'], ['rem', 'var(--rem)'], ['core', 'var(--light)']].forEach(([kk, c]) => { const i = el('i'); i.style.cssText = 'display:block;height:100%;background:' + c + ';width:' + (100 * (as[kk] || 0) / Math.max(1, as.asleep)) + '%'; st.appendChild(i); });
-            const items = [['Source', 'Apple Health']]; if (as.bed != null) items.push(['Fell asleep', clock(as.bed)]); if (as.deep || as.rem) items.push(['Deep · REM', hm(as.deep || 0) + ' · ' + hm(as.rem || 0)]); if (sl && sl.rested) items.push(['How rested you felt', sl.rested + ' / 5']);
+            const items = [['Source', 'Apple Health']]; if (as.bed != null) items.push(['Fell asleep', clock(as.bed)]); if (as.deep || as.rem) items.push(['Deep, REM', hm(as.deep || 0) + ', ' + hm(as.rem || 0)]); if (sl && sl.rested) items.push(['How rested you felt', sl.rested + ' / 5']);
             t.append(el('p', 'headline', hm(as.asleep) + ' asleep'), st, kv(items)); body.appendChild(t); }
           return;
         }
         noData(body, sl ? 'You logged feeling ' + sl.rested + ' out of 5 rested.' : 'No sleep data for this night yet. Log how you slept below.'); return;
       }
-      const v = r.sleepPerf, lab = v >= 85 ? 'Optimal' : v >= 70 ? 'Sufficient' : 'Poor';
-      body.appendChild(gauge(v / 100, String(v), lab, 'var(--deep)'));
-      if (size !== 'S') {
-        const t = el('div'); t.style.cssText = 'display:grid;gap:10px';
+      const v = r.sleepPerf;
+      body.appendChild(dotGauge(v / 100, String(v), '%', 'Sleep', 'var(--deep)', {size: 190}));
+      {
+        const t = el('div', 'wdetail');
         const st = el('div', 'stages'); [['deep', 'var(--deep)'], ['rem', 'var(--rem)'], ['light', 'var(--light)']].forEach(([kk, c]) => { const i = el('i'); i.style.cssText = 'display:block;height:100%;background:' + c + ';width:' + (100 * (r[kk] || 0) / Math.max(1, r.asleep)) + '%'; st.appendChild(i); });
-        t.append(el('p', 'headline', hm(r.asleep) + ' asleep'), st, kv([['Needed', hm(r.need)], ['Fell asleep', clock(r.bed)], ['Deep · REM', hm(r.deep) + ' · ' + hm(r.rem)]]));
+        const rows = [['Needed', hm(r.need)], ['Fell asleep', clock(r.bed)]]; if (size !== 'S') rows.push(['Deep, REM', hm(r.deep) + ', ' + hm(r.rem)]);
+        t.append(el('p', 'subhead', hm(r.asleep) + ' asleep'), st, kv(rows));
         body.appendChild(t);
       }
       if (size === 'L') {
@@ -384,7 +510,14 @@ function renderWidgets(){
     if (k === 'strain') {
       const ws = workOn(S.sel), v = r ? r.strain : null;
       const lab = v == null ? (ws.length ? ws.length + ' logged' : 'Day in progress') : v >= 18 ? 'All out' : v >= 14 ? 'Strenuous' : v >= 10 ? 'Moderate' : 'Light';
-      body.appendChild(gauge(v == null ? 0 : v / 21, v == null ? '—' : v.toFixed(1), lab, 'var(--rhr)'));
+      body.appendChild(dotGauge(v == null ? 0 : v / 21, v == null ? '—' : v.toFixed(1), '', v == null ? lab : 'of 21', 'var(--ok)', {size: 190, num: 36}));
+      if (size === 'S') {
+        // the 1-column card: what kind of day it was, what was logged and the training load
+        const t = el('div', 'wdetail'), load = ws.reduce((a, w) => a + sessLoad(w), 0);
+        const acts = ws.length ? ws.slice(0, 2).map(w => (w.name || KIND[w.kind]) + (w.minutes ? ', ' + w.minutes + ' min' : '')).join(', ') : 'None logged';
+        t.append(el('p', 'subhead', v == null ? 'Day in progress' : lab + ' day'), kv([['Activities', acts], ['Load', load ? String(Math.round(load)) : '—']]));
+        body.appendChild(t);
+      }
       if (size !== 'S') {
         const t = el('div'); t.style.cssText = 'display:grid;gap:10px';
         const load = ws.reduce((a, w) => a + sessLoad(w), 0);
@@ -392,7 +525,7 @@ function renderWidgets(){
         const a = appleDay(S.sel), extra = [];
         if (a && a.steps != null) extra.push(['Steps (Apple)', Math.round(a.steps).toLocaleString()]);
         if (a && a.activeKcal != null) extra.push(['Active energy (Apple)', Math.round(a.activeKcal) + ' kcal']);
-        if (ws.length) t.append(kv(ws.slice(0, 3).map(w => [w.name || KIND[w.kind], (w.minutes ? w.minutes + ' min' : '') + (w.source === 'apple' ? ' · Apple' : w.effort ? ' · effort ' + w.effort : '')]).concat(load ? [['Training load', Math.round(load) + '']] : []).concat(extra)));
+        if (ws.length) t.append(kv(ws.slice(0, 3).map(w => [w.name || KIND[w.kind], (w.minutes ? w.minutes + ' min' : '') + (w.source === 'apple' ? ', Apple' : w.effort ? ', effort ' + w.effort : '')]).concat(load ? [['Training load', Math.round(load) + '']] : []).concat(extra)));
         else { t.append(el('p', 'msg', 'Log a workout below to see it here and on the body map.')); if (extra.length) t.append(kv(extra)); }
         body.appendChild(t);
       }
@@ -434,7 +567,7 @@ function causes(d){
   if (ft.water != null && ft.n >= 2 && ft.water < 1500) out.push({sev: 1.3, src: 'Your log', t: 'Low fluids', now: 'You logged ' + (ft.water / 1000).toFixed(1) + ' L of water yesterday.', ev: 'Running low on fluids raises resting heart rate, especially after training.', fix: 'Aim to spread water through the day, more around training.'});
   if (r && r.debt != null && r.debt >= 45) out.push({sev: r.debt >= 75 ? 2 : 1.2, src: 'WHOOP', t: 'Sleep debt', now: 'You carried ' + hm(r.debt) + ' of sleep debt into last night.', ev: 'Debt adds to tonight’s sleep need, so one short night makes the next one harder to cover.', fix: 'Add 30–60 minutes of sleep over the next few nights.'});
   if (r) { const td = r.temp != null && r.temp30 != null ? r.temp - r.temp30 : 0, rd = r.resp != null && r.resp30 != null ? r.resp - r.resp30 : 0;
-    if (td >= 0.5 || rd >= 1) out.push({sev: (td >= 0.8 || rd >= 1.5) ? 2.2 : 1.4, src: 'WHOOP', t: td >= 0.5 ? 'Temperature up' : 'Breathing rate up', now: (td >= 0.5 ? 'Skin temperature was ' + sgn(td, 1) + ' °C' : 'Respiratory rate was ' + sgn(rd, 1) + ' rpm') + ' against your 30-day average.', ev: 'This can show up after very hard training, a hot room, or when your body is fighting something off.', fix: 'Check in with how you feel. If you feel run down, rest.'}); }
+    if (td >= 0.5 || rd >= 1) out.push({sev: (td >= 0.8 || rd >= 1.5) ? 2.2 : 1.4, src: 'WHOOP', t: td >= 0.5 ? 'Temperature up' : 'Breathing rate up', now: (td >= 0.5 ? 'Skin temperature was ' + sgn(td, 1) + ' °C' : 'Respiratory rate was ' + sgn(rd, 1) + ' rpm') + ' against your 30-day average.', ev: 'This can follow hard training, a warm room, or illness.', fix: 'Rest if you feel unwell.'}); }
   if (sl && sl.tags && sl.tags.length) {
     const env = sl.tags.filter(t => ['noise', 'screens', 'hot', 'woke', 'travel'].includes(t));
     if (env.length) out.push({sev: 1.5 + 0.3 * Math.min(2, env.length - 1), src: 'Your sleep log', t: 'Disturbed night', now: 'You noted: ' + env.map(t => TAGNAME[t].toLowerCase()).join(', ') + '.', ev: r && r.eff != null ? 'Sleep efficiency was ' + r.eff + '%, with ' + hm(r.awake || 0) + ' awake in bed.' : 'Broken sleep cuts the deep and REM stages recovery relies on.', fix: env.includes('screens') ? 'Put screens away 30 minutes before bed.' : env.includes('hot') ? 'Cool the room a couple of degrees tonight.' : 'Try earplugs or a fan for steady background sound.'});
@@ -449,13 +582,14 @@ function renderWhy(){
   box.replaceChildren();
   if (!r || r.recovery >= 67) { box.appendChild(el('p', 'empty', 'This tile appears on mornings when Readiness is under 67. Place it where you want it to show up.')); return; }
   const list = causes(S.sel);
-  if (!list.length) { box.appendChild(el('p', 'empty', 'None of your usual drags stand out last night. Stress, travel or illness may not show up in this data; logging sleep notes helps.')); return; }
+  if (!list.length) { box.appendChild(el('p', 'empty', 'No clear factors from last night. Stress, travel, or illness may not appear in this data.')); return; }
   list.forEach(c => {
     const color = c.sev >= 2.5 ? 'var(--bad)' : c.sev >= 1.5 ? 'var(--warn)' : 'var(--muted)';
     const card = el('div', 'cause'); card.style.setProperty('--sev', color);
-    const t = el('div', 't'); t.append(el('h3', null, c.t), el('span', 'chip', c.sev >= 2.5 ? 'Big factor' : c.sev >= 1.5 ? 'Likely factor' : 'Minor factor'));
+    const t = el('div', 't'); t.append(el('h3', null, c.t), el('span', 'chip', c.sev >= 2.5 ? 'Big factor' : c.sev >= 1.5 ? 'Likely factor' : 'Some effect'));
     const fix = el('p', 'fix'); const b = el('b', null, 'Try: '); fix.append(b, document.createTextNode(c.fix));
     card.append(t, el('span', 'src', c.src), el('p', null, c.now), el('p', 'ev', c.ev), fix);
+    causeFeedback(card, c.t);
     box.appendChild(card);
   });
 }
@@ -507,7 +641,7 @@ function runModel(logs){
 }
 function model(){
   if (!REF) { const base = runModel([]); REF = {}; MUS.forEach(m => { const v = Object.values(base).map(o => o.F[m]).sort((a, b) => a - b); REF[m] = Math.max(v[Math.floor(v.length * .85)] || 1, .5); }); }
-  const day = runModel(S.logs.workouts)[S.sel];
+  const day = runModel(S.logs.workouts.concat(SHEETS.work))[S.sel];
   const ready = {}; MUS.forEach(m => ready[m] = 100 * Math.exp(-day.F[m] / REF[m]));
   return {ready, src: day.src};
 }
@@ -778,52 +912,174 @@ if ('IntersectionObserver' in window) new IntersectionObserver(es => { SYN.visib
 window.addEventListener('resize', () => { if (SYN.reduced) synDraw(performance.now()); });
 function synBurst(m){ SYN.figs.forEach((f, fi) => f.nodes.filter(n => n.m === m).forEach(n => { for (let i = 0; i < 3; i++) SYN.sparks.push({fi, n, d: -i * 14, v: 120}); })); }
 
+// side profile, facing right, in the same 200x440 box as the front and back drawings
+const SIDE_SIL = 'M92,66 C82,70 77,80 77,96 C75,116 79,138 83,158 C80,174 77,190 79,204 C74,214 74,232 83,242 C84,268 87,296 90,318 C86,336 85,356 89,378 C91,396 92,410 91,420 C91,426 96,428 104,428 L128,428 C132,428 132,422 127,420 L116,414 C112,402 111,386 112,370 C114,350 116,334 113,320 C119,296 123,268 121,240 C124,222 125,204 121,190 C124,170 125,154 121,140 C126,124 129,104 125,88 C122,76 116,70 108,66 Z';
+const SIDE_ARM = 'M95,74 C86,80 86,96 88,112 C89,134 90,154 92,172 C93,188 95,200 99,208 C104,212 109,208 107,198 C105,180 105,158 107,136 C109,114 111,92 106,78 Z';
+const SIDE_MUS = {
+  torso: [['traps', 90, 76, 8, 8], ['upperback', 84, 102, 6, 15], ['chest', 118, 102, 8, 13], ['lats', 85, 132, 6, 14], ['abdominals', 119, 150, 5, 22], ['obliques', 111, 162, 6, 15], ['lowerback', 84, 168, 5, 13],
+    ['hipflexors', 117, 208, 5, 10], ['glutes', 83, 224, 8, 15], ['abductors', 101, 238, 8, 11], ['quads', 112, 276, 8, 32], ['hamstrings', 92, 278, 7, 32], ['adductors', 102, 296, 5, 17], ['calves', 92, 362, 6, 22]],
+  arm: [['shoulders', 98, 88, 10, 12], ['triceps', 92, 124, 4.5, 14], ['biceps', 104, 124, 4.5, 13], ['forearms', 99, 170, 6, 20]]
+};
+const TURN = {a: 0, v: 0, to: null, raf: 0, last: null};
+function turnLabel(a){ const n = ((a % 360) + 360) % 360; return n < 45 || n >= 315 ? 'Front' : n >= 135 && n < 225 ? 'Back' : n < 180 ? 'Left side' : 'Right side'; }
+function turnApply(){
+  const body = document.querySelector('#bodies .turnbody'); if (!body) return;
+  const a = TURN.a, c = Math.cos(a * Math.PI / 180), s = Math.abs(Math.sin(a * Math.PI / 180));
+  body.style.transform = `rotateY(${a.toFixed(2)}deg)`;
+  const fo = Math.pow(Math.abs(c), 1.3), so = Math.pow(s, 1.8);
+  body.querySelectorAll('.f-front,.f-back').forEach(f => { f.style.opacity = fo.toFixed(3); f.classList.toggle('dim', fo < .5); });
+  body.querySelectorAll('.f-side').forEach(f => { f.style.opacity = so.toFixed(3); f.classList.toggle('dim', so < .5); });
+  const lab = $('turnLab'); if (lab) lab.textContent = turnLabel(a);
+  document.querySelectorAll('#bodies [data-turn]').forEach(b => { const t = +b.dataset.turn, n = ((a % 360) + 360) % 360; b.setAttribute('aria-pressed', String(Math.abs(((n - t + 540) % 360) - 180) < 30)); });
+}
+function turnTick(){
+  TURN.raf = 0;
+  if (TURN.to != null) { const d = TURN.to - TURN.a; TURN.a += d * 0.16; if (Math.abs(d) < 0.3) { TURN.a = TURN.to; TURN.to = null; } }
+  else if (Math.abs(TURN.v) > 0.05) { TURN.a += TURN.v; TURN.v *= 0.92; }
+  else TURN.v = 0;
+  turnApply();
+  if (TURN.to != null || TURN.v) TURN.raf = requestAnimationFrame(turnTick);
+}
+function turnGo(deg){
+  const n = ((TURN.a % 360) + 360) % 360, d = ((deg - n + 540) % 360) - 180;
+  TURN.v = 0; TURN.to = TURN.a + d;
+  if (REDUCE) { TURN.a = TURN.to; TURN.to = null; turnApply(); return; }
+  if (!TURN.raf) TURN.raf = requestAnimationFrame(turnTick);
+}
+function turnInit(stage){
+  // hover or drag across the body to turn it: each pixel of sideways movement turns it about half a degree,
+  // and it coasts a little when you stop. Clicking a muscle still selects it.
+  const spin = dx => { TURN.to = null; TURN.a += dx * 0.55; TURN.v = REDUCE ? 0 : dx * 0.55 * 0.6; turnApply(); };
+  stage.addEventListener('pointermove', e => { if (TURN.last != null) spin(e.clientX - TURN.last); TURN.last = e.clientX; });
+  stage.addEventListener('pointerenter', e => { TURN.last = e.clientX; });
+  stage.addEventListener('pointerleave', () => { TURN.last = null; if (!TURN.raf && TURN.v) TURN.raf = requestAnimationFrame(turnTick); });
+  stage.addEventListener('pointerdown', e => { TURN.last = e.clientX; TURN.v = 0; if (e.pointerType !== 'mouse') stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointerup', () => { if (!TURN.raf && TURN.v) TURN.raf = requestAnimationFrame(turnTick); });
+  stage.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+    TURN.v = 0; TURN.to = (TURN.to != null ? TURN.to : TURN.a) + (e.key === 'ArrowRight' ? 45 : -45);
+    if (REDUCE) { TURN.a = TURN.to; TURN.to = null; turnApply(); } else if (!TURN.raf) TURN.raf = requestAnimationFrame(turnTick);
+  });
+}
+function sideFigure(M, fiber){
+  const ell = ([m, cx, cy, rx, ry]) => `<g class="mus${m === S.muscle ? ' sel' : ''}" data-m="${m}" tabindex="-1" role="button"${m === S.muscle ? ' filter="url(#selglow)"' : ''}><title>${MNAME[m]}, ${Math.round(M.ready[m])}%</title><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${heatColor(M.ready[m])}"/><ellipse class="fib" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#fib)"/></g>`;
+  return `<figure class="face f-side"><div class="figwrap"><svg viewBox="0 0 200 440" role="img" aria-label="Side of body">${fiber}
+    <defs><clipPath id="sideclip"><path d="${SIDE_SIL}"/><ellipse cx="101" cy="32" rx="17" ry="21"/><path d="M94,50 L108,50 L109,68 L92,68 Z"/></clipPath><clipPath id="armclip"><path d="${SIDE_ARM}"/></clipPath></defs>
+    <g class="sil"><ellipse cx="101" cy="32" rx="17" ry="21"/><path d="M94,50 L108,50 L109,68 L92,68 Z"/><path d="${SIDE_SIL}"/></g>
+    <g class="m" clip-path="url(#sideclip)">${SIDE_MUS.torso.map(ell).join('')}</g>
+    <g class="sil"><path d="${SIDE_ARM}"/></g>
+    <g class="m" clip-path="url(#armclip)">${SIDE_MUS.arm.map(ell).join('')}</g></svg></div></figure>`;
+}
+
+// ---------- CNS & muscle readiness: 3D wireframe body, brain and spine ----------
+let BODY3D = null;
+const CNSF = [['auto', 'Autonomic balance'], ['clock', 'Sleep and body clock'], ['motor', 'Motor drive'], ['stress', 'Stress load'], ['focus', 'Focus and drive']];
+function cnsValue(){ const B = brainScores(S.sel); return B && B.cog != null ? Math.round(B.cog) : null; }
+// The anatomical WebGL body (src/body/body3d.js) replaces the 2D figure once its model has loaded.
+let BODYGL = null;
+// visualMapping: the one place that decides which data colours which part of the 3D body. The body module only
+// draws what it is given; a value the data can't support is null, and the body shows it grey with "No data".
+const visualMapping = {
+  regions: MUS,                                   // muscle_<id> <- model().ready[id], the training-load estimate
+  brain: 'cns', nerves: 'cns',                    // cns <- brainScores(day).cog, needs that morning's WHOOP data
+  cord: {cervical: 'cns', thoracic: 'cns', lumbar: 'lowerback', sacral: 'lowerback'},   // segment <- source
+  status: v => v >= 67 ? 'Recovered' : v >= 34 ? 'Recovering' : 'Fatigued',
+  /** Muscle readiness for a day is known only if the training before it is: WHOOP covers the day before, or workouts were logged in the week before. */
+  musclesKnown(d){
+    if (BYDATE[addDays(d, -1)]) return true;
+    const from = addDays(d, -7);
+    return S.logs.workouts.concat(SHEETS.work).some(w => w.date >= from && w.date < d);
+  },
+  state(d, M){
+    const known = this.musclesKnown(d), cns = cnsValue();
+    const val = k => k === 'cns' ? cns : known && M.ready[k] != null ? M.ready[k] : null;
+    return {ready: Object.fromEntries(this.regions.map(m => [m, val(m)])), brain: val(this.brain), nerves: val(this.nerves),
+      cord: Object.fromEntries(Object.entries(this.cord).map(([seg, k]) => [seg, val(k)]))};
+  }
+};
+function bodyGLState(M){ return {...visualMapping.state(S.sel, M), sel: S.muscle, layers: BX_LAYERS[BX.layer]}; }
+// Body explorer: one view and one layer at a time. The faint skin shell stays on behind muscles or CNS for shape.
+const BX = {view: 'front', layer: 'cns', sel: undefined};   // sel: the muscle last shown, so a new pick can switch layers
+const BX_LAYERS = {skin: {skin: true, muscles: false, cns: false}, muscles: {skin: true, muscles: true, cns: false}, cns: {skin: true, muscles: false, cns: true}};
+const BX_LONG = {skin: 'Skin', muscles: 'Muscle readiness', cns: 'Central nervous system'}, BX_SHORT = {skin: 'Skin', muscles: 'Muscles', cns: 'CNS'};
+const BX_DEG = {front: 0, side: 90, back: 180};
+function bxLabels(){
+  const v = BX.view ? BX.view[0].toUpperCase() + BX.view.slice(1) : 'Custom';
+  const sub = $('bxSub');
+  if (sub) sub.replaceChildren(el('span', null, BX_LONG[BX.layer]), el('span', null, v + ' view'));
+  const viewing = $('bxViewing');
+  if (viewing) viewing.replaceChildren(el('span', null, v + ' view'), el('span', null, BX_SHORT[BX.layer]));
+  document.querySelectorAll('#bxView button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === BX.view)));
+  document.querySelectorAll('#bxLayer button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === BX.layer)));
+}
+function bxSetLayer(l){ BX.layer = l; if (BODYGL) BODYGL.set({layers: BX_LAYERS[l]}); bxLabels(); }
+document.querySelectorAll('#bxView button').forEach(b => b.addEventListener('click', () => {
+  BX.view = b.dataset.view;
+  if (BODYGL) BODYGL.setView(BX.view); else if (BODY3D && BODY3D.turnTo) BODY3D.turnTo(BX_DEG[BX.view]);
+  bxLabels();
+}));
+document.querySelectorAll('#bxLayer button').forEach(b => b.addEventListener('click', () => bxSetLayer(b.dataset.layer)));
+bxLabels();
+// The 3D body loads lazily: three.js and the model are fetched only when the tile is about to scroll into view.
+// Until it is ready (and for good without WebGL, if loading fails, or if the GPU drops the context) the 2D figure stays.
+let BODYGL_STATE = 'idle';   // idle -> waiting -> loading -> ready | failed
+function glSupported(){ try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+function nerve2D(M){
+  const cns = cnsValue();
+  return MyoFX.nerve($('bodyCv'), {heat: k => M.ready[k] != null ? heatColor(M.ready[k]) : null, cns: cns == null ? null : heatColor(cns), sel: S.muscle, onPick: m => { if (!MNAME[m]) return; S.muscle = m; renderMuscles(); }});
+}
+function mountBodyGL(){
+  const host = $('bodyCv');
+  if (BODYGL_STATE !== 'idle' || !host || !window.MyoBody3DImport || !glSupported()) return;
+  BODYGL_STATE = 'waiting';
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); loadBodyGL(host); } }, {rootMargin: '400px 0px'});
+  io.observe(host);
+}
+async function loadBodyGL(host){
+  BODYGL_STATE = 'loading';
+  const sk = el('div', 'b3d-skel'), lab = el('span', null, 'Loading 3D body'), bar = el('span', 'b3d-bar'), fill = el('i');
+  sk.setAttribute('role', 'status'); bar.appendChild(fill); sk.append(lab, bar); host.appendChild(sk);
+  const progress = f => { const p = Math.round(f * 100); lab.textContent = 'Loading 3D body, ' + p + '%'; fill.style.width = p + '%'; };
+  const fail = () => { BODYGL_STATE = 'failed'; sk.remove(); if (BODYGL) { BODYGL.destroy(); BODYGL = null; } };
+  try {
+    await window.MyoBody3DImport();
+    const gl = BODYGL = MyoBody3D.mount(host, {...bodyGLState(model()), ui: false, onView: v => { BX.view = v; bxLabels(); }, names: MNAME, status: visualMapping.status, onProgress: progress, modelBytes: window.MyoBodyBytes,
+      onPick: m => { if (!MNAME[m]) return; S.muscle = m; renderMuscles(); },
+      onLost: () => {   // GPU reset or too many WebGL pages: go back to the 2D figure
+        BODYGL_STATE = 'failed'; gl.destroy(); BODYGL = null; host.classList.remove('gl'); host.setAttribute('role', 'img');
+        host.setAttribute('aria-label', 'Nervous-system figure with glows coloured by muscle readiness.');
+        BODY3D = nerve2D(model());
+      }});
+    await gl.ready;
+    if (BODY3D) { BODY3D.destroy(); BODY3D = {set(){}, turnTo(){}}; }
+    sk.remove(); BODYGL_STATE = 'ready';
+    host.classList.add('gl'); host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', '3D body coloured by muscle readiness. Left and right arrows turn it, up and down arrows step through muscles, Enter selects, Escape clears, plus and minus zoom.');
+  } catch (e) { fail(); }
+}
+function renderBody3D(M){
+  if (BODYGL) BODYGL.set(bodyGLState(M)); else mountBodyGL();
+  const cns = cnsValue();
+  if (!window.MyoFX || !$('bodyCv')) return;
+  if (!BODY3D) {
+    BODY3D = nerve2D(M);
+  } else BODY3D.set({heat: k => M.ready[k] != null ? heatColor(M.ready[k]) : null, cns: cns == null ? null : heatColor(cns), sel: S.muscle});
+  $('cnsRing').replaceChildren(cns == null ? dotGauge(0, '—', '', 'No data', '#fff', {size: 230}) : dotGauge(cns / 100, String(cns), '%', 'CNS Readiness', zoneColor(cns), {size: 230}));
+  // picking a muscle (from the lists below) only shows on the body with the muscle layer on
+  if (BX.sel !== undefined && S.muscle && S.muscle !== BX.sel && BX.layer !== 'muscles') bxSetLayer('muscles');
+  BX.sel = S.muscle;
+  const host = $('cnsFactors'), B = brainScores(S.sel); host.replaceChildren();
+  CNSF.forEach(([id, name]) => {
+    const v = B ? B.s[id] : null, row = el('div', 'cnsrow'), top = el('div', 'top'), bar = el('span', 'bar'), i = el('i');
+    top.append(el('b', null, name), el('span', null, v == null ? '—' : Math.round(v) + '%'));
+    i.style.width = (v || 0) + '%'; i.style.background = v == null ? 'transparent' : heatColor(v); bar.appendChild(i);
+    row.append(top, bar, el('p', 'muted', B ? B.why[id] : 'Needs that morning’s WHOOP data.')); host.appendChild(row);
+  });
+}
+
 function renderMuscles(){
   const M = model(), box = $('bodies');
-  const fiber = '<defs><pattern id="fib" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><line x1="0" y1="0" x2="0" y2="3" stroke="rgba(0,0,0,.28)" stroke-width=".6"/></pattern>' +
-    '<filter id="selglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-  box.innerHTML = ['Front', 'Back'].map(s => `<figure><div class="figwrap"><svg viewBox="0 0 200 440" role="img" aria-label="${s} of body">${fiber}<g class="sil"><ellipse cx="100" cy="34" rx="16.5" ry="20.5"/><path d="${SIL_HALF}"/><path d="${SIL_HALF}" transform="translate(200,0) scale(-1,1)"/></g><g class="m"></g></svg></div><figcaption>${s}</figcaption></figure>`).join('');
-  SYN.figs = []; SYN.sparks = []; SYN.flashes = []; TH_LENSES = TH_LENSES.filter(() => false);
-  ['front', 'back'].forEach((side, si) => {
-    const fig = box.querySelectorAll('figure')[si], svg = fig.querySelector('svg'), g = svg.querySelector('.m');
-    const groups = {};
-    ANAT[side].forEach(([m, d]) => {
-      [false, true].forEach(mirror => {
-        const key = m + (mirror ? 'R' : 'L');
-        let grp = groups[key];
-        if (!grp) {
-          grp = groups[key] = document.createElementNS(NS, 'g');
-          grp.setAttribute('class', 'mus' + (m === S.muscle ? ' sel' : '')); grp.setAttribute('tabindex', mirror ? '-1' : '0'); grp.setAttribute('role', 'button');
-          grp.setAttribute('aria-label', MNAME[m] + ', ' + Math.round(M.ready[m]) + '% recovered');
-          if (m === S.muscle) grp.setAttribute('filter', 'url(#selglow)');
-          if (mirror) grp.setAttribute('transform', 'translate(200,0) scale(-1,1)');
-          const t = document.createElementNS(NS, 'title'); t.textContent = MNAME[m] + ' · ' + Math.round(M.ready[m]) + '%'; grp.appendChild(t);
-          const pick = () => { S.muscle = m; renderMuscles(); synBurst(m); };
-          grp.addEventListener('click', pick); grp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
-          g.appendChild(grp);
-        }
-        const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', heatColor(M.ready[m])); grp.appendChild(p);
-        const f = document.createElementNS(NS, 'path'); f.setAttribute('d', d); f.setAttribute('fill', 'url(#fib)'); f.setAttribute('class', 'fib'); grp.appendChild(f);
-      });
-    });
-    // one synapse node per muscle per side, at the centre of its drawn shape
-    const nodes = [];
-    Object.entries(groups).forEach(([key, grp]) => {
-      const m = key.slice(0, -1), mirror = key.endsWith('R'), bb = grp.getBBox();
-      let x = bb.x + bb.width / 2; const y = bb.y + bb.height / 2; if (mirror) x = 200 - x;
-      const fat = clamp(1 - M.ready[m] / 100, 0, 1);
-      nodes.push({m, x, y, fat, color: heatColor(M.ready[m]), sel: m === S.muscle, rate: 0.08 + 1.5 * Math.pow(fat, 1.4), acc: Math.random(), phase: Math.random() * 6.28, r: routeFor(m, x, y)});
-    });
-    SYN.figs.push(synSetup(fig, svg, nodes));
-    // thermal lens: each muscle as bright as the load it carries, the body outline faint
-    const wrapEl = fig.querySelector('.figwrap');
-    TH_LENSES.push(makeThermal(wrapEl, 200, 440, (g, k, off) => {
-      thFill(g, k, off, {tag: 'ellipse', cx: 100, cy: 34, rx: 16.5, ry: 20.5}, 0.16, false);
-      thFill(g, k, off, {d: SIL_HALF}, 0.16, false); thFill(g, k, off, {d: SIL_HALF}, 0.16, true);
-      ANAT[side].forEach(([m, d]) => { const v = 0.3 + 0.7 * clamp(1 - M.ready[m] / 100, 0, 1); thFill(g, k, off, {d}, v, false); thFill(g, k, off, {d}, v, true); });
-    }));
-  });
-  synStart();
+  renderBody3D(M);
   const L = $('lifts'); L.replaceChildren();
   [['squat', 'Squat'], ['bench', 'Bench'], ['deadlift', 'Deadlift']].forEach(([k, name]) => {
     const sh = SHARE[k], tot = Object.values(sh).reduce((a, b) => a + b, 0), v = Object.entries(sh).reduce((a, [m, w]) => a + w * M.ready[m], 0) / tot;
@@ -833,7 +1089,7 @@ function renderMuscles(){
     L.appendChild(d);
   });
   const m = S.muscle, v = M.ready[m], h = hoursBack(v, m), src = M.src[m], D = $('mdetail'); D.replaceChildren();
-  const top = el('div', 'top'); const tag = el('span', 'tag', Math.round(v) + '% · ' + (v >= 67 ? 'Recovered' : v >= 34 ? 'Recovering' : 'Fatigued')); tag.style.background = heatColor(v);
+  const top = el('div', 'top'); const tag = el('span', 'tag', Math.round(v) + '%, ' + (v >= 67 ? 'Recovered' : v >= 34 ? 'Recovering' : 'Fatigued')); tag.style.background = heatColor(v);
   top.append(el('h3', null, MNAME[m]), tag);
   D.append(top, el('p', null, src.length ? 'Recent load: ' + src.slice().reverse().map(s => fmtShort(s.d) + ', ' + s.txt).join('; ') + '.' : 'No lifting load in your recent history.'),
     el('p', null, h > 0 ? 'Back above 80% in about ' + (h < 36 ? Math.round(h) + ' hours' : (h / 24).toFixed(1) + ' days') + ' with rest.' : 'Ready for heavy work.'));
@@ -858,15 +1114,22 @@ function stressOf(d){
 }
 const stressLabel = v => v < 1 ? 'Low' : v < 2 ? 'Moderate' : 'High';
 const stressColor = v => heatColor(100 - (v / 3) * 100);
+// one plain sentence for the narrow Stress card: what is pushing stress up today
+const STRESS_WHY = {hrv: 'HRV under your normal', rhr: 'a higher resting heart rate', resp: 'faster breathing', debt: 'sleep debt', tag: 'the stress you logged', cal: 'a packed calendar yesterday'};
+function stressWhy(s){
+  const up = s.parts.filter(p => p.v > 0.05 && STRESS_WHY[p.k]).slice(0, 2).map(p => STRESS_WHY[p.k]);
+  return up.length ? 'Raised by ' + up.join(' and ') + '.' : 'Nothing is pushing it up today.';
+}
 const STRESS_COPY = {Low: ['Calm and balanced', 'Your nervous system looks settled. A good day for focused work or a hard session.'],
   Moderate: ['Some pressure', 'Your body is carrying a bit of load. Short breaks and an early night will help it settle.'],
   High: ['Under strain', 'Your heart data points to high stress. Keep training easy and give yourself time to wind down tonight.']};
 
 function renderStressWidget(body, size){
   const s = stressOf(S.sel);
-  if (!s) { body.appendChild(gauge(0, '—', 'No data', '#fff')); body.appendChild(el('p', 'empty', 'Stress needs that morning’s WHOOP HRV and resting heart rate.')); return; }
+  if (!s) { body.appendChild(dotGauge(0, '—', '', 'No data', '#fff')); body.appendChild(el('p', 'empty', 'Stress needs that morning’s WHOOP HRV and resting heart rate.')); return; }
   const lab = stressLabel(s.value);
-  body.appendChild(gauge(s.value / 3, s.value.toFixed(1), lab, stressColor(s.value)));
+  body.appendChild(dotGauge(s.value / 3, s.value.toFixed(1), '', lab, 'var(--rem)', {size: 190}));
+  if (size === 'S') { body.appendChild(el('p', 'msg wcap', stressWhy(s))); return; }
   if (size !== 'S') {
     const t = el('div'); t.style.cssText = 'display:grid;gap:8px';
     t.append(el('p', 'headline', STRESS_COPY[lab][0]), el('p', 'msg', STRESS_COPY[lab][1]));
@@ -971,9 +1234,10 @@ function bDraw(now){
 const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function bStart(){ if (REDUCE) { bDraw(performance.now()); return; } if (!BSYN.running && BSYN.visible && !document.hidden && BSYN.cv) { BSYN.running = true; BSYN.last = performance.now(); requestAnimationFrame(bDraw); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) BSYN.running = false; else bStart(); });
-if ('IntersectionObserver' in window) new IntersectionObserver(es => { BSYN.visible = es[0].isIntersecting; if (BSYN.visible) bStart(); else BSYN.running = false; }).observe($('brainFig'));
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { BSYN.visible = es[0].isIntersecting; if (BSYN.visible) bStart(); else BSYN.running = false; }).observe($('brainFig') || document.body);
 
 function renderBrain(){
+  if (!$('brainFig')) return; // the brain view was folded into CNS & muscle readiness
   const B = brainScores(S.sel), fig = $('brainFig'), side = $('brainRegions'), det = $('brainDetail'), cog = $('cogScore');
   cog.replaceChildren(); side.replaceChildren(); det.replaceChildren();
   const SV = 'http://www.w3.org/2000/svg';
@@ -986,7 +1250,7 @@ function renderBrain(){
     Object.entries(rg.shape).forEach(([k, v]) => { if (k !== 'tag') e.setAttribute(k, v); });
     e.setAttribute('class', 'breg' + (rg.id === S.region ? ' sel' : '')); e.setAttribute('fill', sc == null ? 'rgba(255,255,255,.14)' : heatColor(sc)); e.setAttribute('fill-opacity', '0.85');
     e.setAttribute('tabindex', '0'); e.setAttribute('role', 'button'); e.setAttribute('aria-label', rg.name + ' (' + rg.area + ')' + (sc == null ? ', no data' : ', ' + Math.round(sc) + ' out of 100'));
-    const tt = document.createElementNS(SV, 'title'); tt.textContent = rg.area + ' · ' + rg.name + (sc == null ? '' : ' · ' + Math.round(sc)); e.appendChild(tt);
+    const tt = document.createElementNS(SV, 'title'); tt.textContent = rg.area + ', ' + rg.name + (sc == null ? '' : ', ' + Math.round(sc)); e.appendChild(tt);
     e.addEventListener('click', () => pick(rg.id)); e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(rg.id); } });
     gR.appendChild(e);
     const lab = document.createElementNS(SV, 'text'); lab.setAttribute('x', rg.lx); lab.setAttribute('y', rg.ly); lab.setAttribute('class', 'blabel'); lab.setAttribute('text-anchor', rg.la || 'start'); lab.textContent = rg.name; gL.appendChild(lab);
@@ -1004,8 +1268,8 @@ function renderBrain(){
   if (!B) { cog.append(el('b', null, '—'), el('span', null, 'No WHOOP data for this day')); det.appendChild(el('p', null, 'Brain estimates need that morning’s WHOOP data. They’ll fill in when you import a newer export.')); bStart(); return; }
   cog.append(el('b', null, B.cog == null ? '—' : Math.round(B.cog)), el('span', null, 'Cognitive readiness'));
   const rg = REGIONS.find(x => x.id === S.region), sc = B.s[rg.id];
-  const top = el('div', 'top'), tag = el('span', 'tag', sc == null ? 'No data' : Math.round(sc) + ' · ' + (sc >= 67 ? 'Ready' : sc >= 34 ? 'Under some load' : 'Strained')); tag.style.background = sc == null ? 'rgba(255,255,255,.3)' : heatColor(sc);
-  top.append(el('h3', null, rg.name + ' · ' + rg.area), tag);
+  const top = el('div', 'top'), tag = el('span', 'tag', sc == null ? 'No data' : Math.round(sc) + ', ' + (sc >= 67 ? 'Ready' : sc >= 34 ? 'Under some load' : 'Strained')); tag.style.background = sc == null ? 'rgba(255,255,255,.3)' : heatColor(sc);
+  top.append(el('h3', null, rg.name), el('p', 'muted', rg.area), tag);
   det.append(top, el('p', null, 'Handles ' + rg.fn + '.'), el('p', null, B.why[rg.id]), el('p', null, 'Try: ' + TIPS[rg.id]));
   bStart();
 }
@@ -1016,14 +1280,13 @@ function chartStress(){
   const W = box.clientWidth || 600, H = 110, L = 26, T = 6;
   const x = d3.scaleBand(rows.map(r => r.date), [L, W - 6]), y = d3.scaleLinear([0, 3], [T + H, T]), cx = r => x(r.date) + x.bandwidth() / 2;
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H + T + 22}`);
-  [[2, 3, css('--bad')], [1, 2, css('--warn')], [0, 1, css('--ok')]].forEach(([a, b, c]) => svg.append('rect').attr('x', L).attr('width', W - L - 6).attr('y', y(b)).attr('height', y(a) - y(b)).attr('fill', c).attr('opacity', 0.07));
-  [0, 1, 2, 3].forEach(v => { svg.append('line').attr('x1', L).attr('x2', W - 6).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.08)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'rgba(235,240,247,.6)').text(v); });
+  [0, 3].forEach((v, i) => { if (i === 0) svg.append('line').attr('x1', L).attr('x2', W - 6).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.28)').attr('stroke-width', 0.5); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(v); });
   svg.append('path').attr('d', d3.line().x(cx).y(r => y(r.v))(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.75)').attr('stroke-width', 1.8).attr('stroke-linejoin', 'round');
   svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', cx).attr('cy', r => y(r.v)).attr('r', r => r.date === S.sel ? 5 : 3).attr('fill', r => stressColor(r.v)).attr('stroke', r => r.date === S.sel ? '#fff' : 'none').attr('stroke-width', 1.5).style('cursor', 'pointer')
     .on('click', (e, r) => { S.sel = r.date; renderAll(); });
   const t = tip(box);
-  svg.selectAll('circle').on('mousemove', (e, r) => { const b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], ['Stress ' + r.v.toFixed(1) + ' · ' + stressLabel(r.v)]], cx(r) * b.width / W, y(r.v) * b.width / W); }).on('mouseleave', () => t.hidden = true);
-  rows.forEach((r, i) => { if (i % 7 === 0) svg.append('text').attr('x', cx(r)).attr('y', T + H + 16).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'rgba(235,240,247,.6)').text(fmtShort(r.date)); });
+  svg.selectAll('circle').on('mousemove', (e, r) => { const b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], ['Stress ' + r.v.toFixed(1) + ', ' + stressLabel(r.v)]], cx(r) * b.width / W, y(r.v) * b.width / W); }).on('mouseleave', () => t.hidden = true);
+   [0, rows.length - 1].forEach(i => { const r = rows[i]; if (!r) return; svg.append('text').attr('x', cx(r)).attr('y', T + H + 16).attr('text-anchor', i === 0 ? 'start' : 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(fmtShort(r.date)); });
 }
 
 // ---------- Stacked bars (ported from Bencho's StackedBars.tsx, MIT, bencho.dev/licence) ----------
@@ -1228,7 +1491,7 @@ const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M
 function donut(segs, center, sub){
   const tot = segs.reduce((a, s) => a + s.v, 0), R = 52, C = 2 * Math.PI * R; let off = 0;
   const arcs = tot > 0 ? segs.filter(s => s.v > 0).map(s => { const len = C * s.v / tot, gap = segs.filter(x => x.v > 0).length > 1 ? 3 : 0; const a = `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${s.c}" stroke-width="11" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 66 66)" stroke-linecap="butt"/>`; off += len; return a; }).join('') : '';
-  const wrap = el('div'); wrap.innerHTML = `<svg viewBox="0 0 132 132" role="img"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/>${arcs}<text x="66" y="68" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" font-family="Figtree,system-ui,sans-serif"></text><text x="66" y="88" text-anchor="middle" font-size="13" fill="rgba(235,240,247,.7)" font-family="Figtree,system-ui,sans-serif"></text></svg>`;
+  const wrap = el('div'); wrap.innerHTML = `<svg viewBox="0 0 132 132" role="img"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>${arcs}<text class="fs-display" x="66" y="70" text-anchor="middle" font-weight="600" fill="#fff"></text><text class="fs-caption" x="66" y="90" text-anchor="middle" fill="rgba(235,235,245,.62)"></text></svg>`;
   const t = wrap.querySelectorAll('text'); t[0].textContent = center; t[1].textContent = sub; wrap.querySelector('svg').setAttribute('aria-label', center + ' ' + sub);
   return wrap;
 }
@@ -1302,11 +1565,11 @@ function renderFood(v){
     const kc = f.reduce((a, x) => a + (Number(x.kcal) || 0), 0);
     const summary = f.length ? (f[0].name || 'Food') + (f.length > 1 ? ' and ' + (f.length - 1) + ' more' : '') : null;
     v.appendChild(diaryRow('food-' + m, m, m, summary, f.length ? Math.round(kc).toLocaleString() + ' cal' : null,
-      f.map(x => itemBtn((x.name || 'Food') + (x.servings && x.servings !== 1 ? ' × ' + fmtG(x.servings) : ''), (x.kcal != null ? Math.round(x.kcal) + ' cal · ' : '') + clock(hhmmToH(x.time)), () => openSheet('food', x))),
+      f.map(x => itemBtn((x.name || 'Food') + (x.servings && x.servings !== 1 ? ' × ' + fmtG(x.servings) : ''), (x.kcal != null ? Math.round(x.kcal) + ' cal, ' : '') + clock(hhmmToH(x.time)), () => openSheet('food', x))),
       () => openSheet('food', null, {meal: m})));
   });
   const a = appleDay(d);
-  if (a && a.food) { const fd = a.food; v.appendChild(diaryRow('food-apple', 'source', 'From Apple Health', [fd.kcal != null ? Math.round(fd.kcal).toLocaleString() + ' cal' : null, fd.protein != null ? Math.round(fd.protein) + ' g protein' : null].filter(Boolean).join(' · '), [fd.water != null ? Math.round(fd.water) + ' ml water' : null, fd.caffeine ? Math.round(fd.caffeine) + ' mg caffeine' : null, fd.alcohol ? fd.alcohol + ' drinks' : null].filter(Boolean).join(' · ') || null, [], null)); }
+  if (a && a.food) { const fd = a.food; v.appendChild(diaryRow('food-apple', 'source', 'From Apple Health', [fd.kcal != null ? Math.round(fd.kcal).toLocaleString() + ' cal' : null, fd.protein != null ? Math.round(fd.protein) + ' g protein' : null].filter(Boolean).join(', '), [fd.water != null ? Math.round(fd.water) + ' ml water' : null, fd.caffeine ? Math.round(fd.caffeine) + ' mg caffeine' : null, fd.alcohol ? fd.alcohol + ' drinks' : null].filter(Boolean).join(', ') || null, [], null)); }
 }
 
 // ---------- workout view ----------
@@ -1335,11 +1598,11 @@ function renderWorkout(v){
     const list = ws.filter(w => kinds.includes(w.kind));
     const first = list[0];
     const exNames = first && (first.entries || []).length ? EXNAME[first.entries[0].ex] + (first.entries.length > 1 ? ' and ' + (first.entries.length - 1) + ' more' : '') : null;
-    const summary = first ? (first.name || exNames || KIND[first.kind]) + (first.coach ? ' · with ' + first.coach : '') + (list.length > 1 ? ' · +' + (list.length - 1) + ' more' : '') : null;
-    const sub = list.length ? [list.reduce((a, w) => a + (Number(w.minutes) || 0), 0) + ' min', exNames && first.name ? exNames : null, 'load ' + Math.round(list.reduce((a, w) => a + sessLoad(w), 0))].filter(Boolean).join(' · ') : null;
+    const summary = first ? (first.name || exNames || KIND[first.kind]) + (first.coach ? ', with ' + first.coach : '') + (list.length > 1 ? ', +' + (list.length - 1) + ' more' : '') : null;
+    const sub = list.length ? [list.reduce((a, w) => a + (Number(w.minutes) || 0), 0) + ' min', exNames && first.name ? exNames : null, 'load ' + Math.round(list.reduce((a, w) => a + sessLoad(w), 0))].filter(Boolean).join(', ') : null;
     const items = list.map(w => {
-      const right = (w.minutes ? w.minutes + ' min' : '') + (w.source === 'apple' ? ' · Apple Health' : w.coach ? ' · ' + w.coach : '');
-      const it = itemBtn((w.name || KIND[w.kind]) + ((w.entries || []).length ? ' · ' + w.entries.map(e => EXNAME[e.ex]).join(', ') : ''), right, w.source === 'apple' ? null : () => openSheet('workout', w));
+      const right = (w.minutes ? w.minutes + ' min' : '') + (w.source === 'apple' ? ', Apple Health' : w.source === 'sheets' ? ', Google Sheets' : w.coach ? ', ' + w.coach : '');
+      const it = itemBtn((w.name || KIND[w.kind]) + ((w.entries || []).length ? ', ' + w.entries.map(e => EXNAME[e.ex]).join(', ') : ''), right, (w.source === 'apple' || w.source === 'sheets') ? null : () => openSheet('workout', w));
       const vids = (w.entries || []).filter(e => e.videoId); if (!vids.length) return it;
       const wrap = el('div'); wrap.style.cssText = 'display:grid;gap:6px;width:100%'; wrap.appendChild(it);
       vids.forEach(e => { const vd = document.createElement('video'); vd.controls = true; vd.playsInline = true; vd.preload = 'none'; setVideoSrc(vd, e.videoId); vd.setAttribute('aria-label', EXNAME[e.ex] + ' video'); wrap.appendChild(vd); });
@@ -1363,7 +1626,7 @@ function renderSleep(v){
   const c1 = el('div', 'sumcard'), big = el('div', 'big'), lb = el('b');
   lb.append(document.createTextNode(n ? hm(n.asleep) : '—')); if (n && n.need) lb.appendChild(el('span', 'of', ' / ' + hm(n.need)));
   big.append(lb, el('span', 'left', !n ? 'No sleep recorded' : n.need && n.asleep < n.need ? hm(n.need - n.asleep) + ' short' : 'Need met'));
-  c1.append(el('span', 'lab', 'Sleep' + (n ? ' · ' + n.src : '')), big, pbar(n && n.need ? n.asleep / n.need : 0, 'var(--deep)'));
+  c1.append(el('span', 'lab', 'Sleep' + (n ? ', ' + n.src : '')), big, pbar(n && n.need ? n.asleep / n.need : 0, 'var(--deep)'));
   const c2 = el('div', 'sumcard'), tri = el('div', 'tri');
   [['deep', 'Deep', 'var(--deep)'], ['rem', 'REM', 'var(--rem)'], ['light', 'Light', 'rgba(255,255,255,.55)']].forEach(([k, name, col]) => {
     const val = n && n[k] != null ? n[k] : null, ty = typical(k), x = el('div', 't'), vv = el('div', 'v');
@@ -1374,9 +1637,9 @@ function renderSleep(v){
   const dh = el('div', 'diaryhead'); dh.append(el('h3', null, 'Night'), el('span', 'muted', 'Stage targets are your 30-day typical'));
   v.append(c1, c2, dh);
   const summary = sl ? (sl.rested ? 'Felt ' + ['', 'exhausted', 'tired', 'OK', 'good', 'great'][sl.rested] + ' (' + sl.rested + '/5)' : 'Logged') : null;
-  const sub = sl ? [(sl.tags || []).map(t => TAGNAME[t] || t).join(', '), sl.bed ? 'bed ' + clock(hhmmToH(sl.bed)) : null, sl.note].filter(Boolean).join(' · ') || null : null;
+  const sub = sl ? [(sl.tags || []).map(t => TAGNAME[t] || t).join(', '), sl.bed ? 'bed ' + clock(hhmmToH(sl.bed)) : null, sl.note].filter(Boolean).join(', ') || null : null;
   v.appendChild(diaryRow('s-night', 'night', 'How you slept', summary, sub, [], () => openSheet('sleep', sl), sl ? 'Edit' : 'Log'));
-  if (n && n.src !== 'Your log') v.appendChild(diaryRow('s-src', 'source', 'From ' + n.src, hm(n.asleep) + ' asleep' + (n.bed != null ? ' · fell asleep ' + clock(n.bed) : ''), n.deep != null ? 'Deep ' + hm(n.deep) + ' · REM ' + hm(n.rem || 0) : null, [], null));
+  if (n && n.src !== 'Your log') v.appendChild(diaryRow('s-src', 'source', 'From ' + n.src, hm(n.asleep) + ' asleep' + (n.bed != null ? ', fell asleep ' + clock(n.bed) : ''), n.deep != null ? 'Deep ' + hm(n.deep) + ', REM ' + hm(n.rem || 0) : null, [], null));
 }
 
 function renderLog(){
@@ -1540,7 +1803,7 @@ function renderDraft(){
   if (!S.draft.length) { d.appendChild(el('p', 'note', 'No exercises yet. Add them below.')); return; }
   S.draft.forEach((x, i) => {
     const row = el('div', 'draftrow');
-    row.append(el('span', null, EXNAME[x.ex] + ' ' + x.load + ' kg × ' + x.reps + (x.sets > 1 ? ' × ' + x.sets : '') + ' @ RPE ' + x.rpe + (x.file || x.videoId ? ' · video' : '') + (x.loss != null ? ' · ' + Math.round(x.loss * 100) + '% slowdown' : '')));
+    row.append(el('span', null, EXNAME[x.ex] + ' ' + x.load + ' kg × ' + x.reps + (x.sets > 1 ? ' × ' + x.sets : '') + ' @ RPE ' + x.rpe + (x.file || x.videoId ? ', video' : '') + (x.loss != null ? ', ' + Math.round(x.loss * 100) + '% slowdown' : '')));
     const b = el('button', 'ghost', 'Remove'); b.type = 'button'; b.onclick = () => { S.draft.splice(i, 1); renderDraft(); syncWorkoutUI(); };
     row.appendChild(b); d.appendChild(row);
   });
@@ -1569,7 +1832,7 @@ $('p-workout').addEventListener('submit', async e => {
     /* the session goes on the calendar at its start time, or 6 pm when none was given */
     const [hh, mm] = (data.time || '18:00').split(':').map(Number), st = dayStartMs(data.date) + (hh * 60 + mm) * 60000, len = (data.minutes || 60) * 60000;
     const what = data.entries.length ? data.entries.map(x => EXNAME[x.ex]).join(', ') : '';
-    try { flash('w-msg', 'Adding to Google Calendar…'); await calCreate((data.name || KIND[kind]) + ' · Training', st, st + len, [data.coach ? 'Coach: ' + data.coach : '', what, 'Logged in Recovery Dashboard.'].filter(Boolean).join('\n')); data.calAdded = true; calNote = ' Added to Google Calendar' + (data.time ? '' : ' at 6 pm') + '.'; }
+    try { flash('w-msg', 'Adding to Google Calendar…'); await calCreate((data.name || KIND[kind]) + ', Training', st, st + len, [data.coach ? 'Coach: ' + data.coach : '', what, 'Logged in Recovery Dashboard.'].filter(Boolean).join('\n')); data.calAdded = true; calNote = ' Added to Google Calendar' + (data.time ? '' : ' at 6 pm') + '.'; }
     catch (err) { calNote = ' Not added to Google Calendar: ' + calWriteErr(err); }
   }
   try {
@@ -1599,7 +1862,7 @@ function syncSleep(){
   if ($('s-bed').value && $('s-wake').value && (!n || n.src === 'Your log')) { let b = hhmmToH($('s-bed').value), w = hhmmToH($('s-wake').value); let mins = (w - b) * 60; if (mins < 0) mins += 1440; asleep = mins; src = 'from your times'; }
   const box = $('s-donut'); box.replaceChildren();
   const deep = n && n.deep || 0, rem = n && n.rem || 0, light = n && n.light || 0, tot = deep + rem + light;
-  box.append(donut([{v: deep, c: css('--deep')}, {v: rem, c: css('--rem')}, {v: light, c: 'rgba(255,255,255,.55)'}].map(s => tot ? s : {v: 0, c: s.c}).concat(tot ? [] : [{v: asleep ? 1 : 0, c: css('--deep')}]), asleep ? (asleep / 60).toFixed(1) : '—', asleep ? 'hours · ' + (src || '') : 'hours asleep'),
+  box.append(donut([{v: deep, c: css('--deep')}, {v: rem, c: css('--rem')}, {v: light, c: 'rgba(255,255,255,.55)'}].map(s => tot ? s : {v: 0, c: s.c}).concat(tot ? [] : [{v: asleep ? 1 : 0, c: css('--deep')}]), asleep ? (asleep / 60).toFixed(1) : '—', asleep ? 'hours, ' + (src || '') : 'hours asleep'),
     mcol(tot ? Math.round(100 * deep / tot) + '%' : '—', deep ? hm(deep) : '—', 'Deep', css('--deep')),
     mcol(tot ? Math.round(100 * rem / tot) + '%' : '—', rem ? hm(rem) : '—', 'REM', css('--rem')),
     mcol(tot ? Math.round(100 * light / tot) + '%' : '—', light ? hm(light) : '—', 'Light', 'rgba(255,255,255,.75)'));
@@ -1629,8 +1892,8 @@ $('p-goals').addEventListener('submit', e => {
 function windowDays(){ const w = S.range ? WD.slice(-S.range) : WD; return w; }
 function tip(box){ let t = box.querySelector('.tt'); if (!t) { t = el('div', 'tt'); t.hidden = true; box.appendChild(t); } return t; }
 function showTip(box, t, lines, x, y){ t.replaceChildren(...lines.map(([s, c]) => el('div', c || null, s))); t.hidden = false; const W = box.clientWidth, w = t.offsetWidth; t.style.left = clamp(x - w / 2, 0, Math.max(0, W - w)) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px'; }
-function gridY(svg, y, vals, L, R, f){ vals.forEach(v => { svg.append('line').attr('x1', L).attr('x2', R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.08)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'rgba(235,240,247,.6)').text(f ? f(v) : v); }); }
-function axisX(svg, x, H, rows){ rows.forEach((r, i) => { if (S.range === 30 ? i % 7 === 0 : r.date.endsWith('-01')) svg.append('text').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', H + 16).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'rgba(235,240,247,.6)').text(S.range === 30 ? fmtShort(r.date) : pD(r.date).toLocaleDateString('en-US', {month: 'short', timeZone: 'UTC'})); }); }
+function gridY(svg, y, vals, L, R, f){ if (!vals.length) return; const ends = vals.length < 2 ? vals : [vals[0], vals[vals.length - 1]]; ends.forEach((v, i) => { if (i === 0) svg.append('line').attr('x1', L).attr('x2', R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.28)').attr('stroke-width', 0.5); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(f ? f(v) : v); }); }
+function axisX(svg, x, H, rows){ if (!rows.length) return; [0, rows.length - 1].forEach(i => { const r = rows[i]; if (!r) return; svg.append('text').attr('x', x(r.date) + (i === 0 ? 0 : x.bandwidth())).attr('y', H + 16).attr('text-anchor', i === 0 ? 'start' : 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(fmtShort(r.date)); }); }
 function chartRec(){
   const box = $('c-rec'), rows = windowDays(); box.replaceChildren();
   const W = box.clientWidth || 600, H = 160, L = 30, T = 6;
@@ -1640,7 +1903,7 @@ function chartRec(){
   const t = tip(box);
   svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', r => x(r.date)).attr('width', x.bandwidth()).attr('y', r => y(r.recovery)).attr('height', r => y(0) - y(r.recovery))
     .attr('rx', Math.min(3, x.bandwidth() / 2)).attr('fill', r => zoneColor(r.recovery)).attr('opacity', r => r.date === S.sel ? 1 : .55).attr('stroke', r => r.date === S.sel ? '#fff' : 'none').attr('stroke-width', 1.5).style('cursor', 'pointer')
-    .on('click', (e, r) => { S.sel = r.date; renderAll(); window.scrollTo({top: 0, behavior: 'smooth'}); })
+    .on('click', (e, r) => { S.sel = r.date; setView('overview'); })
     .on('mousemove', (e, r) => { const b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], ['Recovery ' + r.recovery + '%']], e.clientX - b.left, y(r.recovery) * b.width / W); })
     .on('mouseleave', () => t.hidden = true);
   axisX(svg, x, T + H, rows);
@@ -1652,13 +1915,11 @@ function chartLine(id, k, color, unit){
   const y = d3.scaleLinear([d3.min(vals) - 3, d3.max(vals) + 3], [T + H, T]).nice(), x = d3.scaleBand(rows.map(r => r.date), [L, W - 6]), cx = r => x(r.date) + x.bandwidth() / 2;
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H + T + 22}`);
   gridY(svg, y, y.ticks(3), L, W - 6);
-  const gid = 'g' + id; svg.append('defs').html(`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${[[0, .3], [.25, .18], [.5, .09], [.75, .03], [1, 0]].map(([o, a]) => `<stop offset="${o}" style="stop-color:${color};stop-opacity:${a}"/>`).join('')}</linearGradient>`);
   const pts = rows.filter(r => r[k] != null);
-  svg.append('path').attr('d', d3.area().x(cx).y0(T + H).y1(r => y(r[k]))(pts)).attr('fill', `url(#${gid})`);
-  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[base])).defined(r => r[base] != null)(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.5)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 4');
+  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[base])).defined(r => r[base] != null)(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.45)').attr('stroke-width', 1).attr('stroke-dasharray', '3 4');
   svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[k]))(pts)).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
   const cur = rows.find(r => r.date === S.sel);
-  if (cur && cur[k] != null) { svg.append('line').attr('x1', cx(cur)).attr('x2', cx(cur)).attr('y1', T).attr('y2', T + H).attr('stroke', 'rgba(255,255,255,.3)').attr('stroke-dasharray', '2 3'); svg.append('circle').attr('cx', cx(cur)).attr('cy', y(cur[k])).attr('r', 4.5).attr('fill', color).attr('stroke', '#12151C').attr('stroke-width', 2); }
+  if (cur && cur[k] != null) svg.append('circle').attr('cx', cx(cur)).attr('cy', y(cur[k])).attr('r', 3.5).attr('fill', color);
   const t = tip(box), at = e => { const b = box.getBoundingClientRect(); return rows[clamp(Math.floor(((e.clientX - b.left) * W / b.width - L) / x.step()), 0, rows.length - 1)]; };
   svg.append('rect').attr('x', L).attr('y', T).attr('width', W - L - 6).attr('height', H).attr('fill', 'transparent').style('cursor', 'pointer')
     .on('mousemove', e => { const r = at(e), b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], [(r[k] ?? '—') + unit], [r[base] != null ? '30-day avg ' + Math.round(r[base]) + unit : '', 'd']], cx(r) * b.width / W, (r[k] != null ? y(r[k]) : T) * b.width / W); })
@@ -1696,11 +1957,11 @@ function hbars(id, buckets){
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${buckets.length * rowH + 8}`);
   const worst = d3.min(buckets.filter(b => b.v != null), b => b.v);
   buckets.forEach((b, i) => { const yy = 4 + i * rowH;
-    svg.append('text').attr('x', 0).attr('y', yy + 20).attr('font-size', 13).attr('fill', '#fff').text(b.label);
-    svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', x(100) - lab).attr('height', 14).attr('rx', 7).attr('fill', 'rgba(255,255,255,.1)');
-    if (b.v != null) svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', Math.max(4, x(b.v) - lab)).attr('height', 14).attr('rx', 7).attr('fill', b.v === worst ? css('--bad') : css('--ok'));
-    svg.append('text').attr('x', W - right + 8).attr('y', yy + 20).attr('font-size', 13).attr('font-weight', 600).attr('fill', '#fff').text(b.v == null ? '—' : Math.round(b.v) + '%');
-    svg.append('text').attr('x', W).attr('y', yy + 20).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'rgba(235,240,247,.6)').text(b.n + ' nights');
+    svg.append('text').attr('x', 0).attr('y', yy + 20).style('font-size', 'var(--fs-body)').attr('fill', '#fff').text(b.label);
+    svg.append('rect').attr('x', lab).attr('y', yy + 10).attr('width', Math.max(0, x(100) - lab)).attr('height', 8).attr('rx', 2).attr('fill', 'rgba(255,255,255,.1)');
+    if (b.v != null) svg.append('rect').attr('x', lab).attr('y', yy + 10).attr('width', Math.max(4, x(b.v) - lab)).attr('height', 8).attr('rx', 2).attr('fill', b.v === worst ? css('--bad') : css('--ok'));
+    svg.append('text').attr('x', W - right + 8).attr('y', yy + 20).style('font-size', 'var(--fs-body)').attr('font-weight', 600).attr('fill', '#fff').text(b.v == null ? '—' : Math.round(b.v) + '%');
+    svg.append('text').attr('x', W).attr('y', yy + 20).attr('text-anchor', 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(b.n + ' nights');
   });
 }
 function renderPatterns(){
@@ -1712,9 +1973,114 @@ function renderPatterns(){
   hbars('h-len', bk(r => r.asleep, [['Under 6 h', 0, 360], ['6–7 h', 360, 420], ['7–8 h', 420, 480], ['8 h or more', 480, 9999]]));
 }
 
+// ---------- liquid arranging ----------
+// While arranging, the score tiles behave like one liquid: the others glide out of the way on springs,
+// a shape layer behind the glass melts a dragged tile into its neighbours, and − hides a tile by
+// shrinking it into a droplet. Text and controls never pass through the goo filter, so they stay sharp.
+const LQ = {
+  holdMs: 450, holdScale: 0.96,                  // press and hold to start arranging
+  spring: {k: 350, c: 30}, springRM: {k: 900, c: 60}, // tiles making room (stiffness, damping)
+  goo: {blur: 12, restInset: 10, dragOutset: 6, rest: '#8c93bd', active: '#e8ecff'},
+  dropletScale: 0.3, dropletMs: 240,
+};
+const LQ_RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LQ_LIVE = (() => { const p = el('p', 'vh'); p.setAttribute('aria-live', 'polite'); document.body.appendChild(p); return p; })();
+function announce(text){ LQ_LIVE.textContent = text; }
+
+// FLIP on springs: measure, change the layout, then let every tile that moved spring from where it was.
+// A tile caught mid-spring keeps its offset and velocity, so nothing ever jumps.
+const FLIP = new Map(); let flipRaf = 0, flipLast = 0;
+function liquidFlip(mutate){
+  const seen = n => n.offsetParent !== null && !n.classList.contains('lifted');
+  const before = new Map([...document.querySelectorAll('#board > .tile')].filter(seen).map(n => [n, n.getBoundingClientRect()]));
+  mutate();
+  before.forEach((b, n) => {
+    if (!seen(n)) { FLIP.delete(n); n.style.translate = ''; return; }
+    const a = n.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    const st = FLIP.get(n) || {x: 0, y: 0, vx: 0, vy: 0};
+    st.x += dx; st.y += dy; FLIP.set(n, st);
+    n.style.translate = st.x.toFixed(2) + 'px ' + st.y.toFixed(2) + 'px';
+  });
+  if (FLIP.size && !flipRaf) { flipLast = 0; flipRaf = requestAnimationFrame(flipTick); }
+  gooStart();
+}
+function flipTick(now){
+  flipRaf = 0;
+  const dt = Math.min(0.033, flipLast ? (now - flipLast) / 1000 : 1 / 60); flipLast = now;
+  const {k, c} = LQ_RM ? LQ.springRM : LQ.spring;
+  FLIP.forEach((st, n) => {
+    for (let i = 0; i < 2; i++) { const h = dt / 2;
+      st.vx += (-k * st.x - c * st.vx) * h; st.x += st.vx * h;
+      st.vy += (-k * st.y - c * st.vy) * h; st.y += st.vy * h; }
+    if (Math.abs(st.x) + Math.abs(st.y) < 0.3 && Math.abs(st.vx) + Math.abs(st.vy) < 3) { n.style.translate = ''; FLIP.delete(n); return; }
+    n.style.translate = st.x.toFixed(2) + 'px ' + st.y.toFixed(2) + 'px';
+  });
+  if (FLIP.size) flipRaf = requestAnimationFrame(flipTick);
+}
+
+// the shape layer: one blob per score tile, blurred and thresholded so shapes closer than ~17 px fuse.
+// Resting blobs sit 10 px inside their tiles, so tiles side by side never fuse; a lifted tile's blob
+// grows past its edge and melts into whatever it passes.
+const GOO = LQ_RM ? null : (() => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  svg.innerHTML = `<filter id="lq-goo" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="${LQ.goo.blur}" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10.5" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>`;
+  document.body.appendChild(svg);
+  const layer = el('div', 'lqgoo'); layer.setAttribute('aria-hidden', 'true'); $('board').prepend(layer);
+  return {layer, blobs: new Map(), raf: 0};
+})();
+function gooStart(){ if (GOO && !GOO.raf) GOO.raf = requestAnimationFrame(gooTick); }
+function gooTick(){
+  GOO.raf = 0;
+  const live = [...document.querySelectorAll('#board > .tile.movable')].filter(t => !t.hidden && t.offsetParent !== null || t.classList.contains('lifted'));
+  const busy = live.some(t => t.classList.contains('lifted') || t.classList.contains('dropping') || t.classList.contains('resizing'));
+  if (!S.editing && !busy) { GOO.layer.classList.remove('on'); GOO.blobs.forEach(b => b.remove()); GOO.blobs.clear(); return; }
+  GOO.layer.classList.add('on');
+  // the layer is fixed to the viewport (it never widens the page), so blobs use viewport coordinates
+  const br = $('board').getBoundingClientRect();
+  GOO.blobs.forEach((b, t) => { if (!live.includes(t)) { b.remove(); GOO.blobs.delete(t); } });
+  live.forEach(t => {
+    let b = GOO.blobs.get(t); if (!b) { b = el('i'); GOO.layer.appendChild(b); GOO.blobs.set(t, b); b._in = LQ.goo.restInset; }
+    const lifted = t.classList.contains('lifted');
+    b._in += ((lifted ? -LQ.goo.dragOutset : LQ.goo.restInset) - b._in) * 0.22;
+    // a resting tile is read from its layout box (ignores the edit-mode wobble), plus any spring offset
+    let x, y, w, h;
+    if (lifted || t.classList.contains('dropping')) { const r = t.getBoundingClientRect(); x = r.left; y = r.top; w = r.width; h = r.height; }
+    else { const f = FLIP.get(t); x = br.left + t.offsetLeft + (f ? f.x : 0); y = br.top + t.offsetTop + (f ? f.y : 0); w = t.offsetWidth; h = t.offsetHeight; }
+    const i = b._in;
+    const tf = `translate(${(x + i).toFixed(1)}px,${(y + i).toFixed(1)}px)`, ws = Math.max(0, w - 2 * i).toFixed(1) + 'px', hs = Math.max(0, h - 2 * i).toFixed(1) + 'px';
+    if (b._tf !== tf) { b.style.transform = b._tf = tf; }
+    if (b._w !== ws) { b.style.width = b._w = ws; }
+    if (b._h !== hs) { b.style.height = b._h = hs; }
+    const rad = Math.max(8, 17 - i).toFixed(1) + 'px'; if (b._r !== rad) { b.style.borderRadius = b._r = rad; }
+    const col = lifted ? LQ.goo.active : LQ.goo.rest; if (b._c !== col) { b.style.backgroundColor = b._c = col; }
+  });
+  GOO.raf = requestAnimationFrame(gooTick);
+}
+
+// − hides a tile: it shrinks into a droplet, pops, and the rest flow into the gap
+function liquidHide(id){
+  const t = tileEl(id); if (!t || t.classList.contains('dropping')) return;
+  const name = t.dataset.name, anims = [];
+  t.classList.add('dropping'); gooStart();
+  const finish = () => {
+    if (!S.layout.hidden.includes(id)) S.layout.hidden.push(id);
+    layoutChanged(id);
+    t.classList.remove('dropping'); anims.forEach(a => a.cancel());
+    announce(name + ' hidden. Show it again from the bar at the bottom of the screen.');
+  };
+  if (LQ_RM) { anims.push(t.animate([{opacity: 1}, {opacity: 0}], {duration: 150, fill: 'forwards'})); anims[0].finished.then(finish, finish); return; }
+  anims.push(t.animate([{scale: 1, clipPath: 'inset(0 round 17px)'}, {scale: LQ.dropletScale, clipPath: 'inset(0 round 50%)'}], {duration: LQ.dropletMs, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards'}));
+  anims[0].finished.then(() => {
+    const pop = t.animate([{scale: LQ.dropletScale, opacity: 1}, {scale: 0.42, opacity: 1, offset: 0.35}, {scale: 0, opacity: 0}], {duration: 200, easing: 'ease-in', fill: 'forwards'});
+    anims.push(pop); return pop.finished;
+  }).then(finish, finish);
+}
+
 // ---------- layout ----------
 const TILES = [...document.querySelectorAll('#board > .tile')].map(t => t.dataset.tile);
-const DEFAULT = {order: TILES.slice(), span: {rec: 2, sleep: 1, strain: 1, stress: 1, brain: 3, why: 4, plan: 4, muscles: 4, log: 4, daylog: 4, trends: 4, patterns: 4}, hidden: []};
+const DEFAULT = {order: TILES.slice(), span: {rec: 2, sleep: 1, strain: 1, stress: 1, brain: 3, why: 3, plan: 4, muscles: 4, log: 4, daylog: 4, trends: 4, patterns: 4}, hidden: []};
 const MINSPAN = {rec: 1, sleep: 1, strain: 1, stress: 1};
 const minSpan = id => MINSPAN[id] || 2;
 function normLayout(l){
@@ -1730,6 +2096,9 @@ const effSpan = id => Math.min(cols(), S.layout.span[id] || 4);
 const tileEl = id => document.querySelector('#board > .tile[data-tile="' + id + '"]');
 function applyLayout(){
   const board = $('board');
+  // the score widgets keep the order you give them; everything else stays where it was designed to be
+  S.layout.order = S.layout.order.filter(id => MOVABLE.includes(id)).concat(TILES.filter(id => !MOVABLE.includes(id)));
+  S.layout.hidden = S.layout.hidden.filter(id => MOVABLE.includes(id));
   S.layout.order.forEach(id => { const t = tileEl(id); if (t) board.appendChild(t); });
   const r = BYDATE[S.sel], whyNA = !r || r.recovery >= 67;
   TILES.forEach(id => {
@@ -1743,21 +2112,25 @@ function applyLayout(){
   $('hiddenLabel').textContent = S.layout.hidden.length ? 'Hidden tiles:' : 'No hidden tiles.';
 }
 function layoutChanged(id){
-  applyLayout();
-  if (!id || ['rec', 'sleep', 'strain', 'stress'].includes(id)) renderWidgets();
+  liquidFlip(() => { applyLayout(); if (!id || ['rec', 'sleep', 'strain', 'stress'].includes(id)) renderWidgets(); });
   scheduleCharts(); renderPatternsSoon(); savePrefs();
 }
 const GRIP = '<svg viewBox="0 0 12 12" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.2"/><circle cx="9" cy="2" r="1.2"/><circle cx="3" cy="6" r="1.2"/><circle cx="9" cy="6" r="1.2"/><circle cx="3" cy="10" r="1.2"/><circle cx="9" cy="10" r="1.2"/></g></svg>';
-TILES.forEach(id => {
+const MOVABLE = ['rec', 'sleep', 'strain'];
+TILES.filter(id => MOVABLE.includes(id)).forEach(id => {
   const t = tileEl(id), name = t.dataset.name;
+  t.classList.add('movable');
   const chrome = el('div', 'tchrome');
   const grip = el('button', 'grip'); grip.type = 'button'; grip.innerHTML = GRIP + '<span>Move</span>'; grip.setAttribute('aria-label', 'Move ' + name + '. Use arrow keys to move earlier or later.');
-  const hide = el('button', null, 'Hide'); hide.type = 'button'; hide.setAttribute('aria-label', 'Hide ' + name);
-  hide.onclick = () => { if (!S.layout.hidden.includes(id)) S.layout.hidden.push(id); layoutChanged(id); };
-  chrome.append(grip, hide);
+  chrome.append(grip);
+  // the − badge in the top-left corner hides the tile (it comes back from the edit bar's "Show" buttons)
+  const del = el('button', 'tdel'); del.type = 'button'; del.setAttribute('aria-label', 'Hide ' + name);
+  del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+  del.style.setProperty('--i', MOVABLE.indexOf(id));
+  del.onclick = () => liquidHide(id);
   const rsz = el('div', 'rsz'); rsz.tabIndex = 0; rsz.setAttribute('role', 'slider'); rsz.setAttribute('aria-label', 'Width of ' + name);
   const badge = el('span', 'spanbadge');
-  t.append(chrome, rsz, badge);
+  t.append(chrome, rsz, badge, del);
 
   // drag to reorder: the tile lifts off the grid and floats under the pointer as live liquid glass,
   // bending whatever it passes over, while a placeholder shows where it will land
@@ -1831,7 +2204,7 @@ TILES.forEach(id => {
     const r = under.getBoundingClientRect(), pr = drag.ph.getBoundingClientRect(), sameRow = Math.abs(r.top - pr.top) < 20;
     const before = sameRow ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
     const ref = before ? under : under.nextElementSibling;
-    if (ref !== drag.ph && drag.ph.nextElementSibling !== ref) $('board').insertBefore(drag.ph, ref);
+    if (ref !== drag.ph && drag.ph.nextElementSibling !== ref) liquidFlip(() => $('board').insertBefore(drag.ph, ref));
   };
   const endDrag = () => {
     if (!drag) return; const d = drag; drag = null;
@@ -1844,6 +2217,8 @@ TILES.forEach(id => {
       t.classList.remove('lifted', 'settling'); ['position', 'left', 'top', 'width', 'height', 'zIndex'].forEach(p => t.style[p] = '');
       $('board').insertBefore(t, d.ph); d.ph.remove();
       S.layout.order = [...document.querySelectorAll('#board > .tile')].map(n => n.dataset.tile).filter(Boolean); layoutChanged();
+      const shown = S.layout.order.filter(x => MOVABLE.includes(x) && !S.layout.hidden.includes(x));
+      announce(name + ' moved to position ' + (shown.indexOf(id) + 1) + ' of ' + shown.length + '.');
     }, 270);
   };
   const startDrag = (x, y) => {
@@ -1854,7 +2229,7 @@ TILES.forEach(id => {
     $('board').insertBefore(ph, t);
     drag = {id, ph, ox: x - r.left, oy: y - r.top, tx: r.left, ty: r.top, px: x, py: y, vx: 0, vy: 0};
     Object.assign(t.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 40});
-    t.classList.add('lifted'); grip.style.cursor = 'grabbing';
+    t.classList.add('lifted'); grip.style.cursor = 'grabbing'; gooStart();
     W.mode = 'drag';
     startWarp([0, -2.2]); // a wobble every time it is picked up
     window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
@@ -1867,7 +2242,7 @@ TILES.forEach(id => {
     const INTERACTIVE = 'button,a,input,select,textarea,label,video,summary,.rsz,.tchrome,.mus,.chart,.dayb,.drow,.item,#h-bed,#h-len,.causes,.sheet';
     if (['rec', 'sleep', 'strain', 'stress'].includes(id)) t.title = 'Press and hold to move';
     t.addEventListener('pointerdown', e => {
-      if (drag || (e.button && e.button !== 0) || e.target.closest('.rsz,.tchrome')) return;
+      if (drag || (e.button && e.button !== 0) || e.target.closest('.rsz,.tchrome,.tdel')) return;
       const sx = e.clientX, sy = e.clientY; let lx = sx, ly = sy;
       if (S.editing) {
         e.preventDefault();
@@ -1877,10 +2252,10 @@ TILES.forEach(id => {
         return;
       }
       if (e.target.closest(INTERACTIVE) && !e.target.closest('.gauge')) return;
-      const off = () => { window.removeEventListener('pointermove', cancel); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel); $('board').classList.remove('holding'); };
+      const off = () => { window.removeEventListener('pointermove', cancel); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel); $('board').classList.remove('holding'); t.classList.remove('pressing'); };
       const cancel = ev => { if (!hold) return; if (ev.type === 'pointermove') { lx = ev.clientX; ly = ev.clientY; if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; } clearTimeout(hold); hold = null; off(); };
-      $('board').classList.add('holding');
-      hold = setTimeout(() => { hold = null; off(); suppressClick = true; setEditing(true); startDrag(lx, ly); if (navigator.vibrate) navigator.vibrate(12); }, 380);
+      $('board').classList.add('holding'); t.classList.add('pressing');
+      hold = setTimeout(() => { hold = null; off(); suppressClick = true; if (navigator.vibrate) navigator.vibrate(10); setEditing(true); startDrag(lx, ly); }, LQ.holdMs);
       window.addEventListener('pointermove', cancel); window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel);
     });
     t.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, {passive: false});
@@ -1889,45 +2264,49 @@ TILES.forEach(id => {
   }
   grip.addEventListener('keydown', e => {
     const k = e.key, o = S.layout.order, i = o.indexOf(id);
+    if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); liquidHide(id); return; }
     let j = null; if (k === 'ArrowLeft' || k === 'ArrowUp') j = i - 1; if (k === 'ArrowRight' || k === 'ArrowDown') j = i + 1;
     if (j == null || j < 0 || j >= o.length) return; e.preventDefault();
     o.splice(i, 1); o.splice(j, 0, id); layoutChanged(); grip.focus();
+    const shown = o.filter(x => MOVABLE.includes(x) && !S.layout.hidden.includes(x)); announce(name + ' moved to position ' + (shown.indexOf(id) + 1) + ' of ' + shown.length + '.');
   });
 
   // drag the right edge to resize
   let rs = null;
   rsz.addEventListener('pointerdown', e => {
     if (!S.editing) return; e.preventDefault(); 
-    const bw = $('board').clientWidth, gap = 18, c = cols();
+    const bw = $('board').clientWidth, gap = 16, c = cols();
     rs = {x: e.clientX, span: effSpan(id), colW: (bw - gap * (c - 1)) / c + gap, w0: t.offsetWidth, want: t.offsetWidth}; t.classList.add('resizing');
-    W.mode = 'resize'; startWarp([0.8, 0]);
+    rs.fx = null; // no separate water drop at the edge: the goo layer and the warp carry the stretch
+    W.mode = 'resize'; startWarp([0.8, 0]); gooStart();
     // window listeners: re-ordering tiles in the DOM would drop pointer capture mid-resize
     window.addEventListener('pointermove', rsMove); window.addEventListener('pointerup', endRs); window.addEventListener('pointercancel', endRs);
   });
   const rsMove = e => {
     if (!rs) return;
     rs.want = rs.w0 + (e.clientX - rs.x);
+    if (rs.fx) rs.fx.move(e.clientX, rs.want);
     const n = clamp(Math.round(rs.span + (e.clientX - rs.x) / rs.colW), Math.min(minSpan(id), cols()), cols());
-    if (n !== effSpan(id)) { S.layout.span[id] = n; applyLayout(); if (['rec', 'sleep', 'strain', 'stress'].includes(id)) renderWidgets(); }
+    if (n !== effSpan(id)) liquidFlip(() => { S.layout.span[id] = n; applyLayout(); if (['rec', 'sleep', 'strain', 'stress'].includes(id)) renderWidgets(); });
   };
-  const endRs = () => { if (!rs) return; rs = null; window.removeEventListener('pointermove', rsMove); window.removeEventListener('pointerup', endRs); window.removeEventListener('pointercancel', endRs); t.classList.remove('resizing'); layoutChanged(id); };
+  const endRs = () => { if (!rs) return; if (rs.fx) rs.fx.end(); rs = null; window.removeEventListener('pointermove', rsMove); window.removeEventListener('pointerup', endRs); window.removeEventListener('pointercancel', endRs); t.classList.remove('resizing'); layoutChanged(id); announce(name + ' is ' + effSpan(id) + ' of ' + cols() + ' columns wide.'); };
   rsz.addEventListener('keydown', e => {
     let d = 0; if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') d = -1; if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = 1; if (!d) return;
-    e.preventDefault(); const before = effSpan(id); S.layout.span[id] = clamp(before + d, Math.min(minSpan(id), cols()), cols()); layoutChanged(id);
+    e.preventDefault(); const before = effSpan(id); S.layout.span[id] = clamp(before + d, Math.min(minSpan(id), cols()), cols()); layoutChanged(id); announce(name + ' is ' + effSpan(id) + ' of ' + cols() + ' columns wide.');
     if (effSpan(id) !== before) { W.mode = 'resize'; startWarp([-d * 1.6, 0]); }
   });
 });
 function setEditing(on){
   S.editing = on; $('board').classList.toggle('editing', on); $('editbar').hidden = !on;
   $('edit').setAttribute('aria-pressed', String(on)); $('edit').textContent = on ? 'Done arranging' : 'Arrange tiles';
-  applyLayout(); renderWhy();
+  applyLayout(); renderWhy(); if (on) gooStart();
 }
 $('edit').onclick = () => setEditing(!S.editing);
 $('doneEdit').onclick = () => setEditing(false);
 $('resetLayout').onclick = () => { S.layout = normLayout(null); layoutChanged(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.editing) setEditing(false); });
 // tap empty space to stop arranging
-document.addEventListener('pointerdown', e => { if (S.editing && !e.target.closest('#board > .tile, #editbar, #edit, .sheet')) setEditing(false); });
+document.addEventListener('pointerdown', e => { if (S.editing && !e.target.closest('#board > .tile, #editbar, #edit, .sheet, [data-go]')) setEditing(false); });
 let lastCols = cols();
 window.addEventListener('resize', () => { if (cols() !== lastCols) { lastCols = cols(); applyLayout(); renderWidgets(); } });
 let patTimer = null;
@@ -1936,6 +2315,7 @@ function renderPatternsSoon(){ clearTimeout(patTimer); patTimer = setTimeout(ren
 
 // ---------- hover tilt with glare (score widgets) ----------
 (function(){
+  return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   ['rec', 'sleep', 'strain', 'stress'].forEach(id => {
     const t = tileEl(id); if (!t) return;
@@ -2005,6 +2385,13 @@ function whoopFromFiles(files){
 async function readWhoopInput(fileList){
   const files = {};
   for (const f of fileList) {
+    // Myo's own table format (the file the dashboard used to ship with): import it as it is
+    if (/\.json$/i.test(f.name) || f.type === 'application/json') {
+      let t; try { t = JSON.parse(await f.text()); } catch (e) { throw new Error('That JSON file couldn\u2019t be read.'); }
+      if (!Array.isArray(t.cols) || !Array.isArray(t.rows) || !t.rows.length) throw new Error('That JSON file isn\u2019t a Myo WHOOP table.');
+      const rows = t.rows.map(r => Object.fromEntries(t.cols.map((c, i) => [c, r[i]]))).sort((a, b) => a.date < b.date ? -1 : 1);
+      return {rows, sessions: (t.sessions || []).map(([date, strain, minutes]) => ({date, strain, minutes})), from: rows[0].date, to: rows[rows.length - 1].date};
+    }
     if (/\.zip$/i.test(f.name) || f.type === 'application/zip') {
       if (!window.JSZip) throw new Error('The ZIP reader didn\u2019t load. Unzip the export and upload the CSV files instead.');
       const zip = await JSZip.loadAsync(f);
@@ -2140,9 +2527,10 @@ function renderConnections(){
   renderCalState();
   const w = IMPORT.whoop, a = IMPORT.apple;
   const ws = $('whoopState'), as = $('appleState');
-  ws.className = 'cstate on'; ws.querySelector('span').textContent = w ? 'Imported · ' + fmtShort(w.from) + ' – ' + fmtShort(w.to) + ', ' + w.rows.length + ' days' : 'Built-in export · ' + fmtShort(BUILTIN.rows[0].date) + ' – ' + fmtShort(BUILTIN.rows[BUILTIN.rows.length - 1].date);
+  const built = BUILTIN.rows.length ? 'Built-in export, ' + fmtShort(BUILTIN.rows[0].date) + ' – ' + fmtShort(BUILTIN.rows[BUILTIN.rows.length - 1].date) : 'Not connected';
+  ws.className = 'cstate' + (w || BUILTIN.rows.length ? ' on' : ''); ws.querySelector('span').textContent = w ? 'Imported, ' + fmtShort(w.from) + ' – ' + fmtShort(w.to) + ', ' + w.rows.length + ' days' : built;
   $('whoopRemove').hidden = !w;
-  as.className = 'cstate' + (a ? ' on' : ''); as.querySelector('span').textContent = a ? 'Imported · ' + fmtShort(a.from) + ' – ' + fmtShort(a.to) + ', ' + nOf(Object.keys(a.days).length, 'day') + ', ' + nOf(a.workouts.length, 'workout') : 'Not connected';
+  as.className = 'cstate' + (a ? ' on' : ''); as.querySelector('span').textContent = a ? 'Imported, ' + fmtShort(a.from) + ' – ' + fmtShort(a.to) + ', ' + nOf(Object.keys(a.days).length, 'day') + ', ' + nOf(a.workouts.length, 'workout') : 'Not connected';
   $('appleRemove').hidden = !a;
 }
 function confirmButton(btn, label, action){
@@ -2152,6 +2540,11 @@ function confirmButton(btn, label, action){
 }
 confirmButton($('whoopRemove'), 'Remove imported WHOOP data', () => removeSource('whoop'));
 confirmButton($('appleRemove'), 'Remove Apple Health data', () => removeSource('apple'));
+// the welcome card's buttons open the same file pickers, then show Connections, where progress and errors appear
+const welcomeImport = id => () => { $(id).click(); setView('trends'); requestAnimationFrame(() => $('connect').scrollIntoView({block: 'start'})); };
+$('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
+$('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
+$('welcomeSignBtn').addEventListener('click', () => sbSignIn());
 $('whoopFile').addEventListener('change', async e => {
   const files = [...e.target.files]; if (!files.length) return;
   flash('whoopMsg', 'Reading your WHOOP export…');
@@ -2304,8 +2697,8 @@ function calJoin(docs){
 const calUse = name => window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null);
 function calErr(e){
   const c = e && e.code;
-  if (c === 'server_not_connected' || c === 'server_not_found' || c === 'selection_required') return 'Add Google Calendar in claude.ai Settings → Connectors, then tap Connect again.';
-  if (c === 'needs_reauth') return 'Reconnect Google Calendar in claude.ai Settings → Connectors, then tap Connect again.';
+  if (c === 'server_not_connected' || c === 'server_not_found' || c === 'selection_required') return 'Add Google Calendar in claude.ai Settings, Connectors, then tap Connect again.';
+  if (c === 'needs_reauth') return 'Reconnect Google Calendar in claude.ai Settings, Connectors, then tap Connect again.';
   if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Calendar access wasn’t allowed for this page. Tap Connect to be asked again.';
   if (c === 'blocked_by_policy') return 'Your organization doesn’t allow this page to use Google Calendar.';
   if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Connecting works when this page is open in Claude.';
@@ -2369,6 +2762,49 @@ async function calCreate(summary, startMs, endMs, description){
 const calWriteErr = e => (e && (e.code === 'server_unavailable' || e.code === 'upstream_error' || e.code === 'cancelled')) ? 'It may have been added anyway. Check your calendar before trying again.' : calErr(e);
 const calLive = () => S.modes.calendar === 'connect' && !!CAL.live;
 
+// ---- devices (Apple Watch, iPhone, WHOOP, other). Choice is saved; live sync is not available yet. ----
+const DEVICE_HELP = {
+  watch: ['Install the Myo app on the iPhone paired with the watch.', 'Open Myo on the watch and sign in with this account.', 'The watch will send heart rate, HRV, workouts, and sleep here.', 'During a session it can show bar speed, arousal, and missed-lift cues.'],
+  iphone: ['Live Apple Watch data has to pass through the Health app on iPhone.', 'Sign in to the Myo iPhone app with this account.', 'Until that app is available, use Import on the Apple Health card.'],
+  whoop: ['A live WHOOP link needs an approved connection. It is not available yet.', 'Until then, use Import on the WHOOP card.', 'A connected WHOOP will add recovery, sleep, and strain, and can show session cues while you train.'],
+  other: ['Other brands are not listed yet.', 'This choice is saved so they can be added later.']
+};
+const DEVICE_NAME = {watch: 'Apple Watch', iphone: 'iPhone', whoop: 'WHOOP', other: 'Other wearables'};
+S.devices = {watch: false, iphone: false, whoop: false, other: false};
+function applyDevices(raw){
+  if (!raw || typeof raw !== 'object') return;
+  Object.keys(S.devices).forEach(k => { if (typeof raw[k] === 'boolean') S.devices[k] = raw[k]; });
+  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
+  renderDevices();
+}
+function loadDevices(){
+  try { applyDevices(JSON.parse(localStorage.getItem('myo.devices') || 'null')); } catch (e) {}
+}
+function renderDevices(){
+  const st = $('deviceState'); if (!st) return;
+  const chosen = Object.keys(S.devices).filter(k => S.devices[k]);
+  st.className = 'cstate';
+  st.querySelector('span').textContent = chosen.length ? 'Choice saved' : 'Not chosen';
+  document.querySelectorAll('[data-device]').forEach(i => { i.checked = !!S.devices[i.dataset.device]; });
+  const how = $('deviceHow'); how.replaceChildren();
+  chosen.forEach(id => {
+    const box = el('div', 'devicehow');
+    box.append(el('h3', null, DEVICE_NAME[id] || id));
+    const ol = document.createElement('ol');
+    (DEVICE_HELP[id] || []).forEach(step => ol.append(el('li', null, step)));
+    box.append(ol); how.append(box);
+  });
+  const msg = $('deviceMsg');
+  msg.textContent = chosen.length ? (S.base ? 'Saved to your account. Live sync is not available yet.' : 'Saved in this browser. Sign in to keep it on your account. Live sync is not available yet.') : '';
+}
+document.querySelectorAll('[data-device]').forEach(i => i.addEventListener('change', () => {
+  const id = i.dataset.device; if (!DEVICE_HELP[id]) return;
+  S.devices[id] = i.checked;
+  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
+  savePrefs(); renderDevices();
+}));
+loadDevices();
+
 // ---- the toggles ----
 function syncModes(){
   document.querySelectorAll('.modeseg').forEach(seg => {
@@ -2389,10 +2825,10 @@ function renderCalState(){
   const span = cs.querySelector('span');
   if (live) {
     cs.className = 'cstate' + (CAL.live ? ' on' : '');
-    span.textContent = CAL.busy ? 'Connecting…' : CAL.live ? 'Connected · updated ' + new Date(CAL.liveAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : 'Not connected';
+    span.textContent = CAL.busy ? 'Connecting…' : CAL.live ? 'Connected, updated ' + new Date(CAL.liveAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : 'Not connected';
   } else {
     cs.className = 'cstate' + (CAL.imported ? ' on' : '');
-    span.textContent = CAL.imported ? 'Imported · ' + fmtShort(CAL.imported.from) + ' – ' + fmtShort(CAL.imported.to) + ', ' + nOf(CAL.imported.events.length, 'event') : 'Not imported';
+    span.textContent = CAL.imported ? 'Imported, ' + fmtShort(CAL.imported.from) + ' – ' + fmtShort(CAL.imported.to) + ', ' + nOf(CAL.imported.events.length, 'event') : 'Not imported';
   }
   $('calConnect').hidden = !!CAL.live; $('calConnect').disabled = CAL.busy;
   $('calRefresh').hidden = !CAL.live; $('calRefresh').disabled = CAL.busy; $('calOff').hidden = !CAL.live;
@@ -2469,8 +2905,16 @@ function renderPlan(){
   const rd = latestReadiness(), ses = rd ? SESSIONS.find(s => rd.v >= s.min) : SESSIONS[1];
   sessEl.replaceChildren();
   const chip = el('span', 'tag', rd ? Math.round(rd.v) + '% Readiness' : 'No Readiness yet'); chip.style.background = rd ? heatColor(rd.v) : 'rgba(255,255,255,.3)';
-  const txt = el('div'); txt.append(el('b', null, ses.name + ' · ' + ses.mins + ' min'), el('span', 'muted', ses.note + (rd && rd.d !== TODAY ? ' Based on your latest Readiness, ' + fmtShort(rd.d) + '.' : '')));
+  const txt = el('div'); txt.append(el('b', null, ses.name + ', ' + ses.mins + ' min'), el('span', 'muted', ses.note + (rd && rd.d !== TODAY ? ' Based on your latest Readiness, ' + fmtShort(rd.d) + '.' : '')));
   sessEl.append(chip, txt);
+  const prog = SHEETS.plan[S.planDay];
+  if (prog && prog.length) {
+    const f = !rd ? 1 : rd.v >= 67 ? 1 : rd.v >= 34 ? .95 : .85, pd = el('div', 'prog');
+    pd.appendChild(el('b', null, 'From your coach’s program' + (f < 1 ? ', loads trimmed ' + Math.round((1 - f) * 100) + '% for today’s Readiness' : '')));
+    prog.forEach(x => { const u = x.unit || 'kg', v = x.raw != null ? x.raw : x.load, step = u === 'lb' ? 5 : 2.5;
+      pd.appendChild(el('span', 'muted', x.name + ': ' + (x.sets || 1) + ' × ' + (x.repsText || x.reps || '?') + (v ? ' @ ' + (f < 1 ? Math.round(v * f / step) * step + ' ' + u + ' (planned ' + v + ')' : v + ' ' + u) : '') + (x.rpe ? ', RPE ' + (Math.round(x.rpe * 2) / 2) : '') + (x.did ? ', done' : ''))); });
+    sessEl.appendChild(pd);
+  }
   slotsEl.replaceChildren();
   const src = calSrc();
   if (!src) { slotsEl.appendChild(el('p', 'empty', 'Connect or import your calendar in Connections to see free times.')); $('planSub').textContent = 'Free slots in your calendar, matched to how ready you are.'; return; }
@@ -2481,14 +2925,14 @@ function renderPlan(){
   slots.forEach(sl => {
     const card = el('div', 'slot'), key = sl.s + ':' + sl.e;
     const why = sl.mid >= 15 && sl.mid <= 19.5 ? 'Late afternoon, when strength tends to peak' : sl.mid < 10.5 ? 'Morning, before your day fills up' : 'Midday gap';
-    card.append(el('b', null, tclock(sl.s) + ' – ' + tclock(sl.e)), el('span', 'muted', why + ' · free ' + tclock(sl.gs) + ' – ' + tclock(sl.ge)));
+    card.append(el('b', null, tclock(sl.s) + ' – ' + tclock(sl.e)), el('span', 'muted', why + ', free ' + tclock(sl.gs) + ' – ' + tclock(sl.ge)));
     if (calLive()) {
-      const btn = el('button', 'ghost', CAL.added.has(key) ? 'Added ✓' : 'Add to Google Calendar'); btn.type = 'button'; btn.disabled = CAL.added.has(key);
+      const btn = el('button', 'ghost', CAL.added.has(key) ? 'Added' : 'Add to Google Calendar'); btn.type = 'button'; btn.disabled = CAL.added.has(key);
       btn.onclick = async () => {
         btn.disabled = true; btn.textContent = 'Adding…';
         try {
-          await calCreate('Training · ' + ses.name, sl.s, sl.e, 'Planned in Recovery Dashboard' + (rd ? ' from Readiness ' + Math.round(rd.v) + '%' : '') + '. ' + ses.note);
-          CAL.added.add(key); btn.textContent = 'Added ✓'; flash('planMsg', ses.name + ' added to Google Calendar for ' + tclock(sl.s) + '.');
+          await calCreate('Training, ' + ses.name, sl.s, sl.e, 'Planned in Recovery Dashboard' + (rd ? ' from Readiness ' + Math.round(rd.v) + '%' : '') + '. ' + ses.note);
+          CAL.added.add(key); btn.textContent = 'Added'; flash('planMsg', ses.name + ' added to Google Calendar for ' + tclock(sl.s) + '.');
           calFetch(true);
         } catch (e) { btn.disabled = false; btn.textContent = 'Add to Google Calendar'; flash('planMsg', calWriteErr(e), true); }
       };
@@ -2498,13 +2942,650 @@ function renderPlan(){
   });
 }
 
+// ---------- Myo coach (AI recovery therapist) ----------
+// The chat lives in memory for this visit. A send pulls six frames from the chosen video in the browser,
+// adds this day's recovery data, muscle readiness, brain indicators and recent sets, and posts it to
+// /api/coach, which asks Claude and returns {reply, findings[], advice[]}. Findings link to the body map
+// and the brain view.
+const COACH = {msgs: [], busy: false, file: null, last: null};
+// Chat history is kept with the account: text, findings and votes only; video frames are never stored.
+const COACH_KEEP = 100;
+function coachSave(){
+  if (!S.coachRef) { if (S.lazy && !S.base) ensureDb().then(ok => { if (ok && S.coachRef) coachSave(); }); return; }
+  const msgs = COACH.msgs.filter(m => !m.pending).slice(-COACH_KEEP).map(m => ({role: m.role, text: m.text || null, fileName: m.fileName || null, res: m.res || null, error: m.error || null, vote: m.vote || 0, at: m.at || null}));
+  S.coachRef.set({msgs, updated: new Date().toISOString()}).catch(() => {});
+}
+const CICON = {
+  retry: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
+  like: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  dislike: '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+  logo: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>'
+};
+const cicon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CICON[k]}</svg>`;
+const CNSNAME = Object.fromEntries(REGIONS.map(r => [r.id, r.name + ', ' + r.area]));
+let COACH_ME = {name: 'You', avatar: null};
+async function coachWho(){
+  const c = sbClient(); if (!c) return null;
+  const sess = (await c.auth.getSession()).data.session; if (!sess) return null;
+  const md = sess.user.user_metadata || {};
+  COACH_ME = {name: md.full_name || md.name || sess.user.email || 'You', avatar: md.avatar_url || md.picture || null};
+  return sess;
+}
+// ---------- Myo, the coach character (assets/myo) ----------
+// A cut-out render of Myo: the head-and-visor crop where space is small, the full figure in the coach header.
+// It breathes, blinks its crescent eyes now and then, and greets you when the coach opens.
+const MYO_ART = {
+  head: {src: 'assets/myo/myo-head', eyes: [[34.3, 28.6, 16.1, 10.7], [62.9, 36.1, 15.7, 10.4]]}
+};
+function mascot(host, kind, still){
+  if (!host || host.querySelector('.myo-art')) return;
+  const art = MYO_ART[kind], pic = document.createElement('picture'), webp = document.createElement('source'), img = document.createElement('img');
+  webp.type = 'image/webp'; webp.srcset = art.src + '.webp';
+  img.src = art.src + '.png'; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+  pic.className = 'myo-art'; pic.append(webp, img); host.append(pic);
+  host.classList.add('myo-char', 'myo-char--' + kind); if (still) host.classList.add('myo-still');
+  art.eyes.forEach(([x, y, w, h]) => { const lid = el('i', 'myo-lid'); lid.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`; pic.appendChild(lid); });
+  host.style.setProperty('--myo-phase', (-Math.random() * 6).toFixed(2) + 's');
+}
+// Myo in 3D: loads after the page settles; the flat head image above stays as the fallback (and for good without WebGL)
+let MYO_STILL = null;   // a still 3D render for chat avatars, once the 3D head is up
+function mountMyo3D(){
+  const go = async () => {
+    if (!window.MyoHead3DImport || !glSupported()) return;   // the import hook is set by a script after this one
+    try {
+      await window.MyoHead3DImport();
+      const M = window.MyoHead3D; if (!M || !M.ok) return;
+      myoMood();
+      ['orbBrand', 'orbHello', 'orbFab', 'orbCoach'].forEach(id => M.attach($(id)));
+      MYO_STILL = M.snapshot(96);
+      document.querySelectorAll('.cavatar.myo-char').forEach(a => myoStill(a));
+    } catch (e) { /* stays flat */ }
+  };
+  (window.requestIdleCallback || (f => setTimeout(f, 300)))(go, {timeout: 2500});
+}
+function myoMood(){ const M = window.MyoHead3D; if (!M || !M.ok) return; const r = latestReadiness(); M.setMood(r ? r.v / 100 : null); }
+function myoStill(a){ a.querySelectorAll('.myo-lid, source').forEach(n => n.remove()); const i = a.querySelector('img'); if (i) i.src = MYO_STILL; }
+function myoWave(){ const M = window.MyoHead3D; if (M && M.ok) { ['orbCoach', 'orbFab'].forEach(id => M.react($(id))); return; }
+  ['orbCoach', 'orbFab'].forEach(id => { const h = $(id); if (!h) return; h.classList.remove('myo-wave'); void h.offsetWidth; h.classList.add('myo-wave'); clearTimeout(h._myoWave); h._myoWave = setTimeout(() => h.classList.remove('myo-wave'), 1200); }); }
+function coachAvatar(role){
+  const a = el('span', 'cavatar');
+  if (role === 'assistant') { mascot(a, 'head', true); if (MYO_STILL) myoStill(a); a.setAttribute('aria-label', 'Myo coach'); }
+  else if (COACH_ME.avatar) { const i = document.createElement('img'); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = COACH_ME.avatar; i.onerror = () => { a.textContent = COACH_ME.name.slice(0, 1).toUpperCase(); }; a.appendChild(i); }
+  else a.textContent = COACH_ME.name.slice(0, 1).toUpperCase();
+  return a;
+}
+function coachText(m){
+  if (m.role === 'user') return m.text || '';
+  if (m.error) return m.error;
+  const r = m.res || {};
+  return [r.reply, r.checkIn, ...(r.findings || []).map(f => '• ' + (f.kind === 'cns' ? CNSNAME[f.target] : MNAME[f.target]) + ' (' + f.confidence + '): ' + f.evidence), ...(r.advice || []).map(x => '– ' + x)].filter(Boolean).join('\n');
+}
+function coachFocus(f){
+  if (f.kind === 'muscle' && MNAME[f.target]) { S.muscle = f.target; setView('training'); synBurst(f.target); requestAnimationFrame(() => $('muscles').scrollIntoView({block: 'start'})); }
+  else if (f.kind === 'cns' && CNSNAME[f.target]) { setView('training'); requestAnimationFrame(() => $('muscles').scrollIntoView({block: 'start'})); }
+}
+function renderCoach(){
+  const log = $('coachLog'); if (!log) return; log.replaceChildren();
+  $('coachClear').hidden = !COACH.msgs.length || COACH.busy;
+  if (!COACH.msgs.length) { log.appendChild(el('p', 'cempty', 'Add a video of a set and tell the coach what you felt. It will point to the muscles or nervous-system areas most likely affected.')); return; }
+  COACH.msgs.forEach((m, idx) => {
+    const row = el('div', 'cmsg ' + m.role), bub = el('div', 'cbubble');
+    row.appendChild(coachAvatar(m.role));
+    if (m.role === 'user') {
+      if (m.thumbs && m.thumbs.length) { const t = el('div', 'cthumbs'); m.thumbs.forEach(src => { const i = document.createElement('img'); i.alt = ''; i.src = src; t.appendChild(i); }); bub.appendChild(t); }
+      if (m.text) bub.appendChild(el('span', null, m.text));
+      if (m.fileName) bub.appendChild(el('span', 'note', m.fileName));
+    } else if (m.pending) {
+      const t = el('span', 'ctyping'); t.setAttribute('aria-label', 'The coach is looking at your set'); t.append(el('i'), el('i'), el('i')); bub.appendChild(t);
+    } else if (m.error) bub.appendChild(el('span', null, m.error));
+    else {
+      const r = m.res;
+      bub.appendChild(el('span', null, r.reply));
+      if (r.findings && r.findings.length) {
+        const chips = el('div', 'cfind');
+        r.findings.forEach(f => {
+          const isM = f.kind === 'muscle', name = isM ? MNAME[f.target] : (REGIONS.find(x => x.id === f.target) || {}).name; if (!name) return;
+          const c = el('button', 'cchip'); c.type = 'button';
+          c.style.background = isM ? heatColor(model().ready[f.target]) : '#c9b8ff';
+          c.append(document.createTextNode(name), el('i', null, f.confidence));
+          c.setAttribute('aria-label', (isM ? 'Show ' : 'Show brain area ') + name + ', ' + f.confidence + ' confidence');
+          c.onclick = () => coachFocus(f); chips.appendChild(c);
+        });
+        bub.appendChild(chips);
+        const ev = el('ul', 'cev');
+        r.findings.forEach(f => { const li = el('li'); li.append(el('b', null, (f.kind === 'cns' ? (REGIONS.find(x => x.id === f.target) || {}).name : MNAME[f.target]) + ': ')); li.append(document.createTextNode(f.evidence)); ev.appendChild(li); });
+        bub.appendChild(ev);
+      }
+      if (r.advice && r.advice.length) { const ul = el('ul', 'cadv'); r.advice.forEach(x => ul.appendChild(el('li', null, x))); bub.appendChild(ul); }
+      if (r.checkIn) bub.appendChild(el('p', 'ccheck', r.checkIn));
+      (r.proposals || []).forEach(p => bub.appendChild(coachProposal(m, p)));
+    }
+    row.appendChild(bub);
+    if (m.role === 'assistant' && !m.pending) {
+      const acts = el('div', 'cactions');
+      const act = (k, label, fn) => { const b = el('button', 'cact'); b.type = 'button'; b.innerHTML = cicon(k); b.setAttribute('aria-label', label); b.title = label; b.onclick = () => fn(b); acts.appendChild(b); return b; };
+      act('retry', 'Retry', () => coachRetry(idx));
+      if (!m.error) {
+        const like = act('like', 'Like', () => { m.vote = m.vote === 1 ? 0 : 1; renderCoach(); coachSave(); }), dis = act('dislike', 'Dislike', () => { m.vote = m.vote === -1 ? 0 : -1; renderCoach(); coachSave(); });
+        like.setAttribute('aria-pressed', String(m.vote === 1)); dis.setAttribute('aria-pressed', String(m.vote === -1));
+        act('copy', 'Copy', async b => { try { await navigator.clipboard.writeText(coachText(m)); b.title = 'Copied'; b.setAttribute('aria-label', 'Copied'); } catch (e) {} });
+        act('share', 'Share', async () => { const text = 'Myo coach: ' + coachText(m); try { if (navigator.share) await navigator.share({title: 'Myo coach', text}); else await navigator.clipboard.writeText(text); } catch (e) {} });
+      }
+      row.appendChild(acts);
+    }
+    log.appendChild(row);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+// A workout Myo drafted from what the athlete said: saved only when they tap Apply.
+function coachProposal(m, p){
+  const box = el('div', 'cprop'), sets = p.sets.map(x => (EXNAME[x.lift] || x.lift) + ' ' + x.sets + '×' + x.reps + ' @ ' + x.load_kg + ' kg' + (x.rpe != null ? ', RPE ' + x.rpe : '')).join(', ');
+  box.append(el('b', null, 'Log workout, ' + fmtShort(p.date)), el('span', null, p.name + (p.minutes ? ', ' + p.minutes + ' min' : '') + (p.effort != null ? ', effort ' + p.effort : '')), el('span', 'muted', sets), el('span', 'note', p.why || ''));
+  const row = el('div', 'cprop-acts');
+  if (p.status === 'pending') {
+    const ok = el('button', 'pill', 'Apply'), no = el('button', 'ghost', 'Dismiss'); ok.type = no.type = 'button';
+    ok.onclick = async () => {
+      ok.disabled = no.disabled = true;
+      try {
+        await addLog('workouts', {date: p.date, kind: 'strength', name: p.name, source: 'coach', minutes: p.minutes ?? null, effort: p.effort ?? null,
+          entries: p.sets.map(x => ({ex: x.lift, load: x.load_kg, reps: x.reps, rpe: x.rpe ?? null, sets: x.sets, loss: null}))});
+        p.status = 'applied';
+      } catch (e) { p.status = 'pending'; p.error = 'Couldn’t save it. Try again.'; }
+      renderCoach(); coachSave();
+    };
+    no.onclick = () => { p.status = 'dismissed'; renderCoach(); coachSave(); };
+    row.append(ok, no);
+    if (p.error) row.appendChild(el('span', 'note', p.error));
+  } else row.appendChild(el('span', 'note', p.status === 'applied' ? 'Logged to your workouts.' : 'Dismissed.'));
+  box.appendChild(row);
+  return box;
+}
+function seekTo(v, t){ return new Promise(res => { const done = () => { v.removeEventListener('seeked', done); res(); }; v.addEventListener('seeked', done); v.currentTime = t; setTimeout(done, 2500); }); }
+async function coachFrames(file, n){
+  const url = URL.createObjectURL(file), v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  try {
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('This browser can’t read that video. Try an MP4 or MOV file.')); setTimeout(() => rej(new Error('The video took too long to open.')), 15000); });
+    const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error('That video has no length to read.');
+    const k = Math.min(1, 640 / Math.max(v.videoWidth || 640, v.videoHeight || 640)), cw = Math.round((v.videoWidth || 640) * k), ch = Math.round((v.videoHeight || 360) * k);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d');
+    const frames = [];
+    for (let i = 0; i < n; i++) { const t = dur * (i + 0.5) / n; await seekTo(v, t); g.drawImage(v, 0, 0, cw, ch); frames.push({t: Math.round(t * 100) / 100, url: cv.toDataURL('image/jpeg', 0.72)}); }
+    return {frames, duration: Math.round(dur * 10) / 10};
+  } finally { URL.revokeObjectURL(url); }
+}
+function coachContext(){
+  const r = BYDATE[S.sel], M = model(), st = stressOf(S.sel), br = brainScores(S.sel);
+  const sets = [];
+  for (let i = 3; i >= 0; i--) { const d = addDays(S.sel, -i); workOn(d).forEach(w => (w.entries || []).forEach(x => sets.push({date: d, lift: EXNAME[x.ex] || x.ex, loadKg: x.load, reps: x.reps, rpe: x.rpe, sets: x.sets, repSlowdown: x.loss == null ? null : x.loss}))); }
+  return {
+    day: S.sel,
+    whoop: r ? {readiness: r.recovery, hrvMs: r.hrv, hrv30DayAvg: r.hrv30, restingHr: r.rhr, restingHr30DayAvg: r.rhr30, sleepPerformance: r.sleepPerf, hoursAsleep: r.asleep != null ? Math.round(r.asleep / 6) / 10 : null, strain: r.strain} : null,
+    stressEstimate: st ? st.value : null,
+    muscleReadinessPercent: Object.fromEntries(MUS.map(m => [m, Math.round(M.ready[m])])),
+    brainIndicators: br ? br.s : null,
+    recentSets: sets.slice(-12),
+    coachProgram: SHEETS.plan[S.sel] || SHEETS.plan[TODAY] || null
+  };
+}
+// What Myo's lookup tools can read: the 28 days up to the selected day, muscle readiness for 14 of them,
+// and the coach's plan for the 14 after. Only this athlete's own data, sent with their request.
+function coachData(){
+  const d0 = S.sel, back = n => addDays(d0, -n);
+  model();   // makes sure the readiness reference is set
+  const recovery = [], muscles = [], workouts = [], program = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = back(i), r = BYDATE[d];
+    if (r) recovery.push({date: d, readiness: r.recovery, hrv: r.hrv, restingHr: r.rhr, sleepPerformance: r.sleepPerf, hoursAsleep: r.asleep != null ? Math.round(r.asleep / 6) / 10 : null, strain: r.strain});
+  }
+  const runs = runModel(S.logs.workouts.concat(SHEETS.work));
+  for (let i = 13; i >= 0; i--) {
+    const d = back(i), day = runs[d]; if (!day) continue;
+    muscles.push({date: d, known: visualMapping.musclesKnown(d), readiness: Object.fromEntries(MUS.map(m => [m, Math.round(100 * Math.exp(-day.F[m] / REF[m]))]))});
+  }
+  S.logs.workouts.concat(SHEETS.work).filter(w => w.date >= back(27) && w.date <= d0).sort((a, b) => a.date < b.date ? -1 : 1).forEach(w => workouts.push({
+    date: w.date, name: w.name || null, source: w.source || 'log', minutes: w.minutes ?? null, effort: w.effort ?? null,
+    sets: (w.entries || []).map(x => ({lift: EXNAME[x.ex] || x.ex, loadKg: x.load, reps: x.reps, sets: x.sets, rpe: x.rpe, repSlowdown: x.loss ?? null}))}));
+  for (let i = 0; i <= 14; i++) { const d = addDays(d0, i); if (SHEETS.plan[d] && SHEETS.plan[d].length) program.push({date: d, sessions: SHEETS.plan[d]}); }
+  return {selected: d0, recovery, muscles, workouts: workouts.slice(-60), program};
+}
+async function coachSend(note, file){
+  if (COACH.busy) return;
+  const sess = await coachWho().catch(() => null);
+  COACH.last = {note, file};
+  const user = {role: 'user', text: note, fileName: file ? file.name : null, thumbs: [], at: new Date().toISOString()};
+  COACH.msgs.push(user);
+  const ans = {role: 'assistant', pending: true}; COACH.msgs.push(ans);
+  COACH.busy = true; $('coachSend').disabled = true; renderCoach();
+  try {
+    if (!SB_CFG) throw new Error('The coach runs on the Myo website, where it can reach Claude. Open recovery-dashboard-beta.vercel.app and sign in to use it.');
+    if (!sess) throw new Error('Sign in (top right) to use the coach. Your videos and data stay tied to your account.');
+    let frames = [], duration = null;
+    if (file) { const got = await coachFrames(file, 6); frames = got.frames; duration = got.duration; user.thumbs = frames.map(f => f.url); renderCoach(); }
+    const history = COACH.msgs.slice(0, -2).filter(m => !m.pending && !m.error).slice(-6).map(m => ({role: m.role, text: coachText(m).slice(0, 1500)}));
+    const resp = await fetch('/api/coach', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + sess.access_token},
+      body: JSON.stringify({note, duration, frames: frames.map(f => ({t: f.t, data: f.url.split(',')[1]})), context: coachContext(), data: coachData(), history,
+        mode: !history.length ? 'first_message' : file ? 'analysis' : 'follow_up'})});
+    const out = await resp.json().catch(() => ({error: 'The coach sent back something unreadable. Try again.'}));
+    if (!resp.ok || out.error) throw new Error(out.error || 'The coach is unavailable right now (' + resp.status + ').');
+    ans.res = {reply: String(out.reply || ''), findings: (out.findings || []).filter(f => (f.kind === 'muscle' && MNAME[f.target]) || (f.kind === 'cns' && CNSNAME[f.target])), advice: out.advice || [],
+      checkIn: out.check_in || null, avatar: out.avatar || 'neutral', actions: (out.actions || []).filter(a => a.type === 'highlight' && MNAME[a.muscle]),
+      proposals: (out.proposals || []).filter(p => p.type === 'log_workout' && Array.isArray(p.sets))};
+    // the muscle Myo pointed at (or its first muscle finding) is selected on the 3D body
+    const pick = (ans.res.actions[0] || {}).muscle || (ans.res.findings.find(f => f.kind === 'muscle') || {}).target;
+    if (pick) { S.muscle = pick; renderMuscles(); synBurst(pick); }
+  } catch (e) { ans.error = e && e.message ? e.message : 'Something went wrong. Try again.'; }
+  finally { ans.pending = false; ans.at = new Date().toISOString(); COACH.busy = false; $('coachSend').disabled = false; renderCoach(); coachSave(); }
+}
+function coachRetry(idx){
+  if (COACH.busy) return;
+  const u = COACH.msgs[idx - 1]; if (!u || u.role !== 'user') return;
+  COACH.msgs.splice(idx - 1, 2); renderCoach();
+  coachSend(u.text, u.role === 'user' && COACH.last && COACH.last.note === u.text ? COACH.last.file : null);
+}
+$('coachFile').addEventListener('change', e => { COACH.file = e.target.files[0] || null; $('coachVidLab').textContent = COACH.file ? COACH.file.name : 'Add set video'; });
+$('coachText').addEventListener('input', e => { const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; });
+$('coachText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('coachForm').requestSubmit(); } });
+$('coachForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const note = $('coachText').value.trim(), file = COACH.file;
+  if (!note && !file) { $('coachText').focus(); return; }
+  $('coachText').value = ''; $('coachText').style.height = ''; $('coachFile').value = ''; COACH.file = null; $('coachVidLab').textContent = 'Add set video';
+  coachSend(note, file);
+});
+$('coachClear').addEventListener('click', () => { if (COACH.busy) return; COACH.msgs = []; COACH.last = null; renderCoach(); coachSave(); $('coachText').focus(); });
+coachWho().then(renderCoach).catch(() => renderCoach());
+renderCoach();
+
+// ---------- Google Sheets connector ----------
+// A sheet shared as "anyone with the link can view" is read straight from Google as CSV. Rows need a date and
+// an exercise; load, reps, RPE and sets are optional (a load column with "lb" in its header is converted to kg).
+function sheetRef(url){ const m = String(url).match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/), g = String(url).match(/[#&?]gid=(\d+)/); return m ? {id: m[1], gid: g ? g[1] : '0'} : null; }
+// Exercise names to the lifts the muscle model knows; common accessories go to the closest one
+const exKey = n => { n = String(n || '').toLowerCase();
+  return /romanian|rdl|hyper|back ext|good ?morning|hamstring|leg curl/.test(n) ? 'rdl' : /leg ?press|leg ext/.test(n) ? 'legpress' : /lateral raise|shoulder press|overhead|ohp|military/.test(n) ? 'ohp'
+    : /tricep|dip/.test(n) ? 'dip' : /bicep|curl/.test(n) ? 'pull' : /squat/.test(n) ? 'squat' : /bench|chest|press/.test(n) ? 'bench' : /dead/.test(n) ? 'deadlift' : /row/.test(n) ? 'row'
+    : /pull|chin|lat /.test(n) ? 'pull' : /lunge|split/.test(n) ? 'lunge' : 'other'; };
+function sheetDate(v){
+  v = String(v || '').trim(); let m;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
+  const d = new Date(v); return isNaN(d) ? null : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function parseSheet(text){
+  if (/^\s*</.test(text)) throw new Error('That sheet isn’t shared publicly. In Google Sheets choose Share, set “Anyone with the link” to Viewer, and try again.');
+  const rows = d3.csvParse(text), lc = rows.columns.map(c => c.toLowerCase());
+  const col = re => { const i = lc.findIndex(c => re.test(c)); return i < 0 ? null : rows.columns[i]; };
+  const C = {date: col(/date|day/), ex: col(/exercise|lift|movement|name/), load: col(/load|weight|kg|lb/), reps: col(/rep/), rpe: col(/rpe|effort/), sets: col(/set/)};
+  if (!C.date || !C.ex) throw new Error('Couldn’t find a Date and an Exercise column. The first row should be headers like Date, Exercise, Load (kg), Reps, RPE, Sets.');
+  const lb = C.load && /lb/.test(C.load.toLowerCase()), out = [];
+  rows.forEach(r => {
+    const d = sheetDate(r[C.date]); if (!d || !String(r[C.ex] || '').trim()) return;
+    const num = k => { if (!C[k]) return null; const v = parseFloat(String(r[C[k]] ?? '').replace(',', '.')); return isFinite(v) ? v : null; };
+    const raw = num('load'); let load = raw; if (load != null && lb) load = Math.round(load * .4536 * 2) / 2;
+    out.push({date: d, ex: exKey(r[C.ex]), name: String(r[C.ex]).trim().slice(0, 40), load, raw, unit: lb ? 'lb' : 'kg', reps: num('reps'), rpe: num('rpe'), sets: num('sets') || 1});
+  });
+  if (!out.length) throw new Error('No rows with both a date and an exercise were found.');
+  return out;
+}
+function sheetsRebuild(){
+  const work = {}, plan = {};
+  SHEETS.list.forEach(sh => (sh.rows || []).forEach(x => {
+    if (sh.layout === 'blocks') {
+      (plan[x.date] = plan[x.date] || []).push(x);
+      if (x.did) (work[x.date] = work[x.date] || []).push({ex: x.ex, load: x.did.load || 0, reps: x.did.reps || 1, rpe: x.did.rpe || 8, sets: x.did.sets || 1, loss: null});
+      return;
+    }
+    if (sh.kind === 'program') (plan[x.date] = plan[x.date] || []).push(x);
+    else (work[x.date] = work[x.date] || []).push({ex: x.ex, load: x.load || 0, reps: x.reps || 1, rpe: x.rpe || 8, sets: x.sets || 1, loss: null});
+  }));
+  SHEETS.work = Object.entries(work).map(([date, entries]) => ({id: 'sheet-' + date, date, kind: 'strength', name: 'From Google Sheets', source: 'sheets', minutes: null, effort: Math.max(0, ...entries.map(e => e.rpe || 0)) || null, entries}));
+  SHEETS.plan = plan;
+}
+const GSHEET = id => 'https://docs.google.com/spreadsheets/d/' + id;
+// Private sheets: Google Identity Services gives a short-lived, read-only Sheets token in the browser.
+// The token lives in memory only; rows already read from private sheets are cached on this device.
+const GSCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+const GOOGLE = {token: null, exp: 0, client: null, pending: null};
+const googleClientId = () => (window.RD_CONFIG && window.RD_CONFIG.googleClientId) || '';
+const googleReady = () => GOOGLE.token && Date.now() < GOOGLE.exp - 60000;
+function loadGis(){
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = () => no(new Error('Couldn’t load Google sign-in. Check your connection and try again.')); document.head.appendChild(sc); });
+}
+async function googleToken(){
+  if (googleReady()) return GOOGLE.token;
+  if (!googleClientId()) throw new Error('Private sheets need Google sign-in, which isn’t set up for this site yet. For now, share the sheet as “Anyone with the link: Viewer”.');
+  await loadGis();
+  if (!GOOGLE.client) GOOGLE.client = google.accounts.oauth2.initTokenClient({client_id: googleClientId(), scope: GSCOPE, callback: () => {}});
+  return new Promise((ok, no) => {
+    GOOGLE.client.callback = r => { if (r && r.access_token) { GOOGLE.token = r.access_token; GOOGLE.exp = Date.now() + (r.expires_in || 3600) * 1000; ok(r.access_token); } else no(new Error('Google didn’t give access to your sheets.')); };
+    GOOGLE.client.error_callback = e => no(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed before you allowed access.' : 'Google sign-in didn’t finish.'));
+    GOOGLE.client.requestAccessToken({prompt: GOOGLE.token ? '' : 'consent'});
+  });
+}
+async function sheetsApi(path){
+  const r = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + path, {headers: {authorization: 'Bearer ' + await googleToken()}});
+  if (r.status === 401) { GOOGLE.token = null; throw new Error('Your Google access expired. Connect Google again to refresh.'); }
+  if (r.status === 403 || r.status === 404) throw new Error('This Google account can’t open that sheet. Check you’re signed in with an account it’s shared with.');
+  if (!r.ok) throw new Error('Google Sheets didn’t send the sheet (' + r.status + ').');
+  return r.json();
+}
+async function sheetLoadPrivate(sh, ref){
+  const meta = await sheetsApi(ref.id + '?fields=properties.title,sheets.properties(sheetId,title)');
+  sh.title = meta.properties && meta.properties.title;
+  const tabs = (meta.sheets || []).map(t => ({gid: String(t.properties.sheetId), name: t.properties.title}));
+  const values = async name => ((await sheetsApi(ref.id + '/values/' + encodeURIComponent("'" + name.replace(/'/g, "''") + "'") + '?valueRenderOption=FORMATTED_VALUE')).values || []).map(r => r.map(v => String(v ?? '')));
+  const tab = tabs.find(t => t.gid === ref.gid) || tabs[0]; if (!tab) throw new Error('That spreadsheet has no tabs to read.');
+  try { sh.rows = parseSheet(d3.csvFormatRows(await values(tab.name))); sh.layout = 'table'; }
+  catch (tableErr) {
+    const unit = sh.unit === 'kg' ? 'kg' : 'lb', all = [], dated = blockStarts(tabs);
+    const read = await Promise.all(dated.map(t => values(t.name).then(rows => ({t, rows: parseBlock(rows, t.start, unit)})).catch(() => ({t, rows: null}))));
+    read.forEach(x => { if (x.rows) all.push(...x.rows); });
+    if (!all.length) throw tableErr;
+    sh.layout = 'blocks'; sh.kind = 'workbook'; sh.rows = all; sh.blocks = read.filter(x => x.rows && x.rows.length).length;
+  }
+  sh.auth = 'google'; sh.at = new Date().toISOString(); sh.error = null;
+}
+async function sheetGet(url){
+  let r; try { r = await fetch(url); } catch (e) { throw new Error('Couldn’t reach the sheet. Check it’s shared as “Anyone with the link: Viewer”.'); }
+  if (!r.ok) throw new Error('Google Sheets didn’t send the sheet (' + r.status + '). Check the link and that it’s shared publicly.');
+  return r.text();
+}
+// A coach's workbook: one tab per training block, named with the block's first Monday ("Block 4 12/29" or
+// "11/9/2026"); weeks run across in column groups headed "WEEK 1 Monday", days run down ("Wednesday", …).
+const WEEKDAY = {monday: 0, tuesday: 1, wednesday: 2, thursday: 3, friday: 4, saturday: 5, sunday: 6};
+async function sheetTabs(id){
+  // Google lists the tabs in the page's script (items.push({name: "…", … gid: "…"})) or, in some versions, as buttons
+  const html = await sheetGet(GSHEET(id) + '/htmlview'), out = [], seen = new Set(), clean = n => n.replace(/\\\//g, '/').replace(/\\x([0-9a-f]{2})/gi, (x, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
+  let m; const re1 = /items\.push\(\{name: "((?:[^"\\]|\\.)*)",[^}]*?gid: "(\d+)"/g, re2 = /id="sheet-button-(\d+)"[^>]*>[\s\S]*?>([^<]+)<\/a>/g;
+  while ((m = re1.exec(html))) if (!seen.has(m[2])) { seen.add(m[2]); out.push({gid: m[2], name: clean(m[1])}); }
+  while ((m = re2.exec(html))) if (!seen.has(m[1])) { seen.add(m[1]); out.push({gid: m[1], name: clean(m[2])}); }
+  return out;
+}
+function blockStarts(tabs){
+  // dates without a year are read backwards from the next tab that has one, so a workbook spanning New Year lands right
+  const dated = tabs.map(t => { const m = t.name.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); return m ? {...t, mo: +m[1], d: +m[2], y: m[3] ? +(m[3].length === 2 ? '20' + m[3] : m[3]) : null} : null; }).filter(Boolean);
+  let next = {y: +TODAY.slice(0, 4) + 1, mo: 1, d: 1};
+  for (let i = dated.length - 1; i >= 0; i--) {
+    const t = dated[i];
+    if (t.y == null) t.y = (t.mo * 100 + t.d) <= (next.mo * 100 + next.d) ? next.y : next.y - 1;
+    t.start = t.y + '-' + String(t.mo).padStart(2, '0') + '-' + String(t.d).padStart(2, '0'); next = t;
+  }
+  return dated;
+}
+const numIn = v => { const m = String(v || '').match(/\d+(?:\.\d+)?/g); return m ? m.map(Number) : []; };
+function parseBlock(rows, start, unit){
+  const head = rows[0] || [], groups = [];
+  head.forEach((c, i) => { const m = String(c).match(/week\s*(\d+)/i); if (m) groups.push({c: i, week: +m[1]}); });
+  if (!groups.length || !head.some(c => /^sets$/i.test(String(c).trim()))) return null;
+  const kg = v => v == null ? null : unit === 'kg' ? v : Math.round(v * .4536 * 2) / 2, out = [];
+  groups.forEach((g, gi) => {
+    const end = gi + 1 < groups.length ? groups[gi + 1].c : head.length, col = re => { for (let i = g.c; i < end; i++) if (re.test(String(head[i]).trim())) return i; return -1; };
+    const C = {sets: col(/^sets$/i), reps: col(/^reps$/i), rpe: col(/^rpe/i), cap: col(/load cap/i), act: col(/act\.?\s*load/i), arpe: col(/act\.?\s*rpe/i), notes: col(/notes/i)};
+    let day = WEEKDAY[(String(head[g.c]).toLowerCase().match(/monday|tuesday|wednesday|thursday|friday|saturday|sunday/) || ['monday'])[0]], name = '';
+    rows.slice(1).forEach(r => {
+      const first = String(r[g.c] || '').trim(), dm = first.toLowerCase().match(/^(?:week\s*\d+\s*)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/);
+      if (dm) { day = WEEKDAY[dm[1]]; name = ''; return; }
+      if (first) name = first;
+      const sets = numIn(r[C.sets])[0], reps = numIn(r[C.reps]);
+      if (!name || !sets || !reps.length) return;
+      const rv = numIn(r[C.rpe]), rpe = rv.length && rv[0] <= 10 ? rv.reduce((x, y) => x + y, 0) / rv.length : null, setLoad = rv.length && rv[0] > 10 ? rv[0] : null;
+      const plan = numIn(C.cap >= 0 ? r[C.cap] : null)[0] || setLoad || null, act = numIn(C.act >= 0 ? r[C.act] : null), arpe = numIn(C.arpe >= 0 ? r[C.arpe] : null)[0];
+      const noteReps = numIn(C.notes >= 0 ? r[C.notes] : null).filter(v => v < 40);
+      const date = addDays(start, (g.week - 1) * 7 + day), done = (date <= TODAY && (act.length || arpe != null)) || (date < TODAY && noteReps.length); // rep notes can be carried over ahead of a session, so they count only once the day has passed
+      out.push({date, ex: exKey(name), name: name.slice(0, 40), sets, reps: reps[0], repsText: String(r[C.reps]).trim(), rpe, load: kg(plan), raw: plan, unit: unit === 'kg' ? 'kg' : 'lb',
+        did: done ? {load: kg(act.length ? Math.max(...act) : plan), reps: noteReps.length ? Math.round(noteReps.reduce((x, y) => x + y, 0) / noteReps.length) : reps[0], rpe: arpe != null ? arpe : rpe, sets: noteReps.length || sets} : null});
+    });
+  });
+  return out;
+}
+async function sheetLoad(sh){
+  const ref = sheetRef(sh.url); if (!ref) throw new Error('That doesn’t look like a Google Sheets link.');
+  if (sh.auth === 'google') return sheetLoadPrivate(sh, ref);
+  let text = null;
+  try { text = await sheetGet(GSHEET(ref.id) + '/gviz/tq?tqx=out:csv&gid=' + ref.gid); } catch (e) { if (!googleReady()) throw e; }
+  if (text == null || /^\s*</.test(text)) {
+    if (googleReady()) return sheetLoadPrivate(sh, ref);
+    throw new Error('That sheet is private. Choose “Connect Google for private sheets”, or in Google Sheets choose Share and set “Anyone with the link” to Viewer.');
+  }
+  try { sh.rows = parseSheet(text); sh.layout = 'table'; }
+  catch (tableErr) {
+    // not a plain table: try it as a coach's workbook of training blocks
+    const tabs = blockStarts(await sheetTabs(ref.id).catch(() => [])), unit = sh.unit === 'kg' ? 'kg' : 'lb', all = [];
+    const read = await Promise.all(tabs.map(t => sheetGet(GSHEET(ref.id) + '/gviz/tq?tqx=out:csv&gid=' + t.gid).then(csv => ({t, rows: parseBlock(d3.csvParseRows(csv), t.start, unit)})).catch(() => ({t, rows: null}))));
+    read.forEach(x => { if (x.rows) all.push(...x.rows); });
+    if (!all.length) throw tableErr;
+    sh.layout = 'blocks'; sh.kind = 'workbook'; sh.rows = all; sh.blocks = read.filter(x => x.rows && x.rows.length).length;
+  }
+  sh.at = new Date().toISOString(); sh.error = null;
+}
+function sheetsSave(){
+  try {
+    localStorage.setItem('myo.sheets', JSON.stringify(SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit, auth: s.auth || null}))));
+    const cache = {}; SHEETS.list.filter(s => s.auth === 'google' && s.rows).forEach(s => cache[s.url] = {rows: s.rows, layout: s.layout, blocks: s.blocks, title: s.title, at: s.at});
+    localStorage.setItem('myo.sheets.cache', JSON.stringify(cache));
+  } catch (e) {}
+  savePrefs();
+}
+function sheetsRender(){
+  const list = $('sheetList'); if (!list) return; list.replaceChildren();
+  SHEETS.list.forEach((sh, i) => {
+    const row = el('div', 'sheetrow'), n = (sh.rows || []).length, did = (sh.rows || []).filter(x => x.did).length;
+    const what = sh.layout === 'blocks' ? 'Coach’s workbook, ' + (sh.blocks || 0) + ' blocks, ' + n + ' exercises, ' + did + ' done' : (sh.kind === 'program' ? 'Coach’s program' : 'Workouts') + ', ' + n + ' rows';
+    const info = el('div', 'sheetinfo'); info.append(el('b', null, sh.title || (sh.kind === 'program' || sh.layout === 'blocks' ? 'Coach’s program' : 'Workout log')));
+    const meta = el('span', 'muted', what + (sh.at ? ', read ' + new Date(sh.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : ''));
+    info.append(meta);
+    if (sh.auth === 'google') info.append(el('span', 'sheettag', 'Private, Google'));
+    if (sh.error || sh.stale) info.append(el('span', 'sheeterr', sh.error || 'Showing your last read. Refresh to update it from Google.'));
+    const acts = el('div', 'sheetacts');
+    const rf = el('button', 'ghost', 'Refresh'); rf.type = 'button';
+    rf.onclick = async () => { rf.disabled = true; rf.textContent = 'Reading…'; try { await sheetLoad(sh); sh.stale = false; } catch (e) { sh.error = e.message; } sheetsRebuild(); sheetsSave(); sheetsRender(); renderAll(); };
+    const rm = el('button', 'ghost', 'Remove'); rm.type = 'button'; rm.onclick = () => { SHEETS.list.splice(i, 1); sheetsRebuild(); sheetsSave(); sheetsRender(); renderAll(); };
+    acts.append(rf, rm); row.append(info, acts); list.appendChild(row);
+  });
+  const st = $('sheetState'); if (st) { const ok = SHEETS.list.some(s => s.rows && s.rows.length); st.classList.toggle('on', ok); st.querySelector('span').textContent = ok ? SHEETS.list.length + (SHEETS.list.length === 1 ? ' sheet' : ' sheets') : 'Not connected'; }
+  const box = $('sheetAddBox'); if (box && !SHEETS.list.length) box.open = true;
+  const g = $('sheetGoogle'); if (g) { g.textContent = googleReady() ? 'Disconnect Google' : 'Connect Google for private sheets'; }
+  sheetsToday();
+}
+// The day picked in the app, from every linked sheet: what's planned (and done), or what you logged
+function sheetsToday(){
+  const box = $('sheetToday'); if (!box) return; box.replaceChildren();
+  if (!SHEETS.list.length) return;
+  const d = S.sel, rows = [], ld = x => { const v = x.raw != null ? x.raw : x.load; return v == null ? '' : v === 0 ? 'Bodyweight' : v + ' ' + (x.raw != null ? x.unit || 'lb' : 'kg'); };
+  (SHEETS.plan[d] || []).forEach(x => rows.push({name: x.name, dose: (x.sets || 1) + ' × ' + (x.repsText || x.reps || '—'), load: ld(x), rpe: x.rpe != null ? 'RPE ' + (Math.round(x.rpe * 10) / 10) : '', done: !!x.did}));
+  SHEETS.list.filter(sh => sh.layout === 'table' && sh.kind !== 'program').forEach(sh => (sh.rows || []).filter(x => x.date === d).forEach(x => rows.push({name: x.name, dose: (x.sets || 1) + ' × ' + (x.reps || '—'), load: ld(x), rpe: x.rpe != null ? 'RPE ' + x.rpe : '', done: true})));
+  const head = el('div', 'sheetday-head'); head.append(el('b', null, (d === TODAY ? 'Today' : fmtDay(d)) + ' from your sheets'), el('span', 'muted', rows.length ? rows.filter(r => r.done).length + ' of ' + rows.length + ' done' : ''));
+  box.append(head);
+  if (!rows.length) { box.append(el('p', 'muted', 'Nothing in your sheets for this day.')); return; }
+  const ol = el('ol', 'sheetex');
+  rows.forEach(r => { const li = el('li', r.done ? 'done' : null); li.append(el('span', 'sx-name', r.name), el('span', 'sx-dose', r.dose), el('span', 'sx-load', r.load), el('span', 'sx-rpe', r.rpe));
+    const ok = el('span', 'sx-done', r.done ? 'Done' : ''); ok.setAttribute('aria-label', r.done ? 'Done' : 'Not done yet'); li.append(ok); ol.append(li); });
+  box.append(ol);
+}
+$('sheetGoogle').onclick = async () => {
+  const msg = $('sheetMsg'); msg.classList.remove('err');
+  if (googleReady()) { try { google.accounts.oauth2.revoke(GOOGLE.token, () => {}); } catch (e) {} GOOGLE.token = null; GOOGLE.exp = 0; msg.textContent = 'Disconnected from Google. Private sheets keep their last read until you connect again.'; sheetsRender(); return; }
+  try {
+    await googleToken(); msg.textContent = 'Connected to Google. Paste a private sheet’s link and choose Import, or refresh a private sheet below.';
+    const stale = SHEETS.list.filter(s => s.auth === 'google');
+    if (stale.length) { await Promise.all(stale.map(sh => sheetLoad(sh).then(() => { sh.stale = false; }).catch(e => { sh.error = e.message; }))); sheetsRebuild(); sheetsSave(); renderAll(); }
+  } catch (e) { msg.classList.add('err'); msg.textContent = e.message; }
+  sheetsRender();
+};
+async function sheetsRestore(saved){
+  SHEETS.list = saved.filter(s => s && s.url).slice(0, 6).map(s => ({url: s.url, kind: s.kind === 'program' || s.kind === 'workbook' ? s.kind : 'workouts', unit: s.unit === 'kg' ? 'kg' : 'lb', auth: s.auth === 'google' ? 'google' : null}));
+  let cache = {}; try { cache = JSON.parse(localStorage.getItem('myo.sheets.cache') || '{}'); } catch (e) {}
+  await Promise.all(SHEETS.list.map(sh => {
+    if (sh.auth === 'google' && !googleReady()) { Object.assign(sh, cache[sh.url] || {}); sh.stale = true; return null; } // refreshed once you connect Google again
+    return sheetLoad(sh).catch(e => { sh.error = e.message; });
+  }));
+  sheetsRebuild(); sheetsRender(); renderAll();
+}
+$('sheetAdd').onclick = async () => {
+  const url = $('sheetUrl').value.trim(), kind = $('sheetKind').value, unit = $('sheetUnit').value, msg = $('sheetMsg');
+  msg.classList.remove('err'); msg.textContent = 'Reading the sheet…';
+  const sh = {url, kind, unit};
+  try {
+    await sheetLoad(sh);
+    SHEETS.list = SHEETS.list.filter(s => !(sheetRef(s.url) && sheetRef(s.url).id === sheetRef(url).id && s.kind === sh.kind)).concat(sh);
+    sheetsRebuild(); sheetsSave(); sheetsRender(); renderAll();
+    msg.textContent = sh.layout === 'blocks' ? 'Read ' + sh.blocks + ' training blocks: ' + sh.rows.length + ' exercises, ' + sh.rows.filter(x => x.did).length + ' with your results filled in. Your coach’s sessions show in Training times, and finished ones count towards muscle readiness. Loads read as ' + (sh.unit === 'kg' ? 'kilograms' : 'pounds') + '.'
+      : 'Imported ' + sh.rows.length + ' rows' + (kind === 'program' ? '. Your coach’s sessions now show in Training times.' : '. They now count towards muscle readiness.');
+    $('sheetUrl').value = '';
+  } catch (e) { msg.classList.add('err'); msg.textContent = e.message; }
+};
+try { const saved = JSON.parse(localStorage.getItem('myo.sheets') || '[]'); if (saved.length) sheetsRestore(saved); } catch (e) {}
+
+// ---------- week strip (Overview) ----------
+// Su–Sa around the day shown; each day carries a readiness-coloured mark. Picking a day shows it everywhere.
+function nearestDay(d){ if (DAYS.includes(d)) return d; if (d > DAYS[DAYS.length - 1]) return DAYS[DAYS.length - 1]; if (d < DAYS[0]) return DAYS[0]; let t = d; while (!DAYS.includes(t) && t > DAYS[0]) t = addDays(t, -1); return t; }
+function renderWeek(){
+  const host = $('weekStrip'); if (!host) return;
+  const sun = addDays(S.sel, -pD(S.sel).getUTCDay()), DN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  host.replaceChildren();
+  const arrow = (dir) => { const b = el('button', 'wk-arrow', dir < 0 ? '‹' : '›'); b.type = 'button'; b.setAttribute('aria-label', dir < 0 ? 'Previous week' : 'Next week');
+    const t = addDays(S.sel, dir * 7); b.disabled = dir < 0 ? addDays(sun, -1) < DAYS[0] : addDays(sun, 7) > DAYS[DAYS.length - 1];
+    b.onclick = () => { S.sel = nearestDay(t); renderAll(); }; return b; };
+  host.appendChild(arrow(-1));
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(sun, i), r = BYDATE[d], b = el('button', 'wk-day'); b.type = 'button';
+    b.disabled = !DAYS.includes(d); b.setAttribute('aria-pressed', String(d === S.sel)); if (d === TODAY) b.classList.add('today');
+    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? zoneColor(r.recovery) : 'transparent';
+    b.append(el('span', 'wk-dn', DN[i]), el('b', 'wk-num', String(+d.slice(8))), dot);
+    b.setAttribute('aria-label', fmtDay(d) + (r && r.recovery != null ? ', readiness ' + r.recovery + '%' : ''));
+    b.onclick = () => { S.sel = d; renderAll(); };
+    host.appendChild(b);
+  }
+  host.appendChild(arrow(1));
+}
+
+// ---------- today's activities ----------
+// Everything that happened on the day shown, in one list: sleep and lifting sessions from WHOOP, Apple Health
+// workouts, workouts logged here, and your coach's planned exercises from the sheet. A planned exercise is one
+// tap to log: it's saved as done with the coach's numbers, which you can adjust first.
+const AICON = {
+  sleep: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  walk: '<circle cx="13" cy="4" r="2"/><path d="m9 20 3-6 3 3v4"/><path d="m6 8 4-2 3 2 2 3 3 1"/><path d="m10 6-2 6 4 2"/>',
+  lift: '<path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3 9.5v5"/><path d="M21 9.5v5"/><path d="M6.5 12h11"/>',
+  plan: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'
+};
+const aico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AICON[k]}</svg>`;
+const hhmm = m => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0');
+const progKey = (d, x) => d + '|' + x.name + '|' + x.sets + 'x' + x.reps;
+const progLogged = (d, x) => S.logs.workouts.some(w => w.progKey === progKey(d, x));
+let ACT_OPEN = null;
+function logPlanned(d, x, vals){
+  const u = x.unit || 'kg', load = vals && vals.load != null ? vals.load : (x.raw != null ? x.raw : x.load);
+  const kg = load == null ? 0 : u === 'lb' ? Math.round(load * .4536 * 2) / 2 : load;
+  const reps = vals && vals.reps ? vals.reps : x.reps || 1, rpe = vals && vals.rpe ? vals.rpe : x.rpe || 8;
+  return addLog('workouts', {date: d, kind: 'strength', name: x.name, source: 'program', progKey: progKey(d, x), minutes: null, effort: rpe, entries: [{ex: x.ex, load: kg, reps, rpe, sets: x.sets || 1, loss: null}]});
+}
+function renderActs(){
+  const host = $('actsList'); if (!host) return;
+  const d = S.sel, r = BYDATE[d], items = [];
+  $('actsDay').textContent = d === TODAY ? 'Today, ' + fmtDay(d) : fmtDay(d);
+  if (r && r.asleep) items.push({k: 'sleep', badge: hhmm(r.asleep), title: 'Sleep', sub: r.sleepPerf != null ? 'Sleep performance ' + r.sleepPerf + '%' : '', right: r.bed != null ? [clock(r.bed), clock(r.bed + (r.asleep + (r.awake || 0)) / 60)] : []});
+  SESS.filter(s => s.date === d).forEach(s => items.push({k: 'lift', badge: s.strain.toFixed(1), title: 'Powerlifting', sub: 'WHOOP Strain', right: s.minutes ? [s.minutes + ' min'] : []}));
+  APPLE.workouts.filter(w => w.date === d).forEach(w => items.push({k: /walk|run|hike/i.test(w.name || '') ? 'walk' : 'lift', badge: w.minutes ? w.minutes + 'm' : '—', title: w.name || 'Workout', sub: 'Apple Health', right: []}));
+  S.logs.workouts.filter(w => w.date === d && w.source !== 'program').forEach(w => items.push({k: 'lift', badge: w.effort ? 'RPE ' + w.effort : 'Logged', title: w.name || KIND[w.kind] || 'Workout', sub: (w.entries || []).map(e => EXNAME[e.ex]).join(', ') || 'Logged in Myo', right: w.minutes ? [w.minutes + ' min'] : []}));
+  const plan = SHEETS.plan[d] || [];
+  plan.forEach((x, i) => {
+    const done = !!x.did || progLogged(d, x), u = x.unit || 'kg', v = x.raw != null ? x.raw : x.load;
+    items.push({k: 'plan', plan: x, idx: i, done, badge: x.sets + '×' + (x.reps || '?'), title: x.name, sub: 'Coach’s program' + (x.rpe ? ', RPE ' + (Math.round(x.rpe * 2) / 2) : ''), right: v ? [v + ' ' + u] : []});
+  });
+  host.replaceChildren();
+  if (!items.length) { host.appendChild(el('p', 'empty', 'Nothing recorded for this day yet. Import your coach’s sheet in Trends › Connections, or add an activity.')); }
+  items.forEach(it => {
+    const row = el('div', 'act ' + it.k + (it.done ? ' done' : '')), badge = el('span', 'act-badge');
+    badge.innerHTML = aico(it.k); badge.appendChild(el('span', null, it.badge));
+    const t = el('div', 'act-title'); t.append(el('b', null, it.title)); if (it.sub) t.appendChild(el('span', null, it.sub));
+    const right = el('div', 'act-right'); it.right.forEach(x => right.appendChild(el('span', null, x)));
+    row.append(badge, t, right);
+    if (it.k === 'plan') {
+      if (it.done) right.appendChild(el('span', 'ok', 'Done'));
+      else {
+        const key = d + '#' + it.idx, btn = el('button', 'primary', ACT_OPEN === key ? 'Cancel' : 'Log'); btn.type = 'button';
+        btn.setAttribute('aria-label', (ACT_OPEN === key ? 'Cancel logging ' : 'Log ') + it.title); btn.onclick = () => { ACT_OPEN = ACT_OPEN === key ? null : key; renderActs(); };
+        right.appendChild(btn);
+        if (ACT_OPEN === key) {
+          const x = it.plan, u = x.unit || 'kg', ed = el('div', 'act-edit');
+          const field = (lab, val, step) => { const l = el('label', 'field', lab); const inp = document.createElement('input'); inp.type = 'number'; inp.step = step; inp.value = val == null ? '' : val; l.appendChild(inp); ed.appendChild(l); return inp; };
+          const fl = field('Load (' + u + ')', x.raw != null ? x.raw : x.load, u === 'lb' ? 5 : 2.5), fr = field('Reps', x.reps, 1), fp = field('RPE', x.rpe ? Math.round(x.rpe * 2) / 2 : '', .5);
+          const save = el('button', 'primary', 'Save as done'); save.type = 'button';
+          save.onclick = async () => { save.disabled = true; try { await logPlanned(d, x, {load: fl.value === '' ? null : +fl.value, reps: +fr.value || null, rpe: +fp.value || null}); ACT_OPEN = null; $('logMsg').textContent = x.name + ' logged.'; renderAll(); } catch (e) { save.disabled = false; $('logMsg').textContent = 'Couldn’t save that. Try again.'; } };
+          ed.appendChild(save); row.appendChild(ed);
+        }
+      }
+    }
+    host.appendChild(row);
+  });
+  const left = plan.filter(x => !x.did && !progLogged(d, x));
+  $('actAll').hidden = !left.length; $('actAll').textContent = 'Log all planned (' + left.length + ')';
+}
+$('actAll').onclick = async () => { const d = S.sel, left = (SHEETS.plan[d] || []).filter(x => !x.did && !progLogged(d, x)); $('actAll').disabled = true; try { for (const x of left) await logPlanned(d, x); $('logMsg').textContent = left.length + ' exercises logged.'; } finally { $('actAll').disabled = false; renderAll(); } };
+$('actAdd').onclick = () => openSheet('workout', null, {kind: 'strength'});
+
+// ---------- views ----------
+// The rail, the dock and the brand link pick one of four views; the board only shows that view's tiles.
+// Tiles that were hidden have no size, so everything is drawn again once the new view is on screen.
+const VIEWS = {
+  overview: ['Overview', ''],
+  training: ['Training', ''],
+  trends: ['Trends', ''],
+  coach: ['Coach', '']
+};
+const VIEW_IDS = ['overview', 'training', 'trends'];   // the nav bar's tabs; the coach has its own button beside it
+function setView(v){
+  if (v === 'log') v = 'training';
+  if (!VIEWS[v]) v = 'overview';
+  S.view = v; $('board').dataset.view = v; document.querySelector('.gw-main').dataset.view = v;
+  $('viewTitle').textContent = VIEWS[v][0]; $('viewSub').textContent = VIEWS[v][1];
+  document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (v === 'coach') { $('coachFab').setAttribute('aria-current', 'page'); myoWave(); } else $('coachFab').removeAttribute('aria-current');
+  window.scrollTo({top: 0});
+  renderAll(); renderPatterns();
+  if (v === 'coach') { renderCoach(); requestAnimationFrame(() => { const l = $('coachLog'); l.scrollTop = l.scrollHeight; if (matchMedia('(pointer:fine)').matches) $('coachText').focus({preventScroll: true}); }); }
+}
+$('coachFab').addEventListener('click', () => setView('coach'));
+document.querySelectorAll('[data-go]').forEach(b => {
+  b.addEventListener('click', e => { e.preventDefault(); setView(b.dataset.go); });
+  if (b.dataset.brand != null) return;
+  b.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const i = VIEW_IDS.indexOf(b.dataset.go), n = VIEW_IDS.length;
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+    setView(VIEW_IDS[next]); const t = b.parentElement.children[next]; if (t) t.focus();
+  });
+});
+if (window.MyoFX) {
+  ['orbBrand', 'orbHello', 'orbFab', 'orbCoach'].forEach(id => mascot($(id), 'head'));
+  mountMyo3D();
+  document.querySelectorAll('.nimbus-nav').forEach(nv => { try { MyoFX.nav(nv, nv.querySelector('.nimbus-host'), {fx: {overview: 'glow', training: 'pop', trends: 'spin'}}); } catch (e) { nv.classList.add('gl-off'); } });
+}
+$('room').addEventListener('error', () => $('room').remove()); // no photo: the warm background colour shows instead
+
 // ---------- render ----------
+// First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
+function renderWelcome(){
+  $('welcome').hidden = WD.length > 0 || Object.keys(APPLE.days).length > 0;
+  $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
+}
+
 function renderAll(){
+  renderWelcome();
+  myoMood();
   const i = DAYS.indexOf(S.sel);
   $('dayLabel').textContent = fmtDay(S.sel); $('prev').disabled = i <= 0; $('next').disabled = i >= DAYS.length - 1;
   $('latest').disabled = S.sel === LASTW; $('today').disabled = i === DAYS.length - 1;
-  drawScene(); applyLayout(); renderWidgets(); renderWhy(); renderMuscles(); renderBrain(); renderLog(); renderCharts(); renderPlan();
+  drawScene(); applyLayout(); renderWidgets(); renderWhy(); renderMuscles(); renderBrain(); renderLog(); renderCharts(); renderPlan(); renderWeek(); renderActs(); sheetsToday();
+  if (typeof renderSession === 'function') renderSession();
 }
+/*@@SESSION@@*/
 document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
 renderAll(); renderPatterns(); renderConnections(); syncWorkoutUI();
@@ -2526,7 +3607,50 @@ boot();
   window.LG.gfx = ensureGfx;
   const gfxAll = () => document.querySelectorAll('.glass').forEach(ensureGfx);
   gfxAll(); let gq = false; new MutationObserver(() => { if (!gq) { gq = true; requestAnimationFrame(() => { gq = false; gfxAll(); }); } }).observe(document.body, {childList: true, subtree: true});
-  if (!isChromium || reduceT) return; // other browsers keep the frosted blur from CSS
+  // Press or drag any glass panel: the idle shimmer speeds up, then the panel settles.
+  const reduceM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const releaseGlass = () => {
+    document.querySelectorAll('.glass.lg-live').forEach(el => {
+      el.classList.remove('lg-live');
+      if (reduceM) return;
+      el.classList.add('lg-settle');
+      setTimeout(() => el.classList.remove('lg-settle'), 650);
+    });
+  };
+  document.addEventListener('pointerdown', e => {
+    if (reduceM) return;
+    if (e.target.closest && e.target.closest('.gw-navdock')) return;
+    const g = e.target.closest && e.target.closest('.glass');
+    if (!g || g.classList.contains('gw-main') || g.classList.contains('gw-topbar')) return;
+    g.classList.add('lg-live');
+  });
+  window.addEventListener('pointerup', releaseGlass);
+  window.addEventListener('pointercancel', releaseGlass);
+  // First visit: Myo greets, the glass panels form, then the Welcome card.
+  const onboard = () => {
+    let seen = false;
+    try { seen = localStorage.getItem('myo.onboarded') === '1'; } catch (e) {}
+    const done = () => { try { localStorage.setItem('myo.onboarded', '1'); } catch (e) {} document.body.classList.remove('is-onboarding', 'lg-welcome'); };
+    if (seen || reduceM) { done(); return; }
+    document.body.classList.add('is-onboarding');
+    const panels = [...document.querySelectorAll('.glass')].filter(g => g.id !== 'welcome' && !g.classList.contains('gw-main') && !g.classList.contains('gw-topbar'));
+    panels.forEach((g, i) => { g.classList.add('lg-form'); g.style.setProperty('--lg-i', String(i)); });
+    const hello = document.getElementById('orbHello');
+    if (hello) hello.animate([{transform:'rotate(0deg)'},{transform:'rotate(-8deg) translateY(-6%)',offset:.3},{transform:'rotate(6deg) translateY(-2%)',offset:.6},{transform:'none'}], {duration:1100,easing:'cubic-bezier(.3,1.2,.4,1)'});
+    const titles = document.querySelector('.gw-titles');
+    const line = document.createElement('p');
+    line.className = 'onboard-line';
+    line.textContent = 'Hello. I’m Myo.';
+    if (titles) titles.appendChild(line);
+    requestAnimationFrame(() => requestAnimationFrame(() => panels.forEach(g => g.classList.remove('lg-form'))));
+    setTimeout(() => { if (line) line.remove(); document.body.classList.add('lg-welcome'); }, 1700);
+    setTimeout(done, 2500);
+  };
+  onboard();
+  // Refraction is off in the glass workspace look: tiles are panels inside one frosted sheet, so there is
+  // nothing sharp behind them to bend. Set REFRACT to true to bring the per-tile lens back.
+  const REFRACT = false;
+  if (!REFRACT || !isChromium || reduceT) return; // the frosted blur comes from CSS
   document.documentElement.classList.add('lg-on');
   const NSX = 'http://www.w3.org/2000/svg';
   const defs = document.createElementNS(NSX, 'svg'); defs.setAttribute('width', '0'); defs.setAttribute('height', '0'); defs.setAttribute('aria-hidden', 'true');
@@ -2578,4 +3702,35 @@ boot();
   const ro = new ResizeObserver(es => es.forEach(e => { clearTimeout(e.target._lgT); e.target._lgT = setTimeout(() => build(e.target), 120); }));
   const watch = () => document.querySelectorAll('.glass').forEach(el => { if (!el._lg) { el._lg = true; ro.observe(el); build(el); } });
   watch(); let wq = false; new MutationObserver(() => { if (!wq) { wq = true; requestAnimationFrame(() => { wq = false; watch(); }); } }).observe(document.body, {childList: true, subtree: true});
+})();
+// ---------- bloom field ("Pipo" mesh gradient) ----------
+// One radial blob per colour, each drifting around its own anchor. Every offset is written as
+// sin(x + p) - sin(p), so it is exactly 0 at t = 0 and the gradient never jumps when motion starts.
+// Nothing is rounded: the centres move continuously from frame to frame.
+(function(){
+  const node = document.getElementById('bloom'); if (!node) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // the CSS resting frame stays
+  const GRAIN = getComputedStyle(node).backgroundImage.split(/,\s*radial-gradient/)[0];
+  const SPEED = 0.86, AMT = 0.72;
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (s - Math.floor(s)) * Math.PI * 2; }; // static per-blob phase
+  const BLOBS = [
+    {rgb: '230,176,147', x: 68.1, y: 46.03, r: 41.1},
+    {rgb: '163,206,255', x: 25.17, y: 75.99, r: 44.6},
+    {rgb: '250,249,239', x: 53.11, y: 12.71, r: 66.65}
+  ].map((b, i) => Object.assign(b, {p: hash(1 + i), p2: hash(1 + i + 17.3)}));
+  const blob = (b, ph) => {
+    const x = b.x + (Math.sin(ph * 0.55 + b.p) - Math.sin(b.p)) * 14 * AMT, y = b.y + (Math.sin(ph * 0.43 + b.p2) - Math.sin(b.p2)) * 14 * AMT, c = 'rgba(' + b.rgb + ',';
+    return `radial-gradient(circle at ${x}% ${y}%,${c}1) 0%,${c}.844) ${b.r * .25}%,${c}.5) ${b.r * .5}%,${c}.156) ${b.r * .75}%,${c}0) ${b.r}%)`;
+  };
+  let t0 = null, held = 0, raf = 0;
+  const frame = now => {
+    if (t0 == null) t0 = now;
+    const ph = (held + (now - t0) / 1000) * SPEED;
+    node.style.backgroundImage = GRAIN + ',' + BLOBS.map(b => blob(b, ph)).join(',');
+    raf = requestAnimationFrame(frame);
+  };
+  const start = () => { if (!raf) { t0 = null; raf = requestAnimationFrame(frame); } };
+  const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; if (t0 != null) held += (performance.now() - t0) / 1000; } };
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+  start();
 })();
