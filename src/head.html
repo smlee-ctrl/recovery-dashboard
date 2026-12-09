@@ -1348,10 +1348,22 @@ svg text{font-family:var(--sans);font-variant-numeric:tabular-nums}
 select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;text-align-last:start;border-radius:var(--r-control);border:0.5px solid var(--separator);background:var(--fill-inset);color:var(--text);min-height:32px;padding:var(--space-8) var(--space-12)}
 .field input,.field select,.field textarea,.box,.signin-email input{border:0.5px solid var(--separator) !important;border-radius:var(--r-inset) !important;background:var(--fill-inset);font-size:var(--fs-body)}
 
-/* Tabs stay glass. The selected tab does not paint a new page background. */
+/* Tabs stay glass. The selected tab does not paint a new page background.
+   A single glass pill slides to the chosen tab and brightens while it travels. */
 .nimbus-nav{background:transparent !important;box-shadow:none !important}
 .nimbus-item{height:44px;width:auto;min-width:88px;font-size:var(--fs-caption);background:transparent !important}
 .nimbus-item[aria-current="page"]{background:transparent !important;color:var(--text)}
+.nimbus-item::before{display:none}
+.tab-glass{
+  position:absolute;z-index:0;top:0;left:0;width:0;height:44px;border-radius:999px;pointer-events:none;
+  background:radial-gradient(120% 90% at 28% 0%,rgba(255,255,255,.62),rgba(255,255,255,0) 52%),linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.08));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.78),inset 0 -1px 2px rgba(255,255,255,.16),inset 0 0 0 0.5px rgba(255,255,255,.46),0 6px 16px -8px rgba(10,30,18,.45);
+  -webkit-backdrop-filter:blur(12px) saturate(1.45) brightness(1.12);
+  backdrop-filter:blur(12px) saturate(1.45) brightness(1.12);
+  transition:transform .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1),height .3s cubic-bezier(.22,1,.36,1);
+  scale:1 1;will-change:transform,width}
+.tab-glass.is-travel{animation:tabGlassBright .3s linear}
+@keyframes tabGlassBright{0%{filter:brightness(1);scale:1 1}12%{filter:brightness(1.55);scale:1.16 .92}100%{filter:brightness(1);scale:1 1}}
 .nimbus-label{height:auto;line-height:1.2;font-size:var(--fs-caption)}
 .nv-ico img{animation:none !important;transition:opacity var(--dur) var(--ease)}
 .coachfab{box-shadow:none !important}
