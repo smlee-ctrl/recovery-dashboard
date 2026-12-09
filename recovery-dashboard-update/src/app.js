@@ -3545,7 +3545,6 @@ function setView(v){
   S.view = v; $('board').dataset.view = v; document.querySelector('.gw-main').dataset.view = v;
   $('viewTitle').textContent = VIEWS[v][0]; $('viewSub').textContent = VIEWS[v][1];
   document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  moveTabGlass(true);
   if (v === 'coach') { $('coachFab').setAttribute('aria-current', 'page'); myoWave(); } else $('coachFab').removeAttribute('aria-current');
   window.scrollTo({top: 0});
   renderAll(); renderPatterns();
@@ -3563,52 +3562,11 @@ document.querySelectorAll('[data-go]').forEach(b => {
     setView(VIEW_IDS[next]); const t = b.parentElement.children[next]; if (t) t.focus();
   });
 });
-// Glass selection pill: slides and widens onto the chosen tab, brightens while it travels, then settles.
-function moveTabGlass(animate){
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('.nimbus-nav').forEach(nav => {
-    let pill = nav.querySelector(':scope > .tab-glass');
-    if (!pill) {
-      pill = document.createElement('span');
-      pill.className = 'tab-glass';
-      pill.setAttribute('aria-hidden', 'true');
-      const host = nav.querySelector('.nimbus-host');
-      if (host) host.after(pill); else nav.appendChild(pill);
-    }
-    const cur = nav.querySelector('.nimbus-item[aria-current="page"]');
-    if (!cur) { pill.hidden = true; return; }
-    pill.hidden = false;
-    const place = () => {
-      pill.style.width = cur.offsetWidth + 'px';
-      pill.style.height = cur.offsetHeight + 'px';
-      pill.style.transform = 'translate3d(' + cur.offsetLeft + 'px,' + cur.offsetTop + 'px,0)';
-    };
-    const travel = animate && !reduce && pill.dataset.ready === '1';
-    if (!travel) {
-      pill.style.transition = 'none';
-      pill.classList.remove('is-travel');
-      place();
-      pill.offsetWidth;
-      pill.style.transition = '';
-    } else {
-      pill.classList.remove('is-travel');
-      pill.offsetWidth;
-      pill.classList.add('is-travel');
-      place();
-      clearTimeout(pill._settle);
-      pill._settle = setTimeout(() => pill.classList.remove('is-travel'), 320);
-    }
-    pill.dataset.ready = '1';
-  });
-}
 if (window.MyoFX) {
   ['orbBrand', 'orbHello', 'orbFab', 'orbCoach'].forEach(id => mascot($(id), 'head'));
   mountMyo3D();
   document.querySelectorAll('.nimbus-nav').forEach(nv => { try { MyoFX.nav(nv, nv.querySelector('.nimbus-host'), {fx: {overview: 'glow', training: 'pop', trends: 'spin'}}); } catch (e) { nv.classList.add('gl-off'); } });
 }
-moveTabGlass(false);
-window.addEventListener('resize', () => moveTabGlass(false));
-if (window.ResizeObserver) document.querySelectorAll('.nimbus-nav').forEach(nav => new ResizeObserver(() => { if (!nav.querySelector('.tab-glass.is-travel')) moveTabGlass(false); }).observe(nav));
 $('room').addEventListener('error', () => $('room').remove()); // no photo: the warm background colour shows instead
 
 // ---------- render ----------
