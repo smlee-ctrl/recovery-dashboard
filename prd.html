@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Myo — Product requirements</title>
+<meta name="description" content="Myo product requirements for iOS, Apple Watch and web: the current dashboard, native apps that follow Apple's HIG, and new features for nervous-system recovery, sport psychology and physical tracking.">
+<meta name="theme-color" content="#282a25">
+<style>
+  :root{--bg:#282a25;--card:#2b2825;--ink:#f4f4ed;--muted:#d0c9bf;--accent:#91d5b0;--line:#e1eddf26;--warn:#e1c383;--bad:#F59384}
+  *{box-sizing:border-box}
+  html{scroll-padding-top:16px}
+  body{margin:0;background:#000;color:#f5f5f7;font:var(--fs-body)/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 16px 72px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+  @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}}
+  nav.toc{position:sticky;top:24px;align-self:start;font-size:.8125rem}
+  @media (max-width:900px){nav.toc{position:static;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line)}}
+  nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  nav.toc a{color:var(--muted);text-decoration:none}
+  nav.toc a:hover{color:var(--ink);text-decoration:underline}
+  a{color:var(--accent)}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+  .back{display:inline-block;margin-bottom:28px;font-size:.8125rem}
+  h1{font-size:2.25rem;font-weight:600;letter-spacing:-.03em;line-height:1.15;margin:0 0 6px}
+  .date{color:var(--muted);font-size:.8125rem;margin:0 0 28px}
+  h2{font-size:1.375rem;font-weight:600;letter-spacing:-.01em;margin:44px 0 10px;padding-top:22px;border-top:1px solid var(--line)}
+  h3{font-size:1.0625rem;font-weight:600;margin:28px 0 6px}
+  h4{font-size:.9375rem;font-weight:600;margin:18px 0 4px;color:var(--ink)}
+  p,li{color:var(--muted)}
+  strong{color:var(--ink);font-weight:600}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+  .tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(145,213,176,.16);color:var(--accent);vertical-align:2px;margin-left:6px}
+  .tag.p1{background:rgba(225,195,131,.16);color:var(--warn)}
+  .tag.live{background:rgba(185,168,255,.16);color:#B9A8FF}
+  .tablewrap{overflow-x:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--ink);font-weight:600;background:rgba(255,255,255,.04)}
+  td{color:var(--muted)}
+  td:first-child{color:var(--ink)}
+  pre{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.8125rem;line-height:1.5;color:var(--muted)}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:.875em}
+  .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid rgba(255,255,255,.25)}
+  .note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:16px 0}
+  .ac{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin:10px 0 16px}
+  .ac h4{margin-top:10px}
+  footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:.8125rem;color:var(--muted)}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+
+<style>
+:root{
+  --fs-caption:12px;--fs-body:15px;--fs-title:17px;--fs-display:22px;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",sans-serif;
+  --space-16:16px;--space-20:20px;
+}
+body{font-family:var(--sans)!important;font-size:var(--fs-body)!important;background:#000!important;color:#f5f5f7!important}
+h1{font-size:var(--fs-display)!important;font-weight:600}
+h2{font-size:var(--fs-title)!important;border-top-width:0.5px}
+h3{font-size:var(--fs-body)!important;font-weight:600}
+p,li,td,th,a,dd{font-size:var(--fs-body)}
+.date,.back,nav.toc,footer,small{font-size:var(--fs-caption)!important}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-caption)!important}
+main,.wrap{padding-left:max(var(--space-20),env(safe-area-inset-left,0px));padding-right:max(var(--space-20),env(safe-area-inset-right,0px))}
+@media (max-width:759px){main,.wrap{padding-left:max(var(--space-16),env(safe-area-inset-left,0px));padding-right:max(var(--space-16),env(safe-area-inset-right,0px))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <a class="back" href="./">← Back to Myo</a>
+    <ol>
+      <li><a href="#overview">1. Overview</a></li>
+      <li><a href="#users">2. Users and platforms</a></li>
+      <li><a href="#design">3. Design system</a></li>
+      <li><a href="#ia">4. Information architecture</a></li>
+      <li><a href="#baseline">5. Existing features</a></li>
+      <li><a href="#new">6. New features</a></li>
+      <li><a href="#watch">7. Apple Watch app</a></li>
+      <li><a href="#a11y">8. Accessibility and HIG</a></li>
+      <li><a href="#tech">9. Data, privacy, technical</a></li>
+      <li><a href="#release">10. Release, risks, questions</a></li>
+      <li><a href="#status">Web build status</a></li>
+    </ol>
+  </nav>
+  <main>
+  <h1>Myo — Product requirements (iOS, Apple Watch, Web)</h1>
+  <p class="date">December 8, 2026, SeungMin</p>
+
+  <h2 id="overview">Overview</h2>
+  <h3>Product summary</h3>
+  <p>Myo is a recovery dashboard for strength athletes. It combines wearable signals (WHOOP, Apple Health), training logs (Google Sheets, manual log), life load (Google Calendar) and a muscle and nervous-system readiness map into one daily answer: <strong>how hard can I train today, and what's holding me back?</strong> Today Myo ships as a responsive web app at <a href="./">recovery-dashboard-update.vercel.app</a>. This PRD defines (a) the current product as the baseline to rebuild natively, (b) a native iPhone app, an Apple Watch app and a mobile-web experience that follow Apple's Human Interface Guidelines (HIG), and (c) a set of new features where neurological recovery, sport psychology and physical tracking meet.</p>
+  <h3>Problem</h3>
+  <ul>
+    <li>Strength athletes get a single readiness number from their wearable, but it doesn't speak to heavy lifting: it reads mostly sleep and HRV and ignores bar speed, nerves and accumulated heavy sets.</li>
+    <li>Mental readiness (arousal, confidence, a missed lift last session) is invisible in every tracker, yet it decides top sets and meet attempts.</li>
+    <li>Data is scattered across apps, spreadsheets and calendars, so the athlete does the synthesis in their head.</li>
+  </ul>
+  <h3>Goals</h3>
+  <ol>
+    <li><strong>One clear daily call.</strong> A readiness score with bands (green 67 and up, amber 34–66, coral under 34) plus the top causes and a "Try:" action.</li>
+    <li><strong>Strength-specific signals.</strong> Add bar speed, heavy-day budget and CNS readiness alongside HRV, resting HR and sleep.</li>
+    <li><strong>Mind before the lift.</strong> Give athletes quick, in-session tools for arousal and recovering from a missed lift.</li>
+    <li><strong>Native on Apple platforms.</strong> iPhone and Apple Watch apps that feel native (HIG, Liquid Glass, Dynamic Type, VoiceOver), with mobile and desktop web kept in parity.</li>
+  </ol>
+  <h3>Non-goals</h3>
+  <ul>
+    <li>Diagnosing injuries, overtraining syndrome or any medical or mental-health condition. Myo shows trends, not diagnoses, and says "Not medical advice" in the footer.</li>
+    <li>Writing full training programs. Myo adjusts the day; the athlete or coach owns the program.</li>
+    <li>Social feeds, leaderboards or coach marketplaces in v1.</li>
+    <li>Android and Wear OS native apps in v1 (web covers Android users).</li>
+  </ul>
+  <h3>Success metrics</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Metric</th><th>Target (90 days after native launch)</th></tr></thead>
+    <tbody>
+      <tr><td>Weekly active athletes who open the readiness view on 4+ days</td><td>60%</td></tr>
+      <tr><td>Morning check-in completion on Apple Watch (users with a Watch)</td><td>50% of days</td></tr>
+      <tr><td>Bar speed checks logged per training day (users who enabled it)</td><td>1 or more on 70% of days</td></tr>
+      <tr><td>"Try:" suggestions marked helpful</td><td>40% or more of rated suggestions</td></tr>
+      <tr><td>Crash-free sessions (iOS and watchOS)</td><td>99.5%</td></tr>
+      <tr><td>Accessibility audit (section 8)</td><td>0 blocking issues at launch</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="users">Users and platforms</h2>
+  <h3>Personas</h3>
+  <ul>
+    <li><strong>The competitive powerlifter.</strong> Trains 4–5 days a week on a percentage or RPE block, competes 1–3 times a year, wears a WHOOP or Apple Watch. Wants to know whether to push the top set today and how to peak for a meet.</li>
+    <li><strong>The serious recreational lifter.</strong> Lifts 3–4 days a week around a full-time job or studies. Calendar stress and short sleep are the main limiters. Wants a quick morning call and a reason, not a lecture.</li>
+    <li><strong>The coach (secondary).</strong> Reads an athlete's trends on desktop web before adjusting the week. v1 gives coaches read access through a shared link only; no coach accounts.</li>
+  </ul>
+  <h3>Platform matrix</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Capability</th><th>iPhone app</th><th>Apple Watch app</th><th>Mobile web</th><th>Desktop web</th></tr></thead>
+    <tbody>
+      <tr><td>Readiness score and causes</td><td>Full</td><td>Score, band, top cause</td><td>Full</td><td>Full</td></tr>
+      <tr><td>Arrange, resize, hide tiles</td><td>Yes (edit mode)</td><td>No</td><td>Yes</td><td>Yes (drag)</td></tr>
+      <tr><td>Body explorer (3D)</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Daily log (food, workouts, sleep notes)</td><td>Yes</td><td>Quick log only</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Trends (30 days / 90 days / All)</td><td>Yes</td><td>Last 7 days sparkline</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Morning check-in (tap test, mood)</td><td>Yes</td><td>Yes (primary)</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Bar speed check</td><td>Yes (camera)</td><td>Yes (wrist motion, beta)</td><td>Yes (camera, upload)</td><td>Upload only</td></tr>
+      <tr><td>Arousal dial, missed-lift reset</td><td>Yes</td><td>Yes (primary in session)</td><td>Yes</td><td>No</td></tr>
+      <tr><td>Myo coach and set-video analysis</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Connections (WHOOP, Apple Health, Google Calendar, Google Sheets)</td><td>Yes; HealthKit native</td><td>Inherits from iPhone</td><td>WHOOP, Calendar, Sheets; Health via file import</td><td>Same as mobile web</td></tr>
+      <tr><td>Widgets, complications, Live Activity</td><td>Home/Lock Screen widgets, Live Activity in session</td><td>Complications, Smart Stack</td><td>No</td><td>No</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Device targets</h3>
+  <ul>
+    <li><strong>iOS:</strong> iOS 26 and later (Liquid Glass design). iPhone SE (3rd gen) 375 pt width up to Pro Max 440 pt. Portrait primary; landscape supported for video review only.</li>
+    <li><strong>watchOS:</strong> watchOS 26 and later, Series 6 and later, 41–49 mm.</li>
+    <li><strong>Web:</strong> latest two versions of Safari (iOS and macOS), Chrome, Edge, Firefox.</li>
+    <li><strong>Breakpoints:</strong> under 600 px (phone), 600–1023 px (tablet), 1024 px and up (desktop, designed at 1440). The current Figma frames are 393 pt (iPhone) and 1440 px (desktop).</li>
+  </ul>
+
+  <h2 id="design">Design system</h2>
+  <p>Myo uses the Apple system font, solid surfaces, and an 8-point spacing grid. Labels are sentence case. Native apps use Apple system components (tab bar, sheets, navigation, controls) so the app feels at home on iOS and macOS.</p>
+  <h3>Principles</h3>
+  <ol>
+    <li><strong>Calm, warm, glanceable.</strong> One headline per screen ("Steady does it"), one number, then detail on demand.</li>
+    <li><strong>Glass over a living backdrop.</strong> Content sits on translucent panels over a blurred photo. On iOS, the app's own panels use Myo glass; system chrome (tab bar, toolbars, sheets) uses Apple's Liquid Glass, so the two don't compete.</li>
+    <li><strong>Plain words.</strong> Sentence case, no jargon without a tooltip, every metric paired with what to do about it.</li>
+    <li><strong>Trends, not verdicts.</strong> Copy says "likely factor" and "some effect", never "you are overtrained".</li>
+  </ol>
+  <h3>Colour tokens (from Figma variables)</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Token</th><th>Value</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>color/text</td><td><span class="swatch" style="background:#F5F7FA"></span>#F5F7FA</td><td>Primary text on glass</td></tr>
+      <tr><td>color/muted</td><td><span class="swatch" style="background:rgba(235,240,247,.68)"></span>#EBF0F7 at 68%</td><td>Secondary text</td></tr>
+      <tr><td>color/faint</td><td><span class="swatch" style="background:rgba(235,240,247,.42)"></span>#EBF0F7 at 42%</td><td>Tertiary text, disabled; never for essential info</td></tr>
+      <tr><td>color/glass</td><td><span class="swatch" style="background:rgba(255,255,255,.1)"></span>#FFFFFF at 10%</td><td>Panel fill over the blurred backdrop</td></tr>
+      <tr><td>color/edge</td><td><span class="swatch" style="background:rgba(255,255,255,.18)"></span>#FFFFFF at 18%</td><td>Panel stroke</td></tr>
+      <tr><td>color/edge-soft</td><td><span class="swatch" style="background:rgba(255,255,255,.09)"></span>#FFFFFF at 9%</td><td>Dividers</td></tr>
+      <tr><td>color/deep</td><td><span class="swatch" style="background:#7D9BFF"></span>#7D9BFF</td><td>Sleep: deep stage</td></tr>
+      <tr><td>color/rem</td><td><span class="swatch" style="background:#2F9E96"></span>#2F9E96</td><td>Sleep: REM stage</td></tr>
+      <tr><td>color/bad</td><td><span class="swatch" style="background:#F59384"></span>#F59384</td><td>Coral band (readiness under 34), errors</td></tr>
+      <tr><td>Live/Shell fill</td><td><span class="swatch" style="background:#262322"></span>#262322</td><td>Solid shell when blur is unavailable or Reduce Transparency is on</td></tr>
+      <tr><td>gw/panel</td><td><span class="swatch" style="background:rgba(43,40,37,.31)"></span>#2B2825 at 31%</td><td>Warm panel variant</td></tr>
+      <tr><td>gw/shade</td><td><span class="swatch" style="background:rgba(18,16,14,.48)"></span>#12100E at 48%</td><td>Backdrop scrim behind text</td></tr>
+      <tr><td>gw/ink, gw/muted</td><td><span class="swatch" style="background:#F4F4ED"></span>#F4F4ED, <span class="swatch" style="background:#D0C9BF"></span>#D0C9BF</td><td>Warm-theme text</td></tr>
+    </tbody>
+  </table></div>
+  <p>Gauge hues: readiness gold, sleep blue/indigo, strain mint green, stress lavender, with the busy-calendar segment in pink. Amber and green band values are not yet tokenised in Figma (see open questions).</p>
+  <h3>Rules</h3>
+  <ul>
+    <li>Never use colour alone for state. Each band also has a label ("Ready", "Go steady", "Recover") and each severity chip has text ("Big factor", "Likely factor", "Some effect").</li>
+    <li>Check every text/background pair against the HIG contrast rule: 4.5:1 for text up to 17 pt, 3:1 for 18 pt and up or bold. Test both over the brightest part of the backdrop photo and on the solid shell.</li>
+    <li>Provide a light appearance. Myo is dark-first today; iOS must respond to Light/Dark and Increase Contrast. In Light mode, glass becomes white at 60% with #1C1A18 text.</li>
+  </ul>
+  <h3>Typography</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Style</th><th>Figma (web)</th><th>iOS mapping</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Display</td><td>System 22px</td><td>.title2</td><td>Titles and key numbers</td></tr>
+      <tr><td>Title</td><td>System 17px</td><td>.headline</td><td>Section headings</td></tr>
+      <tr><td>Body</td><td>System 15px</td><td>.body</td><td>Default reading text</td></tr>
+      <tr><td>Caption</td><td>System 12px</td><td>.caption1</td><td>Nothing smaller than 12px</td></tr>
+    </tbody>
+  </table></div>
+  <p>The web app uses four sizes of the Apple system font: 22px for titles and key numbers, 17px for section headings, 15px for body text, and 12px for captions. Nothing is smaller than 12px.</p>
+  <h3>Spacing, radius, elevation</h3>
+  <ul>
+    <li>Spacing scale: xs 6, s 10, m 16, l 20, xl 28 (pt/px). m and l are proposed to fill gaps in the Figma variables.</li>
+    <li>Radius: card 24, inner 16, pill 999. On iOS use continuous corners (<code>.continuous</code>) and concentric radii inside the card.</li>
+    <li>Glass shell effect: background blur 44; drop shadow #17291B at 28%, y 20, blur 52, spread −25; inner hairline white 20%; top highlight white 60% at y 1. On web, use <code>backdrop-filter: blur(44px)</code> with a solid #262322 fallback when unsupported.</li>
+    <li>Reduce Transparency: replace all glass with Live/Shell fill and remove the photo blur.</li>
+  </ul>
+  <h3>Components</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Component</th><th>Web</th><th>iOS</th><th>watchOS</th></tr></thead>
+    <tbody>
+      <tr><td>Nav dock (Overview, Training, Trends)</td><td>Floating glass dock; inline labels on desktop, icons + labels on mobile</td><td>System TabView tab bar (Liquid Glass, floats above content, minimises on scroll)</td><td>Vertical TabView pages</td></tr>
+      <tr><td>Ring gauge (particle dots)</td><td>Canvas/SVG</td><td>SwiftUI Canvas; static ring when Reduce Motion is on</td><td>Gauge (.accessoryCircular) for complications; custom ring in app</td></tr>
+      <tr><td>Tile (score card)</td><td>Resizable 1/2/3 columns, full width</td><td>Card in a 2-column grid; size picked in edit mode</td><td>Single-column list rows</td></tr>
+      <tr><td>Cause card + severity chip</td><td>Glass card, tinted chip, "Try:" line</td><td>Same, with chip text always visible</td><td>Top cause only</td></tr>
+      <tr><td>Week strip</td><td>7-day picker</td><td>Horizontal scroll, 44×44 pt day targets</td><td>Digital Crown scrolls days</td></tr>
+      <tr><td>Segmented toggles (30 days / 90 days / All; Front / Side / Back)</td><td>Pill segmented control</td><td>Picker(.segmented)</td><td>Not used</td></tr>
+      <tr><td>Buttons (Log, Add activity, Analyse, Done)</td><td>Pill buttons</td><td>.glass / .glassProminent button styles for primary actions</td><td>Standard buttons</td></tr>
+      <tr><td>Edit entry, sign-in</td><td>Modal dialog</td><td>Sheet with detents</td><td>Not used</td></tr>
+      <tr><td>Myo mascot + coach</td><td>Floating button</td><td>Toolbar button opening a sheet</td><td>Not used</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Motion</h3>
+  <ul>
+    <li>Ring fill animates 600 ms ease-out on load; tile reorder uses spring animation.</li>
+    <li>Respect Reduce Motion on every platform (<code>prefers-reduced-motion</code> on web): no particle drift, crossfades instead of slides.</li>
+    <li>Haptics on iOS and watchOS: success on log saved, light impact on rep detected, never for decorative motion.</li>
+  </ul>
+
+  <h2 id="ia">Information architecture and navigation</h2>
+  <p>Myo keeps its three top-level sections on every platform. Apple describes tab bars as helping people understand the kinds of information an app provides and switch between sections while keeping each section's navigation state, which matches Myo's three-way split.</p>
+  <h3>Sitemap</h3>
+<pre>Overview
+├─ Headline + week strip (day picker)
+├─ Readiness, Sleep, Strain, Stress tiles (arrange / resize / hide)
+├─ What's holding you back (cause cards, "Try:")
+├─ Body explorer (Front / Side / Back) + CNS readiness
+└─ Today's activities (Log, Add activity)
+Training
+├─ Training times
+├─ Google Sheets workouts (Add a sheet)
+├─ Myo coach (set-video analysis, Analyse)
+└─ NEW: Session mode (bar speed check, arousal dial, missed-lift reset,
+        heavy-day budget)
+Trends
+├─ Readiness by day
+├─ Heart rate variability, Resting heart rate, Sleep stages (30 days / 90 days / All)
+├─ What moves your recovery
+└─ NEW: Confidence log, meet timeline
+Account (sheet from avatar/toolbar)
+├─ Sign in to Myo (Google or emailed link)
+├─ Connections: WHOOP, Apple Health, Google Calendar, Google Sheets
+├─ How this dashboard works, Replay intro
+└─ Privacy policy, data export, delete account</pre>
+  <h3>Per-platform navigation</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>iPhone</th><th>Apple Watch</th><th>Mobile web</th><th>Desktop web</th></tr></thead>
+    <tbody>
+      <tr><td>Top level</td><td>System tab bar with 3 tabs (Overview, Training, Trends). No "More" tab. Tab bar minimises on scroll in Overview and Trends.</td><td>Vertical page TabView: Readiness → Today → Session. Digital Crown moves between pages.</td><td>Floating glass dock at bottom (icons + labels), inside safe area (<code>viewport-fit=cover</code>, <code>env(safe-area-inset-bottom)</code>).</td><td>Floating dock, inline layout, top centre.</td></tr>
+      <tr><td>Account and settings</td><td>Avatar button in the navigation bar → sheet</td><td>Settings in the iPhone app only</td><td>Avatar → full-screen sheet</td><td>Avatar → popover</td></tr>
+      <tr><td>Myo coach</td><td>Toolbar button → sheet with medium/large detents</td><td>—</td><td>Floating mascot button → bottom sheet</td><td>Floating mascot button → side panel</td></tr>
+      <tr><td>Edit layout</td><td>"Edit" in navigation bar enters edit mode; drag to reorder, size menu per tile, "Done" to exit</td><td>—</td><td>"Arrange" toggle; long-press drag</td><td>Drag handles, width handles, Hide; "Reset layout"</td></tr>
+      <tr><td>Deep links</td><td><code>myo://overview?date=</code>, <code>myo://session/start</code>; widgets and notifications open the matching tab</td><td>Complication tap opens Readiness</td><td>Same paths as URLs (/overview, /training, /trends)</td><td>Same</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Navigation rules</h3>
+  <ul>
+    <li>Tabs are for top-level sections only; never use the tab bar for actions. "Log" and "Add activity" live in content or the toolbar.</li>
+    <li>Each tab keeps its own navigation stack and scroll position when the user switches tabs.</li>
+    <li>Modal tasks (Edit entry, sign-in, coach) use sheets with a clear Cancel/Done; destructive actions confirm.</li>
+    <li>The selected day in the week strip is shared across Overview and Training, so a past day stays selected when switching tabs.</li>
+    <li>Onboarding ("Signal 1 of 5" intro) runs once on first launch, can be skipped, and is replayable from Account.</li>
+  </ul>
+
+  <h2 id="baseline">Existing features (baseline to rebuild)</h2>
+  <p>Each feature below exists on the live web app today. Requirements are written once; platform notes say where iOS differs. Priority: P0 ships in native v1, P1 follows within one release.</p>
+  <h3>5.1 Readiness overview <span class="tag">P0</span></h3>
+  <p>A daily score from 0 to 100 with a band and headline, built from HRV, resting heart rate, sleep, strain, stress and calendar load.</p>
+  <ul>
+    <li>Bands: green 67 and up, amber 34–66, coral under 34, each with a text label.</li>
+    <li>A one-line headline (e.g. "Steady does it") and a short explanation.</li>
+    <li>The week strip selects the day; data for past days is read-only except the log.</li>
+  </ul>
+  <div class="ac"><h4>Acceptance criteria</h4><ul>
+    <li>Given synced data for today, when the user opens Overview, the score, band label and headline render within 1 s from cache and refresh in the background.</li>
+    <li>Given no wearable data for today, the tile shows "No data yet" with a Connect action, never a 0 score.</li>
+    <li>VoiceOver reads the tile as one element: "Readiness, 72, Ready. Steady does it."</li>
+  </ul></div>
+  <h3>5.2 Customisable tiles <span class="tag">P0</span></h3>
+  <ul>
+    <li>Tiles (Readiness, Sleep, Strain, Stress and others) can be reordered, resized and hidden. One column shows the score only; two or three columns add headline numbers; full width adds contributors and the last 7 days.</li>
+    <li>"Reset layout" restores the default. Layout syncs across devices for signed-in users.</li>
+    <li>iOS: edit mode via "Edit"; reorder by drag; size via a context menu (Small, Medium, Large); hide via a minus badge. All actions are also in the tile's accessibility actions (VoiceOver rotor), so no drag is required.</li>
+  </ul>
+  <p><strong>Acceptance criteria:</strong> layout changes persist after relaunch; hidden tiles are listed under "Hidden tiles" in edit mode and can be restored; a resized tile never truncates its score.</p>
+  <h3>5.3 What's holding you back <span class="tag">P0</span></h3>
+  <ul>
+    <li>Up to three cause cards ranked by effect, each with a severity chip ("Big factor", "Likely factor", "Some effect"), a one-line reason and a "Try:" suggestion.</li>
+    <li>Causes include short sleep, sleep timing, high strain, a busy calendar (pink stress segment), late training and nutrition gaps from the log.</li>
+    <li>Each suggestion has a "Helpful / Not helpful" control that feeds the metric in section 1.</li>
+  </ul>
+  <h3>5.4 Body explorer and CNS readiness <span class="tag">P0 web, P0 iOS 2D</span> <span class="tag p1">P1 iOS 3D</span></h3>
+  <ul>
+    <li>A 3D body with Front, Side and Back views shading each muscle group by recovery, plus a separate central nervous system readiness score.</li>
+    <li>Tapping a muscle shows last trained, volume and estimated recovery time.</li>
+    <li>iOS: ship a 2D front/back map first (fast, accessible); add RealityKit 3D in P1. Every muscle region must also appear in a list view for VoiceOver.</li>
+  </ul>
+  <h3>5.5 Daily log and Edit entry <span class="tag">P0</span></h3>
+  <ul>
+    <li>Log food, workouts and sleep notes; Edit entry dialog with nutrition fields and "Percent of daily goals".</li>
+    <li>iOS: log as a sheet; numeric fields use the number pad; HealthKit nutrition write is opt-in.</li>
+  </ul>
+  <h3>5.6 Training <span class="tag">P0</span></h3>
+  <ul>
+    <li>Training times: when the user usually trains, and how session time relates to next-day readiness.</li>
+    <li>Google Sheets import ("Add a sheet"): map columns to exercise, sets, reps, load, RPE.</li>
+    <li>Myo coach: upload or record a set video and get feedback ("Analyse"). Feedback is phrased as observations, not injury advice.</li>
+  </ul>
+  <h3>5.7 Trends <span class="tag">P0</span></h3>
+  <ul>
+    <li>Readiness by day, HRV, resting heart rate, sleep stages (deep #7D9BFF, REM #B9A8FF) and "What moves your recovery" (correlations).</li>
+    <li>Range toggle: 30 days, 90 days, All. Bar charts show a dashed 30-day average line.</li>
+    <li>iOS: Swift Charts with audio graphs (<code>accessibilityChartDescriptor</code>) so VoiceOver users can hear the trend.</li>
+  </ul>
+  <h3>5.8 Sign-in and connections <span class="tag">P0</span></h3>
+  <ul>
+    <li>Sign in with Google or an emailed link. iOS adds Sign in with Apple, required by App Store rules when other third-party sign-in is offered.</li>
+    <li>Use without an account ("Personal workspace, Not saving yet"), with a clear prompt to sign in to save.</li>
+    <li>Connections: WHOOP (OAuth), Apple Health (HealthKit on iOS; export file import on web), Google Calendar (read-only busy times), Google Sheets. Each shows status, last sync and Disconnect.</li>
+  </ul>
+  <h3>5.9 Onboarding <span class="tag p1">P1</span></h3>
+  <ul>
+    <li>Five-step intro ("Signal 1 of 5") explaining each signal, with Back/Next and Skip.</li>
+    <li>Permission prompts (HealthKit, notifications, camera) appear only at the step that needs them, with a pre-permission explainer.</li>
+  </ul>
+
+  <h2 id="new">New features: nervous system, mind and body</h2>
+  <p>These features extend Myo into neurological recovery and sport psychology for strength athletes. All of them use Myo's existing visual language (glass cards, ring gauges, severity chips, "Try:" lines). They live mainly in a new Session mode inside Training, plus the morning check-in.</p>
+  <h3>6.1 Bar speed check — "the judges' call" <span class="tag">P0</span></h3>
+  <p>The athlete films one warm-up set at a fixed load (e.g. 60% of 1RM) and Myo measures mean concentric velocity. It compares this with the athlete's own 30-day baseline at that load.</p>
+  <ul>
+    <li><strong>Input:</strong> iPhone camera (side view, bar end visible) using on-device Vision pose/object tracking; optional Apple Watch wrist motion (beta); web upload.</li>
+    <li><strong>Output:</strong> velocity in m/s, change vs baseline (e.g. "8% slower than usual"), and a call: Green light, Hold the top set, or Swap for volume. Framed as "the judges' call": the athlete makes the final decision.</li>
+    <li><strong>Feeds:</strong> CNS readiness score and the readiness headline for the rest of the day.</li>
+  </ul>
+  <div class="ac"><h4>Acceptance criteria</h4><ul>
+    <li>Measured velocity within ±0.05 m/s of a linear position transducer on 90% of test reps (validation set of 300 reps).</li>
+    <li>If tracking confidence is low, show "Couldn't read this set" with tips; never show a guessed number.</li>
+    <li>The baseline needs 5 checks at the same load before a call is shown; until then show "Building your baseline (3 of 5)".</li>
+    <li>Video stays on-device unless the user chooses to save it.</li>
+  </ul></div>
+  <h3>6.2 Arousal dial <span class="tag">P0</span></h3>
+  <ul>
+    <li>Before a top set, the athlete rates how "up" they feel on a dial (1 Flat – 5 Ready – 10 Overamped). Myo pairs this with live heart rate from the Watch.</li>
+    <li>Output: one cue matched to the state, e.g. Flat → "Two sharp breaths, fast walkout"; Overamped → "Long exhale, slow your setup".</li>
+    <li>Over time, Myo shows which arousal range matched the athlete's best sets.</li>
+    <li>iOS: a circular control usable with one thumb, with a stepper for VoiceOver. Watch: Digital Crown sets the dial; a haptic tick at each step.</li>
+  </ul>
+  <p><strong>Acceptance:</strong> a rating is logged in 2 taps or less; cues are reviewed by a sport psychologist before launch.</p>
+  <h3>6.3 Missed-lift reset <span class="tag">P0</span></h3>
+  <ul>
+    <li>After a missed rep, the athlete taps "Missed" and picks the likely reason: Technique, Nerves or Fatigue.</li>
+    <li>Technique → one cue from their coach notes or video feedback, and an optional repeat at the same weight.</li>
+    <li>Nerves → a 60-second reset (paced breathing with haptics on Watch, a short refocus script).</li>
+    <li>Fatigue → suggests dropping the load 5–10% or ending top sets for the day.</li>
+    <li>Misses are logged against the lift so Trends can show patterns (e.g. "most squat misses happen when sleep is under 6 h").</li>
+  </ul>
+  <h3>6.4 Morning readiness tap test <span class="tag p1">P1</span></h3>
+  <p>A 10-second finger tap test on iPhone or Watch, compared with the athlete's baseline, as a simple nervous-system freshness proxy. Shown as a contributor to CNS readiness, not as a stand-alone score.</p>
+  <h3>6.5 Heavy-day budget <span class="tag p1">P1</span></h3>
+  <p>Counts sets at RPE 8 or higher per week from the log or Sheets and shows a weekly budget bar. Warns when the budget is spent and readiness is amber or coral.</p>
+  <h3>6.6 Pre-lift routine and visualisation <span class="tag p1">P1</span></h3>
+  <ul>
+    <li>The athlete builds a short routine (chalk, breath, cue word). Session mode plays it with haptic steps on Watch.</li>
+    <li>Visualisation: a 60-second replay of the athlete's own best set video with their cue words overlaid.</li>
+  </ul>
+  <h3>6.7 Meet mode <span class="tag p1">P1</span></h3>
+  <ul>
+    <li>Meet-week view: taper reminders, sleep targets, weigh-in countdown.</li>
+    <li>Attempt selection helper: suggests opener/second/third ranges from recent bar speed and best sets; the athlete and coach decide.</li>
+    <li>Post-meet comedown: a gentle check-in on mood and energy for 7 days after the meet.</li>
+  </ul>
+  <h3>6.8 Confidence log and burnout watch <span class="tag p1">P1</span></h3>
+  <ul>
+    <li>One question after each session: "How confident do you feel about your next heavy day?" (1–5). Plotted in Trends.</li>
+    <li>Burnout watch looks for a sustained drop in confidence, motivation and readiness together. It shows a supportive message and, if it persists, suggests talking to a coach or a qualified professional. Myo never labels a mental-health condition.</li>
+  </ul>
+  <h3>Guardrails for all new features</h3>
+  <ul>
+    <li>Every metric is described as a trend or proxy, never a diagnosis.</li>
+    <li>Mental-skills content is reviewed by a qualified sport psychologist before release.</li>
+    <li>Any free-text the user writes about mood stays private and is excluded from analytics.</li>
+  </ul>
+
+  <h2 id="watch">Apple Watch app</h2>
+  <p>The Watch is where Myo is used in the gym: wrist raised between sets, chalk on the hands, 2–3 seconds of attention. It is an independent watchOS app that syncs with iPhone but can run a session without the phone nearby.</p>
+  <h3>Structure</h3>
+  <ol>
+    <li><strong>Readiness</strong> (home page): score in a ring gauge, band label, top cause in one line. Crown scrolls to the last 7 days.</li>
+    <li><strong>Today:</strong> morning check-in (if not done), planned session, heavy-day budget.</li>
+    <li><strong>Session:</strong> start session mode; during it, pages for arousal dial, missed-lift reset and rest timer.</li>
+  </ol>
+  <h3>Complications and Smart Stack</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Family</th><th>Content</th></tr></thead>
+    <tbody>
+      <tr><td>accessoryCircular</td><td>Readiness ring with score</td></tr>
+      <tr><td>accessoryCorner</td><td>Readiness score with curved band gauge</td></tr>
+      <tr><td>accessoryRectangular</td><td>Score, band label and top cause ("Short sleep")</td></tr>
+      <tr><td>accessoryInline</td><td>"Myo 72, Ready"</td></tr>
+      <tr><td>Smart Stack widget</td><td>Morning: check-in prompt. In session: current set, rest time left. Relevance set by time of day and active session.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Complications update at most once per sync after wake and after each session; colour never carries meaning alone (tinted and Always On modes still show the label).</p>
+  <h3>Morning check-in</h3>
+  <ul>
+    <li>Prompted by a notification at the user's chosen time (default 30 min after wake, from sleep data).</li>
+    <li>Steps: tap test (P1), "How do you feel?" 1–5, soreness yes/no by region. Done in under 30 seconds.</li>
+    <li>Result updates the readiness headline on all devices.</li>
+  </ul>
+  <h3>In-session</h3>
+  <ul>
+    <li>Starts an HKWorkoutSession (traditional strength training), so heart rate streams and the app stays in the foreground.</li>
+    <li>Arousal dial set with the Digital Crown; haptic tick per step; live heart rate shown beside it.</li>
+    <li>Missed-lift reset: three large buttons (Technique, Nerves, Fatigue), each at least 44×44 pt. Nerves starts a haptic-paced breathing reset.</li>
+    <li>Rest timer with a haptic at 30 s remaining and at zero.</li>
+    <li>Double tap gesture (supported models) confirms the primary action on each page, e.g. "Log set".</li>
+    <li>iPhone shows a Live Activity with the current exercise and rest timer while a Watch session runs.</li>
+  </ul>
+  <h3>Watch design rules</h3>
+  <ul>
+    <li>System font for text (default 16 pt, minimum 12 pt); Figtree only for the large score numeral.</li>
+    <li>Full-bleed black background; glass styling only on system controls. No photo backdrop on Watch (battery and legibility).</li>
+    <li>Every page has one primary action. No text entry; use pickers, Crown and dictation.</li>
+  </ul>
+
+  <h2 id="a11y">Accessibility and HIG compliance checklist</h2>
+  <p>Each item is a release gate. QA signs off per platform.</p>
+  <h3>Touch and pointer targets</h3>
+  <ul>
+    <li>iOS and watchOS: every control's hit area is at least 44×44 pt (the visual can be smaller; extend the hit area). Absolute minimum 28×28 pt only for dense secondary controls.</li>
+    <li>Web: targets at least 44×44 CSS px on touch layouts; never below the WCAG 2.5.8 minimum of 24×24 px on desktop.</li>
+    <li>Tile width handles and Hide buttons have 44 pt targets even though they look small.</li>
+  </ul>
+  <h3>Text</h3>
+  <ul>
+    <li>iOS: all text uses Dynamic Type styles (custom Figtree scaled with UIFontMetrics); body default 17 pt, nothing under 11 pt.</li>
+    <li>Layouts work at the largest accessibility sizes: tiles reflow to one column, labels wrap rather than truncate, the score may shrink no more than 20%.</li>
+    <li>watchOS: body 16 pt default, 12 pt minimum.</li>
+    <li>Web: sizes in rem; layout works at 200% zoom and 320 px width (WCAG 1.4.10 reflow).</li>
+    <li>Bold Text setting is respected.</li>
+  </ul>
+  <h3>Colour and contrast</h3>
+  <ul>
+    <li>Text up to 17 pt: at least 4.5:1; 18 pt and up or bold: at least 3:1. Tested over the brightest region of the backdrop, in Light and Dark.</li>
+    <li>Increase Contrast: glass opacity rises, edges become solid, faint text becomes muted text.</li>
+    <li>Band, severity and sleep-stage colours are always paired with text or pattern.</li>
+    <li>Reduce Transparency removes blur and uses the solid shell.</li>
+  </ul>
+  <h3>VoiceOver and screen readers</h3>
+  <ul>
+    <li>Every tile, gauge and chart has a label, value and hint (e.g. "Sleep, 7 hours 10 minutes, 92% of need").</li>
+    <li>Charts have audio graphs (iOS) and a data table alternative (web).</li>
+    <li>Edit layout, reorder and resize are available as accessibility custom actions.</li>
+    <li>Body explorer has a list alternative.</li>
+    <li>Logical focus order; sheets trap focus; web uses landmarks and aria-live for sync status.</li>
+  </ul>
+  <h3>Motion, haptics and media</h3>
+  <ul>
+    <li>Reduce Motion: no particle drift or parallax; crossfades replace slides.</li>
+    <li>No flashing content above 3 flashes per second.</li>
+    <li>Haptics are never the only signal; each has a visual or audio pair.</li>
+    <li>Set videos have captions for any coach voice-over.</li>
+  </ul>
+  <h3>HIG platform conventions</h3>
+  <ul>
+    <li>Standard tab bar, navigation bar, sheets and controls (no custom imitations) so Liquid Glass, Dark Mode and accessibility settings apply automatically.</li>
+    <li>Content isn't hidden under the floating tab bar; scroll views use safe-area insets.</li>
+    <li>Sign in with Apple offered alongside Google on iOS.</li>
+    <li>Permission prompts preceded by a plain explainer and requested only when needed.</li>
+    <li>App icon in light, dark and tinted variants; Liquid Glass layered icon.</li>
+    <li>Supports Voice Control (all controls have visible or spoken names) and Full Keyboard Access.</li>
+    <li>Accessibility Nutrition Label filled in on App Store Connect.</li>
+  </ul>
+
+  <h2 id="tech">Data, privacy, integrations and technical requirements</h2>
+  <h3>Architecture</h3>
+  <ul>
+    <li><strong>Backend:</strong> Supabase (Postgres, Auth, Row Level Security, Edge Functions), already used by the web app. All tables have RLS on <code>user_id = auth.uid()</code>.</li>
+    <li><strong>Web:</strong> existing app on Vercel; responsive, installable as a PWA (manifest, icons) for mobile web users.</li>
+    <li><strong>iOS/watchOS:</strong> SwiftUI, Swift Charts, HealthKit, Vision (bar tracking), WidgetKit, ActivityKit. Shared Swift package for the readiness model so iPhone and Watch compute identically.</li>
+    <li><strong>Offline:</strong> last 30 days cached on device; logs queue offline and sync on reconnect, last-write-wins per field.</li>
+  </ul>
+  <h3>Integrations</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Source</th><th>Method</th><th>Data read</th><th>Refresh</th></tr></thead>
+    <tbody>
+      <tr><td>WHOOP</td><td>OAuth 2.0 API via Edge Function</td><td>Recovery, HRV, RHR, sleep, strain</td><td>On open + hourly background</td></tr>
+      <tr><td>Apple Health</td><td>HealthKit (iOS/watchOS); export import on web</td><td>HRV (SDNN), RHR, sleep stages, workouts, heart rate</td><td>Background delivery</td></tr>
+      <tr><td>Google Calendar</td><td>OAuth, read-only free/busy scope</td><td>Busy blocks only, no titles</td><td>On open + every 3 h</td></tr>
+      <tr><td>Google Sheets</td><td>OAuth, read-only sheet scope</td><td>Workout rows</td><td>On open + manual</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Core data model (new tables marked NEW)</h3>
+<pre>daily_metrics (user_id, date, readiness, band, hrv, rhr, sleep_min, strain, stress)
+causes (user_id, date, kind, severity, try_text, helpful)
+log_entries (food, workout, sleep note)
+layouts (user_id, platform, tiles JSON)
+NEW bar_speed_checks (user_id, ts, lift, load_kg, mean_velocity, confidence, call)
+NEW arousal_ratings (user_id, ts, set_id, rating, hr)
+NEW missed_lifts (user_id, ts, lift, load_kg, reason)
+NEW confidence_entries, meets</pre>
+  <h3>Privacy</h3>
+  <ul>
+    <li>Health data never used for advertising and never sold; HealthKit data is not stored server-side unless the user enables sync.</li>
+    <li>Video for bar speed and coach analysis is processed on-device on iOS; server analysis only when the user taps Analyse, deleted after 30 days unless saved.</li>
+    <li>Calendar: busy/free only, no event titles or attendees.</li>
+    <li>Data export (JSON/CSV) and account deletion from Account, within the app (App Store requirement).</li>
+    <li>App Privacy details and privacy manifest declared; footer and settings show "Not medical advice".</li>
+  </ul>
+  <h3>Performance</h3>
+  <ul>
+    <li>Cold launch to readiness on screen: under 1.5 s on iPhone 13 from cache.</li>
+    <li>Bar speed result within 3 s of the set ending, on-device.</li>
+    <li>Web: LCP under 2.5 s on 4G, CLS under 0.1; backdrop image served as AVIF/WebP with a blurred placeholder.</li>
+    <li>Watch session: under 8% battery per hour of session mode.</li>
+  </ul>
+  <h3>Analytics events</h3>
+  <p><code>readiness_viewed</code>, <code>cause_feedback</code>, <code>tile_layout_changed</code>, <code>checkin_completed</code>, <code>bar_speed_logged</code>, <code>arousal_logged</code>, <code>missed_lift_logged</code>, <code>connection_added</code>. No health values in event payloads.</p>
+
+  <h2 id="release">Release plan, risks and open questions</h2>
+  <h3>Release plan</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Phase</th><th>Scope</th><th>Exit criteria</th></tr></thead>
+    <tbody>
+      <tr><td>0. Foundations</td><td>Design tokens in code (web CSS variables, Swift asset catalog), shared readiness package, Supabase schema for new tables</td><td>Tokens match Figma; contrast checks pass</td></tr>
+      <tr><td>1. iPhone v1 (TestFlight)</td><td>Sections 5.1–5.8 on iOS, Sign in with Apple, HealthKit, widgets</td><td>Accessibility checklist P0 items pass; 50 beta athletes for 3 weeks</td></tr>
+      <tr><td>2. Watch + Session mode</td><td>Watch app, complications, bar speed check, arousal dial, missed-lift reset on iPhone, Watch and mobile web</td><td>Bar speed validation (±0.05 m/s) passed</td></tr>
+      <tr><td>3. Public launch</td><td>App Store release, web parity, onboarding</td><td>Success metrics tracking live</td></tr>
+      <tr><td>4. P1 features</td><td>Tap test, heavy-day budget, 3D body on iOS, routine/visualisation, meet mode, confidence log</td><td>Per-feature acceptance criteria</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Risks</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Camera bar speed is inaccurate in poor gym lighting or angles</td><td>Wrong calls erode trust</td><td>Confidence threshold, setup guide overlay, never show low-confidence numbers</td></tr>
+      <tr><td>Glass over photo fails contrast</td><td>Accessibility and App Review issues</td><td>Scrim token (gw/shade), solid fallback, contrast tests in CI with screenshots</td></tr>
+      <tr><td>Users read proxies as diagnoses</td><td>Safety and liability</td><td>Trend language, "Not medical advice", expert review of mental-skills copy</td></tr>
+      <tr><td>WHOOP API limits or changes</td><td>Missing data</td><td>Cache, graceful "No data yet" states, Apple Health as fallback</td></tr>
+      <tr><td>Two glass systems (Myo glass vs Liquid Glass) clash</td><td>Visual noise</td><td>Myo glass only for content cards; system chrome stays system</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Open questions</h3>
+  <ol>
+    <li>Band colours: green and amber band values aren't tokenised in Figma yet (coral is #F59384). Confirm exact values and check contrast.</li>
+    <li>Spacing m/l: confirm the proposed 16 and 20 values.</li>
+    <li>Light mode: is a full light theme in scope for v1, or dark-only with Increase Contrast support?</li>
+    <li>Backdrop photo: single cabin image, user-chosen, or time-of-day set? Licensing for the current photo?</li>
+    <li>Coach access: shared read-only link enough for v1?</li>
+    <li>Watch bar speed: ship wrist-based velocity as beta or wait for validation?</li>
+    <li>Readiness model: publish the weighting of each signal in "How this dashboard works"?</li>
+    <li>Pricing: free vs paid tier for Session mode and coach analysis.</li>
+  </ol>
+  <h3>Sources</h3>
+  <ul>
+    <li><a href="./">Myo live web app</a></li>
+    <li>Figma: Recovery Dashboard — iOS + Desktop (Live dashboard page)</li>
+    <li><a href="https://developer.apple.com/design/human-interface-guidelines/accessibility">Apple HIG: Accessibility</a></li>
+    <li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple HIG: Tab bars</a></li>
+    <li><a href="https://developer.apple.com/design/human-interface-guidelines/typography">Apple HIG: Typography</a></li>
+    <li><a href="https://developer.apple.com/design/tips/">Apple Design Tips</a></li>
+    <li>WWDC25: Build a SwiftUI app with the new design (Liquid Glass), in <a href="https://developer.apple.com/videos/wwdc2025/">WWDC25 videos</a></li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">WCAG 2.2 — 2.5.8 Target Size (Minimum)</a></li>
+  </ul>
+
+  <h2 id="status">Web build status</h2>
+  <p>What the web app at <a href="./">recovery-dashboard-update.vercel.app</a> implements from section 6 and the baseline gaps. The native iPhone and Apple Watch apps (sections 7 and the iOS notes) are not built yet.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Requirement</th><th>Web status</th></tr></thead>
+    <tbody>
+      <tr><td>6.1 Bar speed check</td><td><span class="tag live">Live</span> Training → Session mode. Measured from video by tapping the bar end at the bottom and lockout of each rep (scaled by a plate), or typed in from a VBT device. Baseline of 5 checks at the same load, then Green light / Hold the top set / Swap for volume. Low-confidence sets show "Couldn't read this set". Feeds the CNS readiness card and Readiness tile. The ±0.05 m/s validation applies to the iPhone Vision build.</td></tr>
+      <tr><td>6.2 Arousal dial</td><td><span class="tag live">Live</span> Circular 1–10 dial (drag, arrow keys or +/−), cue per state, optional heart rate, made/missed outcome, and the range that matched the best sets.</td></tr>
+      <tr><td>6.3 Missed-lift reset</td><td><span class="tag live">Live</span> Technique cue, 60-second paced breathing for Nerves, a 5–10% back-off for Fatigue, and a sleep pattern across misses.</td></tr>
+      <tr><td>6.4 Tap test</td><td><span class="tag live">Live</span> On touch screens, in the CNS readiness card. A contributor, never a score of its own.</td></tr>
+      <tr><td>6.5 Heavy-day budget</td><td><span class="tag live">Live</span> Sets at RPE 8+ this week from the log and Sheets, with a warning on amber or coral days.</td></tr>
+      <tr><td>6.6 Pre-lift routine and visualisation</td><td><span class="tag live">Live</span> Editable steps with a timed player; visualisation replays your heaviest logged set video with your cue word.</td></tr>
+      <tr><td>6.7 Meet mode</td><td><span class="tag live">Live</span> Countdown, weigh-in, meet-week taper and sleep targets, attempt ranges, 7-day post-meet check-in.</td></tr>
+      <tr><td>6.8 Confidence log and burnout watch</td><td><span class="tag live">Live</span> Daily 1–5 question, chart in Trends with meet days marked and a table alternative, supportive burnout message.</td></tr>
+      <tr><td>5.3 Helpful / Not helpful</td><td><span class="tag live">Live</span> On every cause card.</td></tr>
+      <tr><td>Band labels, severity wording</td><td><span class="tag live">Live</span> Ready / Go steady / Recover; Big factor / Likely factor / Some effect.</td></tr>
+      <tr><td>Installable web app (PWA)</td><td><span class="tag live">Live</span> Manifest and icons.</td></tr>
+      <tr><td>Data storage</td><td>New Supabase tables with row-level security (migration in the repo). Until they are in place, or when you're not signed in, session data stays on your device.</td></tr>
+    </tbody>
+  </table></div>
+
+  <footer>Myo shows trends, not diagnoses. Not medical advice., <a href="privacy.html">Privacy policy</a></footer>
+  </main>
+</div>
+</body>
+</html>
