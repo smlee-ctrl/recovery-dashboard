@@ -3619,8 +3619,10 @@ boot();
   };
   document.addEventListener('pointerdown', e => {
     if (reduceM) return;
+    if (e.target.closest && e.target.closest('.gw-navdock')) return;
     const g = e.target.closest && e.target.closest('.glass');
-    if (g) g.classList.add('lg-live');
+    if (!g || g.classList.contains('gw-main') || g.classList.contains('gw-topbar')) return;
+    g.classList.add('lg-live');
   });
   window.addEventListener('pointerup', releaseGlass);
   window.addEventListener('pointercancel', releaseGlass);
@@ -3631,7 +3633,7 @@ boot();
     const done = () => { try { localStorage.setItem('myo.onboarded', '1'); } catch (e) {} document.body.classList.remove('is-onboarding', 'lg-welcome'); };
     if (seen || reduceM) { done(); return; }
     document.body.classList.add('is-onboarding');
-    const panels = [...document.querySelectorAll('.glass')].filter(g => g.id !== 'welcome');
+    const panels = [...document.querySelectorAll('.glass')].filter(g => g.id !== 'welcome' && !g.classList.contains('gw-main') && !g.classList.contains('gw-topbar'));
     panels.forEach((g, i) => { g.classList.add('lg-form'); g.style.setProperty('--lg-i', String(i)); });
     const hello = document.getElementById('orbHello');
     if (hello) hello.animate([{transform:'rotate(0deg)'},{transform:'rotate(-8deg) translateY(-6%)',offset:.3},{transform:'rotate(6deg) translateY(-2%)',offset:.6},{transform:'none'}], {duration:1100,easing:'cubic-bezier(.3,1.2,.4,1)'});
