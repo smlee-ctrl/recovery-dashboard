@@ -1402,7 +1402,10 @@ select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;t
 @keyframes lgShimmer{0%,100%{background-position:130% 0;opacity:.28}50%{background-position:-30% 0;opacity:.7}}
 @keyframes lgSettle{0%{transform:scale(1.02)}45%{transform:scale(.988)}100%{transform:none}}
 @keyframes welcomeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.onboard-line{margin:0;font-size:var(--fs-body);color:var(--text)}
+.onboard-line{margin:0;font-size:var(--fs-display);font-weight:600;color:var(--text)}
+.intro{position:fixed;inset:0;z-index:80;display:grid;align-content:center;justify-items:center;gap:var(--space-12);padding:var(--space-24);text-align:center;background:rgba(12,14,16,.45);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.intro p{margin:0;max-width:36ch;font-size:var(--fs-body)}
+.intro .primary{min-height:44px;min-width:140px}
 /* Short transitions. Decorative motion is off, including when the system asks for less motion. */
 .pill,.seg button,.nimbus-item,.ghost,.primary{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
 .tile.lifted.settling{transition-duration:var(--dur) !important;transition-timing-function:var(--ease) !important}

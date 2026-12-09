@@ -3626,25 +3626,34 @@ boot();
   });
   window.addEventListener('pointerup', releaseGlass);
   window.addEventListener('pointercancel', releaseGlass);
-  // First visit: Myo greets, the glass panels form, then the Welcome card.
+  // First visit: a glass intro that stays until Continue, then the Welcome card.
   const onboard = () => {
     let seen = false;
-    try { seen = localStorage.getItem('myo.onboarded') === '1'; } catch (e) {}
-    const done = () => { try { localStorage.setItem('myo.onboarded', '1'); } catch (e) {} document.body.classList.remove('is-onboarding', 'lg-welcome'); };
-    if (seen || reduceM) { done(); return; }
+    try { seen = localStorage.getItem('myo.intro') === '1' && !/[?&]intro=1(?:&|$)/.test(location.search); } catch (e) {}
+    if (seen) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'intro';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'introTitle');
+    overlay.innerHTML = '<p class="onboard-line" id="introTitle">Hello. I’m Myo.</p><p>Your recovery, in one place.</p><button type="button" class="primary" id="introGo">Continue</button>';
+    document.body.appendChild(overlay);
     document.body.classList.add('is-onboarding');
     const panels = [...document.querySelectorAll('.glass')].filter(g => g.id !== 'welcome' && !g.classList.contains('gw-main') && !g.classList.contains('gw-topbar'));
-    panels.forEach((g, i) => { g.classList.add('lg-form'); g.style.setProperty('--lg-i', String(i)); });
-    const hello = document.getElementById('orbHello');
-    if (hello) hello.animate([{transform:'rotate(0deg)'},{transform:'rotate(-8deg) translateY(-6%)',offset:.3},{transform:'rotate(6deg) translateY(-2%)',offset:.6},{transform:'none'}], {duration:1100,easing:'cubic-bezier(.3,1.2,.4,1)'});
-    const titles = document.querySelector('.gw-titles');
-    const line = document.createElement('p');
-    line.className = 'onboard-line';
-    line.textContent = 'Hello. I’m Myo.';
-    if (titles) titles.appendChild(line);
-    requestAnimationFrame(() => requestAnimationFrame(() => panels.forEach(g => g.classList.remove('lg-form'))));
-    setTimeout(() => { if (line) line.remove(); document.body.classList.add('lg-welcome'); }, 1700);
-    setTimeout(done, 2500);
+    if (!reduceM) {
+      panels.forEach((g, i) => { g.classList.add('lg-form'); g.style.setProperty('--lg-i', String(i)); });
+      const hello = document.getElementById('orbHello');
+      if (hello) hello.animate([{transform:'rotate(0deg)'},{transform:'rotate(-8deg) translateY(-6%)',offset:.3},{transform:'rotate(6deg) translateY(-2%)',offset:.6},{transform:'none'}], {duration:1100,easing:'cubic-bezier(.3,1.2,.4,1)'});
+      requestAnimationFrame(() => requestAnimationFrame(() => panels.forEach(g => g.classList.remove('lg-form'))));
+    }
+    const go = document.getElementById('introGo');
+    const close = () => {
+      try { localStorage.setItem('myo.intro', '1'); } catch (e) {}
+      overlay.remove();
+      document.body.classList.remove('is-onboarding');
+    };
+    go.addEventListener('click', close);
+    go.focus();
   };
   onboard();
   // Refraction is off in the glass workspace look: tiles are panels inside one frosted sheet, so there is
