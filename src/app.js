@@ -3607,6 +3607,44 @@ boot();
   window.LG.gfx = ensureGfx;
   const gfxAll = () => document.querySelectorAll('.glass').forEach(ensureGfx);
   gfxAll(); let gq = false; new MutationObserver(() => { if (!gq) { gq = true; requestAnimationFrame(() => { gq = false; gfxAll(); }); } }).observe(document.body, {childList: true, subtree: true});
+  // Press or drag any glass panel: the idle shimmer speeds up, then the panel settles.
+  const reduceM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const releaseGlass = () => {
+    document.querySelectorAll('.glass.lg-live').forEach(el => {
+      el.classList.remove('lg-live');
+      if (reduceM) return;
+      el.classList.add('lg-settle');
+      setTimeout(() => el.classList.remove('lg-settle'), 650);
+    });
+  };
+  document.addEventListener('pointerdown', e => {
+    if (reduceM) return;
+    const g = e.target.closest && e.target.closest('.glass');
+    if (g) g.classList.add('lg-live');
+  });
+  window.addEventListener('pointerup', releaseGlass);
+  window.addEventListener('pointercancel', releaseGlass);
+  // First visit: Myo greets, the glass panels form, then the Welcome card.
+  const onboard = () => {
+    let seen = false;
+    try { seen = localStorage.getItem('myo.onboarded') === '1'; } catch (e) {}
+    const done = () => { try { localStorage.setItem('myo.onboarded', '1'); } catch (e) {} document.body.classList.remove('is-onboarding', 'lg-welcome'); };
+    if (seen || reduceM) { done(); return; }
+    document.body.classList.add('is-onboarding');
+    const panels = [...document.querySelectorAll('.glass')].filter(g => g.id !== 'welcome');
+    panels.forEach((g, i) => { g.classList.add('lg-form'); g.style.setProperty('--lg-i', String(i)); });
+    const hello = document.getElementById('orbHello');
+    if (hello) hello.animate([{transform:'rotate(0deg)'},{transform:'rotate(-8deg) translateY(-6%)',offset:.3},{transform:'rotate(6deg) translateY(-2%)',offset:.6},{transform:'none'}], {duration:1100,easing:'cubic-bezier(.3,1.2,.4,1)'});
+    const titles = document.querySelector('.gw-titles');
+    const line = document.createElement('p');
+    line.className = 'onboard-line';
+    line.textContent = 'Hello. I’m Myo.';
+    if (titles) titles.appendChild(line);
+    requestAnimationFrame(() => requestAnimationFrame(() => panels.forEach(g => g.classList.remove('lg-form'))));
+    setTimeout(() => { if (line) line.remove(); document.body.classList.add('lg-welcome'); }, 1700);
+    setTimeout(done, 2500);
+  };
+  onboard();
   // Refraction is off in the glass workspace look: tiles are panels inside one frosted sheet, so there is
   // nothing sharp behind them to bend. Set REFRACT to true to bring the per-tile lens back.
   const REFRACT = false;
