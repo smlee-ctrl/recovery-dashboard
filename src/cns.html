@@ -1,0 +1,74 @@
+<div class="cns-dash" id="cnsDash" hidden>
+  <img class="cns-room" alt="" src="assets/myo/dawn-room.jpg">
+  <div class="cns-bloom" aria-hidden="true"></div>
+  <div class="cns-shade" aria-hidden="true"></div>
+  <div class="cns-fade" aria-hidden="true"></div>
+  <div class="cns-shell">
+    <header class="cns-top">
+      <a class="cns-brand" href="#" id="cnsHome">
+        <img src="assets/myo/myo-head.webp" alt="">
+        <strong>Myo</strong>
+      </a>
+      <nav class="cns-nav" aria-label="Myo">
+        <button type="button" data-cns-go="cns" aria-current="page">Home</button>
+        <button type="button" data-cns-go="training">Plan</button>
+        <button type="button" data-cns-go="trends">Insights</button>
+        <button type="button" data-cns-go="coach">Coach</button>
+        <button type="button" data-cns-go="overview">You</button>
+      </nav>
+      <div class="cns-tools">
+        <span class="cns-sample" id="cnsSample">Sample data</span>
+        <button type="button" class="cns-avatar" id="cnsYou" aria-label="Open your trends">S</button>
+      </div>
+    </header>
+    <div class="cns-split">
+      <section class="cns-explorer" aria-labelledby="cnsTitle">
+        <div>
+          <h1 id="cnsTitle">Nervous system</h1>
+          <p class="cns-sub" id="cnsSub">Tap a region to see what is driving its recovery.</p>
+        </div>
+        <div class="cns-toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="cns-seg" id="cnsView" role="group" aria-label="Body view">
+              <button type="button" data-view="front" aria-pressed="true">Front</button>
+              <button type="button" data-view="side" aria-pressed="false">Side</button>
+              <button type="button" data-view="back" aria-pressed="false">Back</button>
+            </div>
+            <div class="cns-seg" id="cnsLayer" role="group" aria-label="Body layer">
+              <button type="button" data-layer="skin" aria-pressed="false">Skin</button>
+              <button type="button" data-layer="muscles" aria-pressed="false">Muscles</button>
+              <button type="button" data-layer="cns" aria-pressed="true">CNS</button>
+            </div>
+          </div>
+          <div class="cns-seg" id="cnsMode" role="group" aria-label="Explorer mode">
+            <button type="button" data-mode="regions" aria-pressed="true">Regions</button>
+            <button type="button" data-mode="systems" aria-pressed="false">Systems</button>
+          </div>
+        </div>
+        <div class="cns-stage">
+          <div class="cns-figure" id="cnsFigure"></div>
+          <button type="button" class="cns-call" data-region="brain">Brain <span data-val>74%</span></button>
+          <button type="button" class="cns-call" data-region="cervical">Cervical <span data-val>58%</span></button>
+          <button type="button" class="cns-call" data-region="thoracic">Thoracic <span data-val>63%</span></button>
+          <button type="button" class="cns-call" data-region="autonomic">Autonomic <span data-val>66%</span></button>
+          <button type="button" class="cns-call" data-region="lumbar">Lumbar &amp; sacral <span data-val>47%</span></button>
+          <button type="button" class="cns-call" data-region="peripheral">Peripheral <span data-val>55%</span></button>
+        </div>
+        <div class="cns-foot">
+          <p class="cns-hint">Drag to turn · hover a region to preview</p>
+          <div class="cns-scale"><i></i><span><span>Fatigued</span><span>Recovered</span></span></div>
+        </div>
+        <div class="cns-chips" role="tablist" aria-label="Nervous system regions">
+          <button type="button" class="cns-chip" data-region="overview" aria-pressed="true">Overview</button>
+          <button type="button" class="cns-chip" data-region="brain"><i style="--dot:#3de0b5"></i>Brain</button>
+          <button type="button" class="cns-chip" data-region="cervical"><i></i>Cervical</button>
+          <button type="button" class="cns-chip" data-region="thoracic"><i></i>Thoracic</button>
+          <button type="button" class="cns-chip" data-region="lumbar"><i style="--dot:#ff5e8a"></i>Lumbar &amp; sacral</button>
+          <button type="button" class="cns-chip" data-region="peripheral"><i></i>Peripheral</button>
+          <button type="button" class="cns-chip" data-region="autonomic"><i></i>Autonomic</button>
+        </div>
+      </section>
+      <section class="cns-side" id="cnsPanel" aria-live="polite"></section>
+    </div>
+  </div>
+</div>

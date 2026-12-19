@@ -5,7 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 {
-  cat src/head.html src/body.html
+  cat src/head.html
+  printf '<style>\n'; cat src/cns.css; printf '</style>\n'
+  cat src/cns.html src/body.html
   # The public page starts with no one's health data: data/starter.json is an empty WHOOP table.
   # (data/whoop.json, the owner's own export, stays on this machine; import it from Connections instead.)
   printf '<script type="application/json" id="whoop">'; cat data/starter.json; printf '</script>\n'
@@ -13,7 +15,7 @@ cd "$(dirname "$0")"
   printf '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>\n'
   printf '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>\n'
   printf '<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>\n'
-  printf '<script>\n'; cat src/fx.js; printf '\n'; sed -e '/\/\*@@SESSION@@\*\//r src/session.js' -e '/\/\*@@SESSION@@\*\//d' src/app.js; printf '</script>\n'
+  printf '<script>\n'; cat src/fx.js; printf '\n'; sed -e '/\/\*@@SESSION@@\*\//r src/session.js' -e '/\/\*@@SESSION@@\*\//d' src/app.js; printf '\n'; cat src/cns.js; printf '</script>\n'
   # 3D body (three.js from jsDelivr); the 2D figure in fx.js stays as the fallback until this loads
   printf '<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}</script>\n'
   printf '<script>\n'; cat src/body/regionMap.js; printf '</script>\n'

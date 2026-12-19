@@ -3536,19 +3536,24 @@ const VIEWS = {
   overview: ['Overview', ''],
   training: ['Training', ''],
   trends: ['Trends', ''],
-  coach: ['Coach', '']
+  coach: ['Coach', ''],
+  cns: ['Nervous system', '']
 };
-const VIEW_IDS = ['overview', 'training', 'trends'];   // the nav bar's tabs; the coach has its own button beside it
+const VIEW_IDS = ['overview', 'cns', 'training', 'trends'];   // the nav bar's tabs; the coach has its own button beside it
 function setView(v){
   if (v === 'log') v = 'training';
   if (!VIEWS[v]) v = 'overview';
-  S.view = v; $('board').dataset.view = v; document.querySelector('.gw-main').dataset.view = v;
+  S.view = v; $('board').dataset.view = v === 'cns' ? 'training' : v; document.querySelector('.gw-main').dataset.view = v === 'cns' ? 'training' : v;
+  document.body.classList.toggle('is-cns', v === 'cns');
+  const dash = $('cnsDash'); if (dash) dash.hidden = v !== 'cns';
   $('viewTitle').textContent = VIEWS[v][0]; $('viewSub').textContent = VIEWS[v][1];
   document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-cns-go]').forEach(b => { if (b.dataset.cnsGo === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (v === 'coach') { $('coachFab').setAttribute('aria-current', 'page'); myoWave(); } else $('coachFab').removeAttribute('aria-current');
   window.scrollTo({top: 0});
   renderAll(); renderPatterns();
   if (v === 'coach') { renderCoach(); requestAnimationFrame(() => { const l = $('coachLog'); l.scrollTop = l.scrollHeight; if (matchMedia('(pointer:fine)').matches) $('coachText').focus({preventScroll: true}); }); }
+  if (v === 'cns' && window.MyoCNS) window.MyoCNS.render();
 }
 $('coachFab').addEventListener('click', () => setView('coach'));
 document.querySelectorAll('[data-go]').forEach(b => {
@@ -3584,13 +3589,19 @@ function renderAll(){
   $('latest').disabled = S.sel === LASTW; $('today').disabled = i === DAYS.length - 1;
   drawScene(); applyLayout(); renderWidgets(); renderWhy(); renderMuscles(); renderBrain(); renderLog(); renderCharts(); renderPlan(); renderWeek(); renderActs(); sheetsToday();
   if (typeof renderSession === 'function') renderSession();
+  if (window.MyoCNS) window.MyoCNS.render();
 }
 /*@@SESSION@@*/
 document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
 renderAll(); renderPatterns(); renderConnections(); syncWorkoutUI();
 let pw = window.innerWidth; window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - pw) > 40) { pw = window.innerWidth; renderPatterns(); } });
+window.MyoApp = {
+  S, get BYDATE(){ return BYDATE; }, get WD(){ return WD; }, get DAYS(){ return DAYS; },
+  brainScores, model, stressOf, setView, renderAll
+};
 boot();
+if (location.hash === '#cns') setView('cns');
 })();
 // ---------- liquid glass ----------
 (function(){

@@ -1450,6 +1450,256 @@ select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;t
 .tchrome button,.spanbadge,.cchip,.sx-call,.rt-cueword,.sheettag,.coachbadge,.soonchip{
   border-radius:var(--r-control) !important}
 </style>
+<style>
+/* Nervous-system dashboard: Dawn sky, anatomical explorer, particle rings. */
+@font-face{font-family:Newsreader;src:url("assets/fonts/Newsreader.ttf") format("truetype");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:Figtree;src:url("assets/fonts/Figtree.ttf") format("truetype");font-weight:300 700;font-style:normal;font-display:swap}
+
+body.is-cns{background:#050505;color:#f4f4ed}
+body.is-cns .gw-room,body.is-cns .gw-bloom,body.is-cns .gw-room-shade,body.is-cns .app{display:none !important}
+body.is-cns .intro{z-index:90}
+
+.cns-dash{position:relative;min-height:100dvh;overflow:auto;color:#f4f4ed;font-family:Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+.cns-dash[hidden]{display:none !important}
+.cns-room{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:blur(6px) saturate(1.05);transform:scale(1.04);z-index:0}
+.cns-bloom{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 70% 48% at 18% 8%,rgba(252,217,168,.55),transparent 62%),
+    radial-gradient(ellipse 58% 42% at 78% 6%,rgba(243,178,168,.42),transparent 60%),
+    radial-gradient(ellipse 50% 38% at 52% 0%,rgba(179,163,211,.38),transparent 58%)}
+.cns-shade{position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(18,15,13,.22)}
+.cns-fade{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 42%,rgba(5,5,5,.55) 72%,#050505 100%)}
+
+.cns-shell{position:relative;z-index:1;width:min(1440px,100%);margin:0 auto;padding:18px 28px 36px;display:grid;gap:18px}
+.cns-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:48px}
+.cns-brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;justify-self:start}
+.cns-brand img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#1a1614}
+.cns-brand strong{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.cns-nav{display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(20,16,14,.38);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.cns-nav button{appearance:none;border:0;background:transparent;color:rgba(244,244,237,.78);font:inherit;font-size:13px;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cns-nav button:hover{color:#f4f4ed;background:rgba(255,255,255,.08)}
+.cns-nav button[aria-current="page"]{background:#f4f4ed;color:#1a1614}
+.cns-nav button:focus-visible,.cns-chip:focus-visible,.cns-seg button:focus-visible,.cns-call:focus-visible,.cns-back:focus-visible,.cns-btn:focus-visible,.cns-avatar:focus-visible{outline:2px solid #f4f4ed;outline-offset:2px}
+.cns-tools{display:flex;align-items:center;gap:10px;justify-self:end}
+.cns-sample{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,181,71,.16);color:#ffd089;font-size:12px;font-weight:600;border:1px solid rgba(255,181,71,.28)}
+.cns-sample[hidden]{display:none !important}
+.cns-avatar{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.12);color:#f4f4ed;font:inherit;font-weight:600;cursor:pointer}
+
+.cns-split{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:stretch;min-height:calc(100dvh - 110px)}
+.cns-explorer,.cns-card{background:rgba(28,22,20,.34);border:1px solid rgba(255,255,255,.12);border-radius:28px;backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);box-shadow:0 18px 50px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)}
+.cns-explorer{position:relative;padding:22px 22px 16px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;overflow:hidden;min-height:820px}
+.cns-explorer h1,.cns-region-title{margin:0;font-family:Newsreader,Georgia,serif;font-weight:500;font-size:34px;letter-spacing:-.03em;line-height:1.1;color:#f7f3ee}
+.cns-sub{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#e6e0d6;max-width:52ch}
+.cns-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.cns-seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(12,10,9,.38);border:1px solid rgba(255,255,255,.08)}
+.cns-seg button{appearance:none;border:0;background:transparent;color:rgba(244,244,237,.72);font:inherit;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer}
+.cns-seg button[aria-pressed="true"]{background:#f4f4ed;color:#1a1614}
+.cns-seg button:hover{color:#f4f4ed}
+
+.cns-stage{position:relative;min-height:560px}
+.cns-figure{position:absolute;inset:-8px 10% -12px;display:grid;place-items:center}
+.cns-artwrap{position:relative;height:108%;max-height:760px;aspect-ratio:363/738}
+.cns-figure .cns-art{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 18px rgba(90,210,180,.22));-webkit-mask-image:radial-gradient(ellipse 46% 50% at 50% 48%,#000 58%,transparent 78%);mask-image:radial-gradient(ellipse 46% 50% at 50% 48%,#000 58%,transparent 78%);user-select:none;-webkit-user-drag:none}
+.cns-figure .cns-webgl{position:absolute;inset:0}
+.cns-figure .cns-webgl canvas{width:100% !important;height:100% !important}
+.cns-figure .hotspot{position:absolute;width:12px;height:12px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 10px currentColor;z-index:2}
+.cns-figure .hotspot.brain{top:9%;left:50%;transform:translateX(-50%);background:#3de0b5;color:#3de0b5}
+.cns-figure .hotspot.cervical{top:16.5%;left:50%;transform:translateX(-50%);background:#ffb547;color:#ffb547}
+.cns-figure .hotspot.thoracic{top:26%;left:50%;transform:translateX(-50%);background:#ffb547;color:#ffb547}
+.cns-figure .hotspot.autonomic{top:33%;left:54%;background:#ffb547;color:#ffb547}
+.cns-figure .hotspot.lumbar{top:44%;left:50%;transform:translateX(-50%);background:#ff5e8a;color:#ff5e8a}
+.cns-figure .hotspot.peripheral{top:60%;left:36%;background:#ffb547;color:#ffb547}
+.cns-figure[data-layer="skin"] .cns-art{filter:grayscale(.2) brightness(.85)}
+.cns-figure[data-layer="muscles"] .cns-art{filter:saturate(.7) brightness(.95)}
+.cns-figure[data-view="side"] .cns-artwrap{transform:scaleX(.62)}
+.cns-figure[data-view="back"] .cns-artwrap{transform:scaleX(-1)}
+.cns-figure.has-gl:not([data-view="front"]) .cns-art,
+.cns-figure.has-gl:not([data-layer="cns"]) .cns-art{opacity:0}
+.cns-figure.has-gl[data-view="front"][data-layer="cns"] .cns-webgl{display:none}
+
+.cns-call{position:absolute;display:grid;gap:1px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(16,13,12,.55);color:#f4f4ed;font:inherit;font-size:12px;font-weight:600;cursor:pointer;backdrop-filter:blur(10px);white-space:nowrap;z-index:2}
+.cns-call span{font-weight:500;color:#cfc8bd;font-size:11px}
+.cns-call[aria-pressed="true"]{background:#f4f4ed;color:#1a1614;border-color:transparent}
+.cns-call[aria-pressed="true"] span{color:#5a534c}
+.cns-call[data-region="brain"]{top:6%;right:4%}
+.cns-call[data-region="cervical"]{top:18%;left:2%}
+.cns-call[data-region="thoracic"]{top:34%;right:2%}
+.cns-call[data-region="autonomic"]{top:44%;right:3%}
+.cns-call[data-region="lumbar"]{top:52%;left:1%}
+.cns-call[data-region="peripheral"]{bottom:16%;left:2%}
+.cns-lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.cns-lead line{stroke:rgba(230,224,214,.42);stroke-width:.35;stroke-dasharray:1.2 1.4}
+.cns-lead circle{fill:#ffb547}
+
+.cns-foot{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.cns-hint{margin:0;font-size:12px;color:#cfc8bd}
+.cns-scale{display:grid;gap:4px;min-width:140px}
+.cns-scale i{display:block;height:6px;border-radius:99px;background:linear-gradient(90deg,#ff5e8a,#ffb547,#3de0b5)}
+.cns-scale span{display:flex;justify-content:space-between;font-size:11px;color:rgba(244,244,237,.7)}
+.cns-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cns-chip{appearance:none;border:1px solid rgba(255,255,255,.12);background:rgba(12,10,9,.4);color:rgba(244,244,237,.82);font:inherit;font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cns-chip i{width:7px;height:7px;border-radius:50%;background:var(--dot,#ffb547)}
+.cns-chip[aria-pressed="true"]{background:#f4f4ed;color:#1a1614;border-color:transparent}
+
+.cns-side{display:grid;gap:12px;align-content:start}
+.cns-region-head{display:flex;align-items:center;gap:12px;min-height:40px}
+.cns-back{appearance:none;border:1px solid rgba(255,255,255,.14);background:rgba(20,16,14,.4);color:#f4f4ed;font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;cursor:pointer}
+.cns-region-title{font-size:30px}
+.cns-grid{display:grid;gap:12px}
+.cns-grid.two{grid-template-columns:1fr 1fr}
+.cns-overview-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(180px,.75fr);gap:12px;align-items:start}
+.cns-card{padding:16px 16px 14px;display:grid;gap:10px;align-content:start;min-width:0;overflow:visible}
+.cns-card header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cns-card h2,.cns-card h3{margin:0;font-size:13px;font-weight:600;color:#e6e0d6}
+.cns-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.01em}
+.cns-pill.mint{background:rgba(61,224,181,.16);color:#8ff0d2}
+.cns-pill.amber{background:rgba(255,181,71,.16);color:#ffd089}
+.cns-pill.pink{background:rgba(255,94,138,.16);color:#ffb0c4}
+.cns-hero{grid-template-columns:164px minmax(0,1fr);align-items:center;column-gap:16px;min-height:196px}
+.cns-hero:not(.region) h2{white-space:nowrap}
+.cns-hero.region h2{white-space:normal}
+.cns-region-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(180px,.75fr);gap:12px;align-items:start}
+.cns-hero.region{grid-template-columns:124px minmax(0,1fr)}
+.cns-copy{margin:0;font-size:13.5px;line-height:1.45;color:#e6e0d6}
+.cns-note{margin:0;font-size:12px;line-height:1.45;color:#cfc8bd;overflow:visible;white-space:normal}
+.cns-metric{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#f4f4ed}
+.cns-metric small{font-family:Figtree,sans-serif;font-size:13px;font-weight:500;color:#cfc8bd;margin-left:4px}
+.cns-delta{font-size:12px;font-weight:600}
+.cns-delta.up{color:#8ff0d2}
+.cns-delta.down{color:#ffb0c4}
+.cns-spark{width:100%;height:54px;display:block}
+.cns-bars{display:flex;align-items:end;gap:6px;height:78px}
+.cns-bars i{flex:1;border-radius:6px 6px 3px 3px;background:rgba(143,184,230,.55);min-height:8px}
+.cns-bars.gold i{background:rgba(255,181,71,.7)}
+.cns-bars.mint i{background:rgba(61,224,181,.55)}
+.cns-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cns-week b{display:block;height:18px;border-radius:4px;background:rgba(255,181,71,.18)}
+.cns-week b.on{background:rgba(255,181,71,.78)}
+.cns-meter{display:grid;gap:6px}
+.cns-meter .track{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#ff5e8a,#ffb547,#3de0b5)}
+.cns-meter .track em{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#f4f4ed;border:2px solid #1a1614;transform:translate(-50%,-50%)}
+.cns-meter .labs{display:flex;justify-content:space-between;font-size:11px;color:rgba(244,244,237,.68)}
+.cns-coach{grid-template-columns:36px minmax(0,1fr);align-items:start}
+.cns-coach img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.cns-coach h2{font-family:Newsreader,Georgia,serif;font-size:22px;font-weight:500;color:#f7f3ee;line-height:1.2}
+.cns-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cns-btn{appearance:none;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.cns-btn.solid{background:#f4f4ed;color:#1a1614}
+.cns-btn.ghost{background:rgba(255,255,255,.08);color:#f4f4ed;border:1px solid rgba(255,255,255,.14)}
+.cns-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.cns-list li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12.5px;color:rgba(244,244,237,.86)}
+.cns-list i{width:7px;height:7px;border-radius:50%;background:#ffb547}
+.cns-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cns-kv div{display:grid;gap:2px}
+.cns-kv span{font-size:11px;color:#cfc8bd}
+.cns-kv b{font-size:15px;font-weight:600}
+.cns-forecast{width:100%;height:88px}
+
+.pring{position:relative;display:grid;place-items:center}
+.pring svg{display:block;overflow:visible}
+.pring .read{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:1px;pointer-events:none;text-align:center}
+.pring .read b{font-family:Newsreader,Georgia,serif;font-weight:500;color:#f4f4ed;letter-spacing:-.03em;line-height:1}
+.pring .read span{font-weight:600;line-height:1.1}
+.pring.s164{width:164px;height:164px}
+.pring.s164 .read b{font-size:42px}
+.pring.s164 .read span{font-size:12px}
+.pring.s124{width:124px;height:124px}
+.pring.s124 .read b{font-size:32px}
+.pring.s124 .read span{font-size:10px;letter-spacing:.01em}
+
+@media (max-width:1100px){
+  .cns-split{grid-template-columns:1fr}
+  .cns-explorer{min-height:640px}
+  .cns-hero,.cns-hero.region,.cns-overview-top,.cns-region-top{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .cns-top{grid-template-columns:1fr;justify-items:center}
+  .cns-brand,.cns-tools{justify-self:center}
+}
+@media (max-width:720px){
+  .cns-shell{padding:12px 12px 28px}
+  .cns-grid.two{grid-template-columns:1fr}
+  .cns-nav{flex-wrap:wrap;justify-content:center}
+  .cns-call{font-size:11px;padding:5px 8px}
+  .cns-explorer h1{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cns-dash *{transition:none !important;animation:none !important}
+}
+</style>
+<div class="cns-dash" id="cnsDash" hidden>
+  <img class="cns-room" alt="" src="assets/myo/dawn-room.jpg">
+  <div class="cns-bloom" aria-hidden="true"></div>
+  <div class="cns-shade" aria-hidden="true"></div>
+  <div class="cns-fade" aria-hidden="true"></div>
+  <div class="cns-shell">
+    <header class="cns-top">
+      <a class="cns-brand" href="#" id="cnsHome">
+        <img src="assets/myo/myo-head.webp" alt="">
+        <strong>Myo</strong>
+      </a>
+      <nav class="cns-nav" aria-label="Myo">
+        <button type="button" data-cns-go="cns" aria-current="page">Home</button>
+        <button type="button" data-cns-go="training">Plan</button>
+        <button type="button" data-cns-go="trends">Insights</button>
+        <button type="button" data-cns-go="coach">Coach</button>
+        <button type="button" data-cns-go="overview">You</button>
+      </nav>
+      <div class="cns-tools">
+        <span class="cns-sample" id="cnsSample">Sample data</span>
+        <button type="button" class="cns-avatar" id="cnsYou" aria-label="Open your trends">S</button>
+      </div>
+    </header>
+    <div class="cns-split">
+      <section class="cns-explorer" aria-labelledby="cnsTitle">
+        <div>
+          <h1 id="cnsTitle">Nervous system</h1>
+          <p class="cns-sub" id="cnsSub">Tap a region to see what is driving its recovery.</p>
+        </div>
+        <div class="cns-toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="cns-seg" id="cnsView" role="group" aria-label="Body view">
+              <button type="button" data-view="front" aria-pressed="true">Front</button>
+              <button type="button" data-view="side" aria-pressed="false">Side</button>
+              <button type="button" data-view="back" aria-pressed="false">Back</button>
+            </div>
+            <div class="cns-seg" id="cnsLayer" role="group" aria-label="Body layer">
+              <button type="button" data-layer="skin" aria-pressed="false">Skin</button>
+              <button type="button" data-layer="muscles" aria-pressed="false">Muscles</button>
+              <button type="button" data-layer="cns" aria-pressed="true">CNS</button>
+            </div>
+          </div>
+          <div class="cns-seg" id="cnsMode" role="group" aria-label="Explorer mode">
+            <button type="button" data-mode="regions" aria-pressed="true">Regions</button>
+            <button type="button" data-mode="systems" aria-pressed="false">Systems</button>
+          </div>
+        </div>
+        <div class="cns-stage">
+          <div class="cns-figure" id="cnsFigure"></div>
+          <button type="button" class="cns-call" data-region="brain">Brain <span data-val>74%</span></button>
+          <button type="button" class="cns-call" data-region="cervical">Cervical <span data-val>58%</span></button>
+          <button type="button" class="cns-call" data-region="thoracic">Thoracic <span data-val>63%</span></button>
+          <button type="button" class="cns-call" data-region="autonomic">Autonomic <span data-val>66%</span></button>
+          <button type="button" class="cns-call" data-region="lumbar">Lumbar &amp; sacral <span data-val>47%</span></button>
+          <button type="button" class="cns-call" data-region="peripheral">Peripheral <span data-val>55%</span></button>
+        </div>
+        <div class="cns-foot">
+          <p class="cns-hint">Drag to turn · hover a region to preview</p>
+          <div class="cns-scale"><i></i><span><span>Fatigued</span><span>Recovered</span></span></div>
+        </div>
+        <div class="cns-chips" role="tablist" aria-label="Nervous system regions">
+          <button type="button" class="cns-chip" data-region="overview" aria-pressed="true">Overview</button>
+          <button type="button" class="cns-chip" data-region="brain"><i style="--dot:#3de0b5"></i>Brain</button>
+          <button type="button" class="cns-chip" data-region="cervical"><i></i>Cervical</button>
+          <button type="button" class="cns-chip" data-region="thoracic"><i></i>Thoracic</button>
+          <button type="button" class="cns-chip" data-region="lumbar"><i style="--dot:#ff5e8a"></i>Lumbar &amp; sacral</button>
+          <button type="button" class="cns-chip" data-region="peripheral"><i></i>Peripheral</button>
+          <button type="button" class="cns-chip" data-region="autonomic"><i></i>Autonomic</button>
+        </div>
+      </section>
+      <section class="cns-side" id="cnsPanel" aria-live="polite"></section>
+    </div>
+  </div>
+</div>
+<!-- CNS dashboard markup is injected from src/cns.html by build.sh -->
 <img class="gw-room" id="room" alt="" src="https://cdn.21st.dev/assets/mirror/4a/4a0ed73b8ab76bd427aa70ab124329127f3df27cc7f31223a832ed7d28b3dda4.jpg">
 <div class="gw-bloom" id="bloom" aria-hidden="true"></div>
 <div class="gw-room-shade" aria-hidden="true"></div>
@@ -1791,7 +2041,7 @@ select,select.box{appearance:auto;-webkit-appearance:menulist;text-align:start;t
         </div>
         <nav aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="prd.html">Product requirements</a><span>Not medical advice</span></nav>
       </footer>
-      <div class="gw-navdock"><nav class="nimbus-nav" data-tone="dark" aria-label="Dashboard views"><span class="nimbus-glass" aria-hidden="true"></span><span class="nimbus-host" aria-hidden="true"></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nimbus-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></svg><button type="button" class="nimbus-item" data-go="overview" aria-current="page"><span class="nv-ico"><img class="nv-off" src="assets/nav/overview.svg" alt=""><img class="nv-on" src="assets/nav/overview-active.svg" alt=""></span><span class="nimbus-label">Overview</span></button><button type="button" class="nimbus-item" data-go="training"><span class="nv-ico"><img class="nv-off" src="assets/nav/training.svg" alt=""><img class="nv-on" src="assets/nav/training-active.svg" alt=""></span><span class="nimbus-label">Training</span></button><button type="button" class="nimbus-item" data-go="trends"><span class="nv-ico"><img class="nv-off" src="assets/nav/trends.svg" alt=""><img class="nv-on" src="assets/nav/trends-active.svg" alt=""></span><span class="nimbus-label">Trends</span></button></nav><button type="button" class="coachfab" id="coachFab" aria-label="Myo coach"><span class="orbhost" id="orbFab" aria-hidden="true"></span></button></div>
+      <div class="gw-navdock"><nav class="nimbus-nav" data-tone="dark" aria-label="Dashboard views"><span class="nimbus-glass" aria-hidden="true"></span><span class="nimbus-host" aria-hidden="true"></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nimbus-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></svg><button type="button" class="nimbus-item" data-go="overview" aria-current="page"><span class="nv-ico"><img class="nv-off" src="assets/nav/overview.svg" alt=""><img class="nv-on" src="assets/nav/overview-active.svg" alt=""></span><span class="nimbus-label">Overview</span></button><button type="button" class="nimbus-item" data-go="cns"><span class="nv-ico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.5c2.4 0 4.2 1.8 4.2 4.1 0 1.3-.6 2.3-1.4 3.1 2.6.8 4.4 2.8 4.4 5.4 0 2.8-2.4 4.9-7.2 4.9S4.8 18.9 4.8 16.1c0-2.6 1.8-4.6 4.4-5.4-.8-.8-1.4-1.8-1.4-3.1 0-2.3 1.8-4.1 4.2-4.1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="nimbus-label">CNS</span></button><button type="button" class="nimbus-item" data-go="training"><span class="nv-ico"><img class="nv-off" src="assets/nav/training.svg" alt=""><img class="nv-on" src="assets/nav/training-active.svg" alt=""></span><span class="nimbus-label">Training</span></button><button type="button" class="nimbus-item" data-go="trends"><span class="nv-ico"><img class="nv-off" src="assets/nav/trends.svg" alt=""><img class="nv-on" src="assets/nav/trends-active.svg" alt=""></span><span class="nimbus-label">Trends</span></button></nav><button type="button" class="coachfab" id="coachFab" aria-label="Myo coach"><span class="orbhost" id="orbFab" aria-hidden="true"></span></button></div>
     </main>
   </div>
 
@@ -5760,19 +6010,24 @@ const VIEWS = {
   overview: ['Overview', ''],
   training: ['Training', ''],
   trends: ['Trends', ''],
-  coach: ['Coach', '']
+  coach: ['Coach', ''],
+  cns: ['Nervous system', '']
 };
-const VIEW_IDS = ['overview', 'training', 'trends'];   // the nav bar's tabs; the coach has its own button beside it
+const VIEW_IDS = ['overview', 'cns', 'training', 'trends'];   // the nav bar's tabs; the coach has its own button beside it
 function setView(v){
   if (v === 'log') v = 'training';
   if (!VIEWS[v]) v = 'overview';
-  S.view = v; $('board').dataset.view = v; document.querySelector('.gw-main').dataset.view = v;
+  S.view = v; $('board').dataset.view = v === 'cns' ? 'training' : v; document.querySelector('.gw-main').dataset.view = v === 'cns' ? 'training' : v;
+  document.body.classList.toggle('is-cns', v === 'cns');
+  const dash = $('cnsDash'); if (dash) dash.hidden = v !== 'cns';
   $('viewTitle').textContent = VIEWS[v][0]; $('viewSub').textContent = VIEWS[v][1];
   document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('[data-cns-go]').forEach(b => { if (b.dataset.cnsGo === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (v === 'coach') { $('coachFab').setAttribute('aria-current', 'page'); myoWave(); } else $('coachFab').removeAttribute('aria-current');
   window.scrollTo({top: 0});
   renderAll(); renderPatterns();
   if (v === 'coach') { renderCoach(); requestAnimationFrame(() => { const l = $('coachLog'); l.scrollTop = l.scrollHeight; if (matchMedia('(pointer:fine)').matches) $('coachText').focus({preventScroll: true}); }); }
+  if (v === 'cns' && window.MyoCNS) window.MyoCNS.render();
 }
 $('coachFab').addEventListener('click', () => setView('coach'));
 document.querySelectorAll('[data-go]').forEach(b => {
@@ -5808,6 +6063,7 @@ function renderAll(){
   $('latest').disabled = S.sel === LASTW; $('today').disabled = i === DAYS.length - 1;
   drawScene(); applyLayout(); renderWidgets(); renderWhy(); renderMuscles(); renderBrain(); renderLog(); renderCharts(); renderPlan(); renderWeek(); renderActs(); sheetsToday();
   if (typeof renderSession === 'function') renderSession();
+  if (window.MyoCNS) window.MyoCNS.render();
 }
 // ═══════════ Session mode and the rest of PRD section 6 (nervous system, mind and body) ═══════════
 // Inserted by build.sh inside app.js's closure (at the @@SESSION@@ marker), so it shares $, el, S, TODAY, workOn and the rest.
@@ -6410,7 +6666,12 @@ document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
 renderAll(); renderPatterns(); renderConnections(); syncWorkoutUI();
 let pw = window.innerWidth; window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - pw) > 40) { pw = window.innerWidth; renderPatterns(); } });
+window.MyoApp = {
+  S, get BYDATE(){ return BYDATE; }, get WD(){ return WD; }, get DAYS(){ return DAYS; },
+  brainScores, model, stressOf, setView, renderAll
+};
 boot();
+if (location.hash === '#cns') setView('cns');
 })();
 // ---------- liquid glass ----------
 (function(){
@@ -6562,6 +6823,438 @@ boot();
   const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; if (t0 != null) held += (performance.now() - t0) / 1000; } };
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
   start();
+})();
+
+/* Nervous-system dashboard: Overview, Lumbar & sacral, and Brain. */
+(function(){
+  'use strict';
+  const App = window.MyoApp;
+  if (!App || !document.getElementById('cnsDash')) return;
+
+  const DEMO = {
+    live: false,
+    cns: 75, brain: 74, cervical: 58, thoracic: 63, lumbar: 47, peripheral: 55, autonomic: 66,
+    hrv: 48, rhr: 52, sleep: 372, strain: 64.6, debt: 34, bedLate: 13,
+    hrvSeries: [44, 46, 45, 49, 47, 50, 48],
+    rhrSeries: [54, 53, 55, 52, 53, 51, 52],
+    sleepSeries: [390, 410, 360, 400, 372, 355, 372],
+    strainSeries: [48, 62, 41, 70, 55, 64.6, 38],
+    lumbarSeries: [62, 58, 55, 51, 49, 48, 47],
+    loadSeries: [8.2, 11.4, 9.1, 14.2],
+    rpeSeries: [7.5, 8, 7, 8.5, 8, 7.5, 8.5],
+    focus: 74, clock: 61, stress: 1.2
+  };
+
+  const REGIONS = [
+    {id: 'overview', name: 'Overview', color: '#f4f4ed'},
+    {id: 'brain', name: 'Brain', color: '#3de0b5'},
+    {id: 'cervical', name: 'Cervical', color: '#ffb547'},
+    {id: 'thoracic', name: 'Thoracic', color: '#ffb547'},
+    {id: 'lumbar', name: 'Lumbar & sacral', color: '#ff5e8a'},
+    {id: 'peripheral', name: 'Peripheral', color: '#ffb547'},
+    {id: 'autonomic', name: 'Autonomic', color: '#ffb547'}
+  ];
+
+  const COPY = {
+    overview: 'Tap a region to see what is driving its recovery.',
+    brain: 'Whole-body recovery signals that track with mental fatigue, sleep, HRV, resting heart rate and stress.',
+    lumbar: 'Lower back and hips, estimated from your logged squats, deadlifts and lower-body sessions.',
+    cervical: 'Neck and upper spine, estimated from pressing, pulling and overhead work.',
+    thoracic: 'Mid-back and trunk, estimated from bracing, rows and loaded carries.',
+    peripheral: 'Arms and legs, estimated from the muscles those nerves supply.',
+    autonomic: 'Rest-and-recover balance, estimated from HRV and resting heart rate.'
+  };
+
+  const state = {region: 'overview', view: 'front', layer: 'cns', mode: 'regions'};
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const round = v => v == null || Number.isNaN(v) ? null : Math.round(v);
+  const hm = m => m == null ? '—' : Math.floor(m / 60) + 'h ' + String(Math.round(m % 60)).padStart(2, '0') + 'm';
+
+  function avg(keys, ready){
+    const v = keys.map(k => ready[k]).filter(x => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+
+  function series(key, n){
+    const wd = App.WD || [];
+    const rows = wd.slice(-n).map(r => r[key]).filter(x => x != null);
+    return rows.length ? rows : null;
+  }
+
+  function snapshot(){
+    const r = App.BYDATE[App.S.sel];
+    const B = App.brainScores(App.S.sel);
+    const M = App.model();
+    const ready = M && M.ready ? M.ready : {};
+    if (!r && !B) return {...DEMO};
+    const cns = B && B.cog != null ? round(B.cog) : DEMO.cns;
+    const brain = B && B.s.focus != null ? round(B.s.focus) : DEMO.brain;
+    const autonomic = B && B.s.auto != null ? round(B.s.auto) : DEMO.autonomic;
+    const lumbar = ready.lowerback != null ? round(ready.lowerback) : DEMO.lumbar;
+    const cervical = avg(['traps', 'shoulders', 'upperback'], ready);
+    const thoracic = avg(['upperback', 'lats', 'abdominals', 'obliques'], ready);
+    const peripheral = avg(['biceps', 'triceps', 'forearms', 'quads', 'hamstrings', 'calves', 'glutes'], ready);
+    const st = App.stressOf(App.S.sel);
+    return {
+      live: true,
+      cns, brain, autonomic, lumbar,
+      cervical: cervical == null ? DEMO.cervical : round(cervical),
+      thoracic: thoracic == null ? DEMO.thoracic : round(thoracic),
+      peripheral: peripheral == null ? DEMO.peripheral : round(peripheral),
+      hrv: r && r.hrv != null ? r.hrv : DEMO.hrv,
+      rhr: r && r.rhr != null ? r.rhr : DEMO.rhr,
+      sleep: r && r.asleep != null ? r.asleep : DEMO.sleep,
+      strain: r && r.strain != null ? r.strain : DEMO.strain,
+      debt: r && r.debt != null ? r.debt : DEMO.debt,
+      bedLate: r && r.bed != null ? Math.max(0, Math.round((r.bed - 0.5) * 60)) : DEMO.bedLate,
+      hrvSeries: series('hrv', 7) || DEMO.hrvSeries,
+      rhrSeries: series('rhr', 7) || DEMO.rhrSeries,
+      sleepSeries: series('asleep', 7) || DEMO.sleepSeries,
+      strainSeries: series('strain', 7) || DEMO.strainSeries,
+      lumbarSeries: DEMO.lumbarSeries.map((v, i, a) => i === a.length - 1 ? lumbar : v),
+      loadSeries: DEMO.loadSeries,
+      rpeSeries: DEMO.rpeSeries,
+      focus: brain,
+      clock: B && B.s.clock != null ? round(B.s.clock) : DEMO.clock,
+      stress: st ? st.value : DEMO.stress,
+      why: B ? B.why : {}
+    };
+  }
+
+  function statusOf(v, kind){
+    if (kind === 'brain') return v >= 67 ? 'Steady' : v >= 34 ? 'Loaded' : 'Low';
+    if (kind === 'lumbar') return v >= 67 ? 'Recovered' : v >= 34 ? 'Recovering' : 'Fatigued';
+    return v >= 67 ? 'Recovered' : v >= 34 ? 'Moderate' : 'Low';
+  }
+
+  function particleRing(size, value, color, status){
+    const wrap = document.createElement('div');
+    wrap.className = 'pring s' + size;
+    const n = size === 164 ? 72 : 56;
+    const cx = size / 2, cy = size / 2, rad = size * 0.42;
+    const frac = clamp((value || 0) / 100, 0, 1);
+    let dots = '';
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const x = (cx + rad * Math.cos(a)).toFixed(2);
+      const y = (cy + rad * Math.sin(a)).toFixed(2);
+      const on = i / n <= frac;
+      const rr = on ? (size === 164 ? 2.35 : 2.05) : (size === 164 ? 1.35 : 1.2);
+      dots += `<circle cx="${x}" cy="${y}" r="${rr}" fill="${on ? color : 'rgba(244,244,237,.22)'}" opacity="${on ? 0.95 : 0.7}"/>`;
+    }
+    wrap.innerHTML = `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
+      <defs><filter id="pg${size}${value}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g filter="url(#pg${size}${value})">${dots}</g></svg>`;
+    const read = document.createElement('div');
+    read.className = 'read';
+    read.innerHTML = `<b>${value == null ? '—' : value}</b><span style="color:${color}">${status}</span>`;
+    wrap.appendChild(read);
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', (value == null ? 'No data' : value) + ', ' + status);
+    return wrap;
+  }
+
+  function spark(values, color){
+    const w = 220, h = 54, pad = 4;
+    const nums = values.filter(v => v != null);
+    const min = Math.min(...nums), max = Math.max(...nums);
+    const span = max - min || 1;
+    const pts = values.map((v, i) => {
+      const x = pad + (i / Math.max(values.length - 1, 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      return [x, y];
+    });
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const last = pts[pts.length - 1];
+    return `<svg class="cns-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.2" fill="${color}"/></svg>`;
+  }
+
+  function bars(values, cls){
+    const max = Math.max(...values, 1);
+    return `<div class="cns-bars ${cls || ''}">${values.map(v => `<i style="height:${Math.max(10, 100 * v / max)}%"></i>`).join('')}</div>`;
+  }
+
+  function forecast(values, color){
+    const w = 280, h = 88, pad = 8;
+    const min = Math.min(...values) - 4, max = Math.max(...values) + 4;
+    const span = max - min || 1;
+    const pts = values.map((v, i) => {
+      const x = pad + (i / Math.max(values.length - 1, 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    return `<svg class="cns-forecast" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2"/><circle cx="${pts[pts.length - 1].split(',')[0]}" cy="${pts[pts.length - 1].split(',')[1]}" r="3.4" fill="${color}"/></svg>`;
+  }
+
+  function figureMarkup(){
+    return `<div class="cns-artwrap">
+        <img class="cns-art" src="assets/cns-body-3x.png" alt="Front view of the central nervous system, with a glowing spinal cord, rib cage, brachial plexus and sciatic nerves">
+        <button type="button" class="hotspot brain" data-region="brain" aria-label="Brain"></button>
+        <button type="button" class="hotspot cervical" data-region="cervical" aria-label="Cervical"></button>
+        <button type="button" class="hotspot thoracic" data-region="thoracic" aria-label="Thoracic"></button>
+        <button type="button" class="hotspot autonomic" data-region="autonomic" aria-label="Autonomic"></button>
+        <button type="button" class="hotspot lumbar" data-region="lumbar" aria-label="Lumbar and sacral"></button>
+        <button type="button" class="hotspot peripheral" data-region="peripheral" aria-label="Peripheral"></button>
+      </div>
+      <div class="cns-webgl" id="cnsWebgl" hidden></div>`;
+  }
+
+  let BODYGL = null;
+  async function mountWebgl(){
+    const host = $('cnsWebgl');
+    if (!host || BODYGL || !window.MyoBody3DImport) return;
+    try {
+      await window.MyoBody3DImport();
+      if (!window.MyoBody3D) return;
+      BODYGL = window.MyoBody3D.mount(host, {
+        ui: false,
+        layers: {skin: true, muscles: false, cns: true},
+        brain: 75, nerves: 75,
+        ready: {},
+        onView: v => { state.view = v; render(); }
+      });
+      await BODYGL.ready;
+      host.hidden = false;
+      $('cnsFigure').classList.add('has-gl');
+      syncWebgl();
+    } catch (e) {
+      host.hidden = true;
+      $('cnsFigure').classList.remove('has-gl');
+    }
+  }
+  function syncWebgl(){
+    if (!BODYGL) return;
+    const layers = {
+      skin: state.layer === 'skin' || state.layer === 'cns' || state.layer === 'muscles',
+      muscles: state.layer === 'muscles',
+      cns: state.layer === 'cns'
+    };
+    BODYGL.set({layers, brain: 75, nerves: 75});
+    if (BODYGL.setView) BODYGL.setView(state.view);
+  }
+
+  function card(html, cls){
+    const el = document.createElement('article');
+    el.className = 'cns-card' + (cls ? ' ' + cls : '');
+    el.innerHTML = html;
+    return el;
+  }
+
+  function overviewPanel(d){
+    const side = document.createDocumentFragment();
+    const hero = card('', 'cns-hero');
+    hero.append(particleRing(164, d.cns, '#ffb547', statusOf(d.cns)));
+    const copy = document.createElement('div');
+    copy.innerHTML = `<header><h2>Overall CNS readiness</h2><span class="cns-pill mint">Estimate</span></header>
+      <p class="cns-copy">HRV is holding above your baseline and your sleep timing is steady. A short night and moderate stress are what keep it from going higher.</p>
+      <p class="cns-note">Blends autonomic balance, sleep, motor drive, stress and focus.</p>`;
+    hero.append(copy);
+    const metrics = document.createElement('div');
+    metrics.className = 'cns-grid';
+    metrics.append(
+      card(`<header><h3>HRV</h3><span class="cns-pill mint">Measured</span></header><div class="cns-metric">${d.hrv}<small>ms</small></div><div class="cns-delta up">↑ 3 vs 30-day avg</div>${spark(d.hrvSeries, '#8fe0c6')}`),
+      card(`<header><h3>Resting HR</h3><span class="cns-pill mint">Measured</span></header><div class="cns-metric">${d.rhr}<small>bpm</small></div><div class="cns-delta down">↑ 1 vs typical</div>${spark(d.rhrSeries, '#ffb547')}`)
+    );
+    const top = document.createElement('div');
+    top.className = 'cns-overview-top';
+    top.append(hero, metrics);
+
+    const mid = document.createElement('div');
+    mid.className = 'cns-grid two';
+    mid.append(
+      card(`<header><h3>Sleep</h3><span class="cns-pill mint">Measured</span></header><div class="cns-metric">${hm(d.sleep)}</div><p class="cns-note">Last night · need 7h 20m</p>${bars(d.sleepSeries, '')}<div class="cns-kv"><div><span>Debt</span><b>${hm(d.debt)}</b></div><div><span>Bedtime</span><b>±${d.bedLate} min</b></div></div>`),
+      card(`<header><h3>Training strain</h3><span class="cns-pill amber">From training</span></header><div class="cns-metric">${Number(d.strain).toFixed(1)}</div><p class="cns-note">This week · 4-wk avg 58.0</p>${bars(d.strainSeries, 'gold')}<div class="cns-scale"><i></i><span><span>Easy 62%</span><span>Moderate 24%</span><span>Hard 14%</span></span></div>`)
+    );
+
+    const coach = card(`<img src="assets/myo/myo-head.webp" alt=""><div><header><h2>Keep today easy and protect tonight’s sleep.</h2><span class="cns-pill mint">Myo’s take</span></header>
+      <p class="cns-copy">Why: sleep ran 1h 08m short of your need · resting HR is 1 bpm above normal · HRV is above baseline, so this is a light day, not a rest day.</p>
+      <div class="cns-actions"><button type="button" class="cns-btn solid" data-act="walk">Swap to a 20 min walk</button><button type="button" class="cns-btn ghost" data-act="coach">Ask Myo</button></div></div>`, 'cns-coach');
+
+    const bot = document.createElement('div');
+    bot.className = 'cns-grid two';
+    bot.append(
+      card(`<header><h3>Autonomic balance</h3><span class="cns-pill mint">Estimate</span></header>
+        <div class="cns-meter"><div class="labs"><span>Activation</span><span>Recovery</span></div><div class="track"><em style="left:${clamp(d.autonomic, 8, 92)}%"></em></div></div>
+        <p class="cns-note">66 · leaning toward recovery. HRV ${d.hrv} ms · resting HR ${d.rhr} (+1) · stress ${(d.stress || 0).toFixed(1)} of 3. A wearable trend, not a clinical reading.</p>`),
+      card(`<header><h3>Last 14 days</h3><span class="cns-pill mint">Estimate</span></header>
+        <p class="cns-note">Dipped after Friday’s intervals, back up since.</p>${bars([42, 48, 51, 46, 55, 60, 58, 62, 64, 61, 68, 70, 73, d.cns], 'mint')}<div class="cns-kv"><div><span></span><b>8 Dec</b></div><div><span></span><b>Today</b></div></div>`)
+    );
+
+    side.append(top, mid, coach, bot);
+    return side;
+  }
+
+  function lumbarPanel(d){
+    const frag = document.createDocumentFragment();
+    const head = document.createElement('div');
+    head.className = 'cns-region-head';
+    head.innerHTML = `<button type="button" class="cns-back" data-region="overview">← Overview</button><h2 class="cns-region-title">Lumbar &amp; sacral</h2>`;
+    const hero = card('', 'cns-hero region');
+    hero.append(particleRing(124, d.lumbar, '#ff5e8a', statusOf(d.lumbar, 'lumbar')));
+    const copy = document.createElement('div');
+    copy.innerHTML = `<header><h2>Estimated lower-back recovery</h2><span class="cns-pill mint">Estimate</span></header>
+      <p class="cns-copy">Load above 80% in about 1.4 days with easy days.</p>
+      ${forecast(d.lumbarSeries, '#8fe0c6')}
+      <p class="cns-note">From logged load, reps and RPE. Not a measurement of nerve or tissue.</p>`;
+    hero.append(copy);
+    const top = document.createElement('div');
+    top.className = 'cns-region-top';
+    top.append(hero, card(`<header><h3>7-day load</h3><span class="cns-pill amber">From training</span></header><div class="cns-metric">${Number(d.loadSeries[d.loadSeries.length - 1]).toFixed(1)}</div><p class="cns-note">+22% vs 4-wk avg</p>${bars(d.loadSeries, 'gold')}<div class="cns-kv"><div><span>Sets</span><b>18</b></div><div><span>Reps</span><b>96</b></div></div>`));
+    const mid = document.createElement('div');
+    mid.className = 'cns-grid two';
+    mid.append(
+      card(`<header><h3>Top-set RPE</h3><span class="cns-pill amber">From training</span></header><div class="cns-metric">${Number(d.rpeSeries[d.rpeSeries.length - 1]).toFixed(1)}</div><p class="cns-note">Last squat · avg 7.8</p>${spark(d.rpeSeries, '#ffb547')}`),
+      card(`<header><h3>Lower-body days</h3><span class="cns-pill amber">From training</span></header><div class="cns-metric">2<small>×</small></div><p class="cns-note">Per week · usual 2×</p><div class="cns-week">${[0,1,1,0,1,0,0].map(v => `<b class="${v ? 'on' : ''}"></b>`).join('')}</div>`)
+    );
+    const bot = document.createElement('div');
+    bot.className = 'cns-grid two';
+    bot.append(
+      card(`<header><h3>Recent sessions</h3><span class="cns-pill amber">From training</span></header>
+        <ul class="cns-list">
+          <li><i></i><span>Fri 18 Dec · Deadlift 5×3 @ 180 kg</span><b>RPE 8.5</b></li>
+          <li><i></i><span>Mon 14 Dec · Squat 5×5 @ 120 kg</span><b>RPE 8</b></li>
+          <li><i></i><span>Thu 10 Dec · Squat 4×6 @ 115 kg · RDL 3×8</span><b>RPE 7.5</b></li>
+          <li><i></i><span>Mon 7 Dec · Deadlift 4×4 @ 160 kg</span><b>RPE 7</b></li>
+        </ul>`),
+      card(`<header><h3>Context</h3><span class="cns-pill mint">Measured</span></header>
+        <div class="cns-kv"><div><span>HRV</span><b>${d.hrv} ms ↑</b></div><div><span>Sleep</span><b>${hm(d.sleep)} ↓</b></div></div>
+        <p class="cns-note">Short sleep slows tissue recovery. HRV says your system is coping.</p>`)
+    );
+    const coach = card(`<img src="assets/myo/myo-head.webp" alt=""><div><header><h2>Skip heavy hinges until Monday.</h2><span class="cns-pill mint">Myo’s take</span></header>
+      <p class="cns-copy">Why: deadlift RPE climbed from 7 to 8.5 in two weeks · lower-body volume is 22% above your 4-week average · sleep ran short last night.</p>
+      <div class="cns-actions"><button type="button" class="cns-btn solid" data-act="squat">Swap Sunday to a lighter squat day</button><button type="button" class="cns-btn ghost" data-act="coach">Ask Myo</button></div></div>`, 'cns-coach');
+    frag.append(head, top, mid, bot, coach);
+    return frag;
+  }
+
+  function brainPanel(d){
+    const frag = document.createDocumentFragment();
+    const head = document.createElement('div');
+    head.className = 'cns-region-head';
+    head.innerHTML = `<button type="button" class="cns-back" data-region="overview">← Overview</button><h2 class="cns-region-title">Brain</h2>`;
+    const hero = card('', 'cns-hero region');
+    hero.append(particleRing(124, d.brain, '#3de0b5', statusOf(d.brain, 'brain')));
+    const copy = document.createElement('div');
+    copy.innerHTML = `<header><h2>Neural recovery</h2><span class="cns-pill mint">Estimate</span></header>
+      <p class="cns-copy"><b style="color:#3de0b5">${d.brain} · ${statusOf(d.brain, 'brain')}</b> since yesterday. Focus and drive are pulled down by a short night. Sleep timing and HRV are holding up well.</p>
+      <p class="cns-note">Sleep &amp; clock ${d.clock} · Autonomic ${d.autonomic} · Stress ${Math.round(100 - (d.stress / 3) * 100)} · Focus ${d.focus}</p>`;
+    hero.append(copy);
+    const metrics = document.createElement('div');
+    metrics.className = 'cns-grid';
+    metrics.append(
+      card(`<header><h3>HRV</h3><span class="cns-pill mint">Measured</span></header><div class="cns-metric">${d.hrv}<small>ms · 30-day 45</small></div>${spark(d.hrvSeries, '#8fe0c6')}`),
+      card(`<header><h3>Resting HR</h3><span class="cns-pill mint">Measured</span></header><div class="cns-metric">${d.rhr}<small>bpm · vs normal</small></div>${spark(d.rhrSeries, '#ffb547')}`)
+    );
+    const top = document.createElement('div');
+    top.className = 'cns-region-top';
+    top.append(hero, metrics);
+    const mid = document.createElement('div');
+    mid.className = 'cns-grid two';
+    mid.append(
+      card(`<header><h3>Sleep and timing</h3><span class="cns-pill mint">Measured</span></header><div class="cns-metric">${hm(d.sleep)}</div><p class="cns-note">Bedtime 12:41 am · usual 12:14 ± 23 min</p>
+        <div class="cns-bars">${[72, 68, 80, 64, 70, 58, 62].map(v => `<i style="height:${v}%;background:rgba(120,160,220,.7)"></i>`).join('')}</div>`),
+      card(`<header><h3>Stress</h3><span class="cns-pill mint">Estimate</span></header><div class="cns-metric">${(d.stress || 0).toFixed(1)}</div><p class="cns-note">of 3 · moderate</p>${bars([1.1, 1.4, 1.0, 1.6, 1.3, 1.5, d.stress], 'gold')}`)
+    );
+    const context = card(`<header><h3>Cognitive context</h3><span class="cns-pill mint">Myo’s read</span></header>
+      <p class="cns-copy">Short sleep plus a 147 strain day on Friday is the most likely reason focus feels lower. Nothing here points to a problem; it is a recovery pattern, not a diagnosis.</p>`);
+    const coach = card(`<img src="assets/myo/myo-head.webp" alt=""><div><header><h2>Wind down 30 minutes earlier tonight.</h2><span class="cns-pill mint">Myo’s take</span></header>
+      <p class="cns-copy">Why: bedtime drifted 27 min later than your usual · you are ${hm(d.debt)} short of your sleep need · HRV is above baseline, so one good night should close the gap.</p>
+      <div class="cns-actions"><button type="button" class="cns-btn solid" data-act="wind">Set a wind-down reminder</button><button type="button" class="cns-btn ghost" data-act="coach">Ask Myo</button></div></div>`, 'cns-coach');
+    frag.append(head, top, mid, context, coach);
+    return frag;
+  }
+
+  function genericPanel(d, id){
+    const meta = REGIONS.find(r => r.id === id);
+    const value = d[id];
+    const frag = document.createDocumentFragment();
+    const head = document.createElement('div');
+    head.className = 'cns-region-head';
+    head.innerHTML = `<button type="button" class="cns-back" data-region="overview">← Overview</button><h2 class="cns-region-title">${meta.name}</h2>`;
+    const hero = card('', 'cns-hero region');
+    const color = id === 'lumbar' ? '#ff5e8a' : id === 'brain' ? '#3de0b5' : '#ffb547';
+    hero.append(particleRing(124, value, color, statusOf(value, id)));
+    const copy = document.createElement('div');
+    copy.innerHTML = `<header><h2>${meta.name} recovery</h2><span class="cns-pill mint">Estimate</span></header>
+      <p class="cns-copy">${COPY[id]}</p>
+      <p class="cns-note">Estimated from wearable signals and logged training, not a clinical measurement.</p>`;
+    hero.append(copy);
+    frag.append(head, hero);
+    return frag;
+  }
+
+  function paintExplorer(d){
+    $('cnsSub').textContent = COPY[state.region] || COPY.overview;
+    document.querySelectorAll('#cnsView button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+    document.querySelectorAll('#cnsLayer button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === state.layer)));
+    document.querySelectorAll('#cnsMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+    const fig = $('cnsFigure');
+    fig.dataset.view = state.view;
+    fig.dataset.layer = state.layer;
+    fig.querySelectorAll('.hotspot').forEach(h => h.classList.toggle('on', h.dataset.region === state.region));
+    syncWebgl();
+    document.querySelectorAll('.cns-call, .cns-chip').forEach(b => {
+      const id = b.dataset.region;
+      b.setAttribute('aria-pressed', String(id === state.region || (id === 'overview' && state.region === 'overview')));
+      const val = id === 'overview' ? d.cns : d[id];
+      const label = b.querySelector('[data-val]');
+      if (label && val != null) label.textContent = val + '%';
+    });
+    $('cnsSample').hidden = d.live;
+    const home = document.querySelector('[data-cns-go="cns"]');
+    if (home) home.textContent = state.region === 'overview' ? 'Home' : 'Today';
+  }
+
+  function paintPanel(d){
+    const host = $('cnsPanel');
+    host.replaceChildren();
+    if (state.region === 'overview') host.append(overviewPanel(d));
+    else if (state.region === 'lumbar') host.append(lumbarPanel(d));
+    else if (state.region === 'brain') host.append(brainPanel(d));
+    else host.append(genericPanel(d, state.region));
+  }
+
+  function render(){
+    if (!document.body.classList.contains('is-cns')) return;
+    const d = snapshot();
+    paintExplorer(d);
+    paintPanel(d);
+  }
+
+  function setRegion(id){
+    state.region = id || 'overview';
+    render();
+  }
+
+  function bind(){
+    $('cnsFigure').innerHTML = figureMarkup();
+    mountWebgl();
+    document.querySelectorAll('[data-cns-go]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.cnsGo === 'cns') setRegion('overview');
+      App.setView(b.dataset.cnsGo);
+    }));
+    $('cnsHome').addEventListener('click', e => { e.preventDefault(); setRegion('overview'); App.setView('cns'); });
+    document.querySelectorAll('#cnsView button').forEach(b => b.addEventListener('click', () => { state.view = b.dataset.view; render(); }));
+    document.querySelectorAll('#cnsLayer button').forEach(b => b.addEventListener('click', () => { state.layer = b.dataset.layer; render(); }));
+    document.querySelectorAll('#cnsMode button').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.mode; render(); }));
+    document.body.addEventListener('click', e => {
+      const regionBtn = e.target.closest('[data-region]');
+      if (regionBtn && regionBtn.closest('#cnsDash')) { setRegion(regionBtn.dataset.region); return; }
+      const act = e.target.closest('[data-act]');
+      if (!act) return;
+      if (act.dataset.act === 'coach') App.setView('coach');
+    });
+    $('cnsYou').addEventListener('click', () => App.setView('trends'));
+  }
+
+  bind();
+  window.MyoCNS = {render, setRegion, state};
+  if (location.hash === '#cns' || location.hash === '#brain' || location.hash === '#lumbar') {
+    App.setView('cns');
+    if (location.hash === '#brain') setRegion('brain');
+    if (location.hash === '#lumbar') setRegion('lumbar');
+  } else if (App.S.view === 'cns') render();
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}</script>
