@@ -5,7 +5,7 @@
 var DESK_MQ = matchMedia('(min-width: 1100px)');
 var DESK_PAGES = ['overview', 'training', 'cns', 'trends', 'insights', 'plan', 'strength', 'memory', 'you'];
 var DESK_ONLY = {insights: 'trends', plan: 'training', strength: 'training'};   // where a desk-only page lands on a narrow screen
-var DESK_TITLE = {overview: 'Recovery and readiness', training: 'Training', cns: 'Nervous system', trends: 'Trends', insights: 'Insights', plan: 'Plan and Session', strength: 'Strength Workout', memory: 'Coach’s memory', you: 'You and Integrations', mindset: 'Mindset and performance', ready: 'Performance readiness'};
+var DESK_TITLE = {overview: 'Recovery and readiness', training: 'Training', cns: 'Nervous system', trends: 'Trends', insights: 'Insights', plan: 'Plan and Session', strength: 'Strength Workout', memory: 'Coach’s memory', you: 'You and Integrations', mindset: 'Mindset & Performance', ready: 'Performance readiness'};
 var DK = {range: 14, series: {rec: true, cns: true, sleep: true, hrv: true}, metric: 'hrv', span: 30, planDay: null, mgroup: null, timer: null, home: null};
 const deskOn = () => document.body.classList.contains('desk-on');
 const deskPage = () => deskOn() && DESK_PAGES.includes(S.view || 'overview');
@@ -113,13 +113,13 @@ function dkCorr(xs, ys){
 function deskShell(){
   if ($('dkSide')) return;
   const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training')),
-    dkBtn('dk-toggle', null, () => { document.body.classList.toggle('dk-mini'); try { localStorage.setItem('myo.dkmini', document.body.classList.contains('dk-mini') ? '1' : ''); } catch (e) {} }, 'Collapse sidebar')));
+    dkBtn('dk-toggle', null, () => { document.body.classList.toggle('dk-mini'); const on = document.body.classList.contains('dk-mini'); const t = side.querySelector('.dk-toggle'); if (t) { t.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); t.setAttribute('aria-expanded', String(!on)); } try { localStorage.setItem('myo.dkmini', on ? '1' : ''); } catch (e) {} }, 'Collapse sidebar')));
   side.id = 'dkSide'; side.setAttribute('aria-label', 'Myo navigation');
   side.querySelector('.dk-toggle').append(dkIco('sidebar'));
   side.querySelector('.dk-logo').href = '#'; side.querySelector('.dk-logo').onclick = e => { e.preventDefault(); setView('overview'); };
   const nav = el('nav', 'dk-nav'); nav.setAttribute('aria-label', 'Pages');
   const line = paths => { const s = el('span', 'dk-sico'); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; return s; };
-  const item = (key, label, paths, go, mind) => { const b = dkBtn('dk-item' + (mind ? ' dk-mind' : ''), null, go); b.dataset.dk = key; b.append(line(paths), hx('span', null, label)); return b; };
+  const item = (key, label, paths, go, mind) => { const b = dkBtn('dk-item' + (mind ? ' dk-mind' : ''), null, go); b.dataset.dk = key; b.setAttribute('aria-label', label); b.title = label; b.append(line(paths), hx('span', null, label)); return b; };
   const openMind = tab => () => { if (typeof MP !== 'undefined') { MP.tab = tab; MP.exercise = null; mpSave(); } setView('mindset'); };
   nav.append(
     hx('p', 'dk-group', 'Recovery'),
@@ -141,7 +141,7 @@ function deskShell(){
   const desk = el('div', 'dk-page'); desk.id = 'desk'; desk.hidden = true;
   desk.append(hx('div', 'dk-bar', hx('div', 'dk-btitle', hx('h1', null, ''), el('span', 'dk-bdiv'), hx('p', null, '')), hx('div', 'dk-bact')), hx('div', 'dk-grid', hx('div', 'dk-l'), hx('div', 'dk-r')));
   document.querySelector('.gw-view-heading').after(desk);
-  try { if (localStorage.getItem('myo.dkmini')) document.body.classList.add('dk-mini'); } catch (e) {}
+  try { if (localStorage.getItem('myo.dkmini')) { document.body.classList.add('dk-mini'); const t = side.querySelector('.dk-toggle'); if (t) { t.setAttribute('aria-label', 'Expand sidebar'); t.setAttribute('aria-expanded', 'false'); } } } catch (e) {}
   // the explorer's home on the board, so it can go back when the screen narrows
   const ex = document.querySelector('.ns-explore'); if (ex) DK.home = {parent: ex.parentElement, next: ex.nextSibling};
   // muscle-group labels and chips for the Training page live inside the explorer

@@ -2146,7 +2146,8 @@ body.desk-on #dkSide{display:flex;flex-direction:column;position:sticky;top:12px
 .dk-pt{display:grid;gap:2px;min-width:0}
 .dk-pt b{font:500 13px/16px var(--sans);color:#f4f4ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-pt span{font-size:12px;color:#62edd0eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.dk-mini .dk-logo span,body.dk-mini .dk-group,body.dk-mini .dk-item span,body.dk-mini .dk-pt{display:none}
+body.dk-mini .dk-logo span,body.dk-mini .dk-group,body.dk-mini .dk-item > span:last-child,body.dk-mini .dk-pt{display:none}
+body.dk-mini .dk-item .dk-sico{display:grid;width:16px;height:16px}
 body.dk-mini .dk-brand{flex-direction:column;align-items:center;gap:10px;padding:18px 0 10px}
 body.dk-mini .dk-item{justify-content:center;padding:0}
 body.dk-mini .dk-prof{justify-content:center;padding:8px 0}

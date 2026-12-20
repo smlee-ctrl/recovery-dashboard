@@ -560,7 +560,7 @@ function renderMindsetAll(){
   } else if ($('trends')) $('trends').dataset.v = 'trends';
 }
 
-VIEWS.mindset = ['Mindset and performance', ''];
+VIEWS.mindset = ['Mindset & Performance', ''];
 VIEWS.ready = ['Performance readiness', ''];
 VIEW_BACK.ready = 'overview';
 VIEW_IDS.push('mindset');
