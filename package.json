@@ -1,0 +1,17 @@
+{
+  "name": "myo",
+  "private": true,
+  "type": "module",
+  "description": "Myo recovery dashboard: a static page plus serverless functions for the AI coach.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0"
+  },
+  "scripts": {
+    "assemble": "./build.sh",
+    "build": "./build.sh",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check api/coach.js && node --check api/pose.js && node --check api/_guard.js && node --test tests/*.test.mjs",
+    "lint": "node --check api/coach.js && node --check api/pose.js && node --check api/_guard.js && node --check src/mindset.js",
+    "typecheck": "node --check api/coach.js && node --check src/app.js && node --check src/mindset.js"
+  }
+}

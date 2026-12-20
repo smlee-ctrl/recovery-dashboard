@@ -5,10 +5,9 @@
 <div class="app gw-workspace">
   <header class="gw-topbar glass gw-shell">
     <a class="gw-brand" href="#" data-go="overview" data-brand>
-      <span class="gw-brand-icon orbhost" id="orbBrand" aria-hidden="true"></span>
-      <strong>Myo</strong>
+      <svg class="gw-logo" viewBox="0 0 330 100" role="img" aria-label="Myo"><g transform="translate(0 4) scale(.92)"><ellipse cx="50" cy="54" rx="38" ry="34" fill="#f6ecd8" stroke="#7a5f43" stroke-width="2.4"/>  <g fill="#6f8b3b"><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(30.7 26.4) rotate(4.0) scale(9.50 9.03)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(69.3 26.4) rotate(-4.0) scale(9.50 9.03)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(22.9 32.3) rotate(-12.0) scale(8.40 7.98)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(77.1 32.3) rotate(12.0) scale(8.40 7.98)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(17.2 39.8) rotate(-28.0) scale(7.30 6.93)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(82.8 39.8) rotate(28.0) scale(7.30 6.93)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(14.1 48.4) rotate(-44.0) scale(6.20 5.89)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(85.9 48.4) rotate(44.0) scale(6.20 5.89)"/></g>  <g fill="#2b2119"><ellipse cx="38.5" cy="58" rx="4" ry="6.4"/><ellipse cx="61.5" cy="58" rx="4" ry="6.4"/></g></g><path fill="currentColor" transform="translate(102 22) scale(.6)" d="M31.85 10L36.15 10L16.15 104L11.85 104ZM27.04 10L40.96 10L76.96 104L63.04 104ZM103.75 10L108.25 10L72.25 104L67.75 104ZM99.35 10L112.65 10L132.65 104L119.35 104ZM4 101H26V104H4ZM114 101H138V104H114ZM29 10H41V12.5H29ZM99 10H111V12.5H99Z"/><text x="186" y="80" fill="currentColor" font-size="78" class="gw-logo-yo">yo</text></svg>
       <span class="gw-brand-divider"></span>
-      <span class="gw-personal">Personal workspace</span>
+      <span class="gw-personal">Recovery companion</span>
     </a>
     <div class="gw-toolbar">
       <span class="status" id="status"><i></i><span id="statusText">Connecting to your log…</span><button type="button" class="acct" id="acct" hidden></button></span>
@@ -19,11 +18,14 @@
   <div class="gw-stage">
     <main class="gw-main glass gw-shell" data-view="overview">
       <div class="gw-view-heading">
+        <button type="button" class="vback" id="viewBack" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="orbhost greetorb" id="orbHello" aria-hidden="true"></span>
         <div class="gw-titles">
-          <h1 id="viewTitle">Overview</h1>
-          <p class="gw-greeting" id="viewSub"></p>
+          <h1 id="viewTitle">Today</h1>
+          <p class="gw-sub" id="viewSub"></p>
         </div>
+        <button type="button" class="vyou" id="viewYou" aria-label="You: account and settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button type="button" class="vyou vmore" id="viewMore" aria-label="Workout options" aria-haspopup="menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
         <div class="gw-heading-action nav" id="dayNav">
           <button class="pill" id="prev" aria-label="Previous day">‹</button>
           <span class="day" id="dayLabel">—</span>
@@ -35,167 +37,126 @@
 
   <div class="weekstrip" id="weekStrip" role="group" aria-label="Pick a day"></div>
   <div class="glass dense banner" id="banner" hidden></div>
+  <div class="demobar" id="demoBar" role="status" hidden><span><b>Sample data.</b> Every number here is made up.</span><button type="button" class="td-link" id="demoOff">Turn off</button></div>
+  <dialog class="glass dense signin" id="noteLimit" aria-labelledby="noteLimitTitle">
+    <div class="signin-head"><h2 id="noteLimitTitle">Free plan limit reached</h2><form method="dialog"><button type="submit" class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form></div>
+    <p class="muted">Free plan limit reached. Upgrade to Pro to create unlimited notes.</p>
+    <form method="dialog"><button type="submit" class="my-btn primary nt-ok">OK</button></form>
+  </dialog>
   <dialog class="glass dense signin" id="signin" aria-labelledby="signinTitle">
     <div class="signin-head"><h2 id="signinTitle">Sign in to Myo</h2><form method="dialog"><button type="submit" class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form></div>
     <p class="muted">Saves your logs, imports, layout and coach chats to your account.</p>
     <button type="button" class="signin-google" id="signinGoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>Continue with Google</button>
     <p class="signin-note" id="signinGoogleNote" hidden></p>
     <div class="signin-or" aria-hidden="true"><span>or</span></div>
+    <p class="signin-ok" id="signinOk" role="status" hidden></p>
     <form class="signin-email" id="signinEmail" novalidate>
+      <div class="seg signin-mode" id="signinMode" role="group" aria-label="Account"><button type="button" data-mode="in" aria-pressed="true">Sign in</button><button type="button" data-mode="up" aria-pressed="false">Create account</button></div>
       <label for="signinAddr">Email</label>
       <input type="email" id="signinAddr" autocomplete="email" inputmode="email" required placeholder="you@example.com">
-      <button type="submit" class="primary" id="signinSend">Email me a sign-in link</button>
+      <label for="signinPass">Password</label>
+      <input type="password" id="signinPass" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
+      <button type="submit" class="primary" id="signinPassBtn">Sign in</button>
+      <button type="button" class="signin-link" id="signinSend">Email me a sign-in link instead</button>
     </form>
     <p class="msgline" id="signinMsg" role="status" aria-live="polite"></p>
-    <p class="signin-note">By signing in you agree to Myo’s <a href="privacy.html">privacy policy</a>.</p>
+    <p class="signin-note">By signing in you agree to Myo’s <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
   </dialog>
 
   <section class="glass dense welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
     <h2 id="welcomeTitle">Welcome to Myo</h2>
-    <p class="muted">Import your data to fill in readiness, sleep, strain, and muscle recovery.</p>
+    <p class="muted">Bring in your data to fill in readiness, sleep, strain and muscle recovery.</p>
     <ol class="welcome-steps">
       <li id="welcomeSign"><b>Sign in</b> so what you add is saved to your account. <button type="button" class="pill" id="welcomeSignBtn">Sign in</button></li>
       <li><b>Import your WHOOP export</b> (the ZIP WHOOP emails you when you request your data). <button type="button" class="pill" id="welcomeWhoop">Import WHOOP</button></li>
       <li><b>Or import Apple Health</b>: export.zip from the Health app. <button type="button" class="pill" id="welcomeApple">Import Apple Health</button></li>
     </ol>
+    <p class="welcome-demo"><button type="button" class="pill" id="welcomeDemo">Try with sample data</button> <span class="muted">See every screen filled with made-up values. Nothing is saved.</span></p>
     <p class="note">Your data stays private to your account. See the <a href="privacy.html">privacy policy</a>.</p>
   </section>
   <div class="board" id="board" data-view="overview">
-    <article class="glass w tile" data-tile="rec" data-v="overview" data-w="rec" data-name="Readiness" data-size="M">
-      <div class="whead"><span class="wlabel">Readiness</span></div>
-      <div class="wbody"></div>
-    </article>
-    <article class="glass w tile" data-tile="sleep" data-v="overview" data-w="sleep" data-name="Sleep" data-size="M">
-      <div class="whead"><span class="wlabel">Sleep</span></div>
-      <div class="wbody"></div>
-    </article>
-    <article class="glass w tile" data-tile="strain" data-v="overview" data-w="strain" data-name="Strain" data-size="M">
-      <div class="whead"><span class="wlabel">Strain</span></div>
-      <div class="wbody"></div>
-    </article>
-
-    <article class="glass w tile" data-tile="stress" data-v="overview" data-w="stress" data-name="Stress" data-size="M">
-      <div class="whead"><span class="wlabel">Stress</span></div>
-      <div class="wbody"></div>
-    </article>
-
-  <section class="glass dense card tile" id="why" data-tile="why" data-v="overview" data-name="Recovery factors">
-    <div style="display:grid;gap:4px;max-width:70ch">
-      <h2>Recovery factors</h2>
-      <p class="whysub">Shown when readiness is under 67.</p>
-    </div>
-    <div class="causes" id="causes"></div>
-  </section>
-
-  <section class="tile bxtile" id="muscles" data-tile="muscles" data-v="training" data-name="CNS &amp; muscle readiness">
-    <div class="bx">
-      <div class="bxcard bxmain">
-        <div class="bxhead"><h2>Body</h2><p class="muted" id="bxSub"><span>Central nervous system</span><span>Front view</span></p></div>
-        <div class="hudbody" id="bodies"><div class="hudcv body" id="bodyCv" tabindex="0" role="img" aria-label="Nervous-system figure with glows coloured by muscle readiness. Drag, hover, or use the left and right arrow keys to turn it; tap a muscle for detail."></div></div>
-        <div class="bxctl">
-          <div class="bxgrp"><span class="bxlab" id="bxViewLab">View</span>
-            <div class="seg" role="group" aria-labelledby="bxViewLab" id="bxView"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="side" aria-pressed="false">Side</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div>
-          <div class="bxgrp"><span class="bxlab" id="bxLayerLab">Body layer</span>
-            <div class="seg" role="group" aria-labelledby="bxLayerLab" id="bxLayer"><button type="button" data-layer="skin" aria-pressed="false">Skin</button><button type="button" data-layer="muscles" aria-pressed="false">Muscles</button><button type="button" data-layer="cns" aria-pressed="true">CNS</button></div></div>
+    <section class="mob-tile" id="mobTile" aria-label="Today at a glance"><div class="mob-page" id="mobPage"></div></section>
+    <section class="tile ns" id="nsDash" data-tile="ns" data-v="overview" data-name="Nervous system" aria-labelledby="nsTitle">
+      <div class="ns-grid">
+        <div class="ns-explore">
+          <div class="ns-head">
+            <div><h2 id="nsTitle">Nervous system</h2><p class="muted" id="nsSub">Tap a region to see what is driving its recovery.</p></div>
+          </div>
+          <div class="ns-ctl">
+            <div class="seg ns-seg" role="group" aria-label="View" id="nsView"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="side" aria-pressed="false">Side</button><button type="button" data-view="back" aria-pressed="false">Back</button></div>
+            <div class="seg ns-seg" role="group" aria-label="Body layer" id="nsLayer"><button type="button" data-layer="skin" aria-pressed="false">Skin</button><button type="button" data-layer="muscles" aria-pressed="false">Muscles</button><button type="button" data-layer="cns" aria-pressed="true">CNS</button></div>
+            <div class="seg ns-seg ns-mode" role="group" aria-label="Group by" id="nsMode"><button type="button" data-mode="regions" aria-pressed="true">Regions</button><button type="button" data-mode="systems" aria-pressed="false">Systems</button></div>
+          </div>
+          <div class="ns-stage" id="nsStage">
+            <div class="ns-body" id="nsBody" tabindex="0" role="img" aria-label="Nervous-system figure. Use the region buttons below, or hover and tap the figure."></div>
+            <div class="ns-marks" id="nsMarks" aria-hidden="true"></div>
+          </div>
+          <div class="ns-foot"><span class="note" id="nsHint">Drag to turn · hover a region to preview</span><span class="ns-ramp" aria-hidden="true"><i></i><span>Fatigued</span><span>Recovered</span></span></div>
+          <div class="ns-chips" id="nsChips" role="group" aria-label="Regions"></div>
         </div>
+        <div class="ns-bento" id="nsBento" aria-live="polite"></div>
       </div>
-      <div class="bxside">
-        <div class="bxcard bxcns">
-          <div class="bxhead"><h2>CNS readiness</h2><p class="muted">Overall recovery</p></div>
-          <div class="bxring" id="cnsRing"></div>
-          <p class="muted" id="cnsSub">Estimated from heart rate, HRV, and sleep.</p>
-          <div class="cnsextra" id="cnsExtra" aria-live="polite"></div>
-          <div class="ttbody" id="ttBody" hidden></div>
-        </div>
-        <div class="bxcard bxscale">
-          <div class="bxhead"><h2>Recovery scale</h2></div>
-          <div class="bxramp"><span class="r" aria-hidden="true"></span><div><span>Fatigued</span><span>Recovered</span></div></div>
-          <p class="bxviewing" id="bxViewing" aria-live="polite"><span>Front view</span><span>CNS</span></p>
-        </div>
+    </section>
+    <section class="glass dense card tile td-card" id="tdCard" data-tile="today" data-v="overview" data-name="Readiness" aria-labelledby="tdTitle" hidden>
+      <div class="td-head"><h2 class="td-label" id="tdTitle">Readiness</h2><button type="button" class="td-info" id="tdInfo" data-detail="readiness" aria-label="Readiness details"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="td-rings" role="group" aria-roledescription="carousel" aria-label="Today's scores">
+        <button type="button" class="td-chev" id="tdPrevRing" aria-label="Previous score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="td-ringrow" id="tdRings" aria-live="polite"></div>
+        <button type="button" class="td-chev" id="tdNextRing" aria-label="Next score"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-    </div>
-    <div class="top"><h2>Central nervous system and muscle readiness</h2><p class="muted">Drag to turn. Tap a muscle for detail.</p></div>
-    <div class="heat">
-      <div class="glass dense card"><h3>Nervous system</h3><div class="cnsfactors" id="cnsFactors"></div></div>
-      <div class="glass dense card">
-        <h3>Lift readiness</h3>
-        <div class="lifts" id="lifts"></div>
-        <div class="mdetail" id="mdetail"></div>
-        <p class="note">Estimated from logged load, reps, and effort. Muscles recover faster when readiness is high.</p>
+      <div class="td-pager" id="tdPager" aria-hidden="true"></div>
+      <p class="td-summary" id="tdSummary"></p>
+      <div class="td-divider" aria-hidden="true"></div>
+      <div class="td-stats" id="tdStats"></div>
+    </section>
+    <section class="tile td-sess" id="tdSess" data-tile="tdsess" data-v="overview" data-name="Today’s session" aria-labelledby="tdSessTitle" hidden>
+      <div class="td-row"><h2 id="tdSessTitle">Today’s session</h2><button type="button" class="td-link" data-goto="training">Week <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="glass dense card td-sesscard">
+        <button type="button" class="td-sessmain" data-goto="training"><span class="td-sessico" id="tdSessIco"></span><span class="td-sesstext"><b id="tdSessName"></b><span id="tdSessSub"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <p class="td-calnote" id="tdCalNote" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="tdCalText"></span></p>
       </div>
+      <div class="td-actions"><button type="button" class="my-btn secondary" id="cmpAsk">Adapt</button><button type="button" class="my-btn primary" id="tdStart">Start</button></div>
+    </section>
+    <section class="glass dense card tile td-detect" id="tdDetect" data-tile="tddetect" data-v="overview" data-name="Workout detected" aria-labelledby="tdDetTitle" hidden>
+      <div class="td-dethead"><span class="td-sage">Workout detected</span><span id="tdDetWhen"></span></div>
+      <h3 class="td-h" id="tdDetTitle"></h3>
+      <p class="td-body" id="tdDetBody"></p>
+      <div class="td-metrics" id="tdDetMetrics"></div>
+      <div class="td-detbtns"><button type="button" class="my-btn primary sm" id="tdDetOk">Confirm</button><button type="button" class="my-btn secondary sm" id="tdDetEdit">Edit</button><button type="button" class="my-btn quiet sm" id="tdDetNo">Not a workout</button></div>
+      <p class="msgline" id="tdDetMsg" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card tile my-noticed" id="tdNoticed" data-tile="tdnoticed" data-v="overview" data-name="Myo noticed" aria-labelledby="tdNotTitle" hidden>
+      <div class="my-nhead"><span class="my-nchar mc-host" id="tdNotChar" aria-hidden="true"></span><span class="td-sage">Myo noticed</span></div>
+      <h3 class="td-h" id="tdNotTitle"></h3>
+      <p class="my-why" id="tdNotWhy"></p>
+      <button type="button" class="my-btn primary" id="whyAsk">Ask Myo about this</button>
+    </section>
+    <section class="glass dense card tile td-notes" id="tdNotes" data-tile="notes" data-v="overview" data-name="Notes" aria-labelledby="notesTitle">
+      <div class="td-row"><h2 id="notesTitle">Notes</h2><span class="nt-plan" id="notesPlan">Free plan · 3 notes</span></div>
+      <div class="nt-total"><b id="notesCount">—</b><span>Total notes</span></div>
+      <ul class="nt-list" id="notesList"></ul>
+      <form class="nt-form" id="notesForm" novalidate>
+        <label class="sr-only" for="noteText">New note</label>
+        <textarea id="noteText" rows="2" maxlength="2000" placeholder="Write a note"></textarea>
+        <button type="submit" class="my-btn primary sm" id="noteAdd">Add note</button>
+      </form>
+      <div class="nt-out" id="notesOut" hidden><p class="muted">Sign in to keep notes with your account.</p><button type="button" class="my-btn secondary sm" id="notesSign">Sign in</button></div>
+      <p class="msgline" id="notesMsg" role="status" aria-live="polite"></p>
+    </section>
+  <section class="tile pl-week" id="week" data-tile="week" data-v="training" data-name="This week" aria-label="This week">
+    <div class="pl-top"><div class="pl-bars" id="weekBars" role="img"></div><button type="button" class="td-link" id="weekEdit" aria-haspopup="menu">Edit week</button></div>
+    <div class="glass dense card my-card pl-empty" id="weekEmpty" hidden>
+      <h2 class="td-h">Plan your week</h2>
+      <p class="td-body">Pick the sessions you usually do on each day. Myo checks them against your readiness and your calendar, and suggests changes when a day doesn’t fit.</p>
+      <div class="ss-two"><button type="button" class="my-btn primary" id="weekStarter">Use a starter week</button><button type="button" class="my-btn secondary" id="weekBlank">Build my own</button></div>
     </div>
+    <div class="pl-list" id="weekList"></div>
+    <p class="msgline" id="weekMsg" aria-live="polite"></p>
   </section>
-
-  <section class="glass dense card tile sx" id="session" data-tile="session" data-v="training" data-name="Session mode" aria-labelledby="sxTitle">
-    <div class="top">
-      <div style="display:grid;gap:4px"><h2 id="sxTitle">Session mode</h2><p class="muted">Bar speed, activation before a heavy set, and a reset after a miss.</p></div>
-    </div>
-    <div class="sx-grid">
-      <article class="sx-panel sx-wide" aria-labelledby="bsTitle"><h3 id="bsTitle">Bar speed check</h3><p class="muted">Film one warm-up set at the same load each session. Myo compares its speed with your last 30 days.</p><div id="bsBody" class="sx-body"></div></article>
-      <article class="sx-panel" aria-labelledby="adTitle"><h3 id="adTitle">Arousal dial</h3><p class="muted">Before a heavy set, rate how activated you feel.</p><div id="adBody" class="sx-body"></div></article>
-      <article class="sx-panel" aria-labelledby="mlTitle"><h3 id="mlTitle">Missed-lift reset</h3><div id="mlBody" class="sx-body"></div></article>
-      <article class="sx-panel" aria-labelledby="hbTitle"><h3 id="hbTitle">Heavy-day budget</h3><div id="hbBody" class="sx-body"></div></article>
-      <article class="sx-panel" aria-labelledby="rtTitle"><h3 id="rtTitle">Pre-lift routine</h3><div id="rtBody" class="sx-body"></div></article>
-      <article class="sx-panel sx-full" aria-labelledby="cfTitle"><h3 id="cfTitle">Confidence check</h3><div id="cfBody" class="sx-body"></div></article>
-    </div>
-    <p class="note">Bar speed, arousal, and tap-test results are training signals, not a diagnosis. Talk to a coach or a qualified professional about anything that worries you.</p>
-  </section>
-
-  <section class="glass dense card tile" id="meet" data-tile="meet" data-v="training" data-name="Meet mode" aria-labelledby="mtTitle">
-    <div class="top"><div style="display:grid;gap:4px"><h2 id="mtTitle">Meet mode</h2><p class="muted">Meet week, attempt ranges, and a check-in afterwards.</p></div></div>
-    <div id="mtBody" class="sx-body"></div>
-  </section>
-
-  <section class="glass dense card tile" id="sheets" data-tile="sheets" data-v="training" data-name="Google Sheets" aria-labelledby="sheetsTitle">
-    <div class="top">
-      <div style="display:grid;gap:4px"><h2 id="sheetsTitle">Google Sheets</h2><p class="muted">Workouts you track in a sheet, or your coach’s program.</p></div>
-      <span class="cstate" id="sheetState"><i></i><span>Not connected</span></span>
-    </div>
-    <div class="sheetday" id="sheetToday" aria-live="polite"></div>
-    <div class="sheetlist" id="sheetList"></div>
-    <details class="sheetadd" id="sheetAddBox">
-      <summary>Add a sheet</summary>
-      <p class="muted">Paste a link shared as Viewer. Use a table with Date, Exercise, Load, Reps, RPE, and Sets, or one tab per training block. Myo reads the sheet when you open it.</p>
-      <div class="fields">
-        <label class="field">Sheet link<input type="url" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url" autocomplete="off"></label>
-        <label class="field">What it holds<select id="sheetKind"><option value="workouts">Workouts I did</option><option value="program">My coach’s program</option></select></label>
-        <label class="field">Loads are in<select id="sheetUnit"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></label>
-      </div>
-      <div class="btnrow"><button type="button" class="pill" id="sheetAdd">Import sheet</button><button type="button" class="ghost" id="sheetGoogle">Connect Google for private sheets</button></div>
-    </details>
-    <p class="msgline" id="sheetMsg" aria-live="polite"></p>
-  </section>
-
-  <section class="glass dense card tile" id="plan" data-tile="plan" data-v="training" data-name="Training times">
-    <div class="top"><div style="display:grid;gap:4px"><h2>Training times</h2><p class="muted" id="planSub">Free slots in your calendar, matched to how ready you are.</p></div>
-      <div class="range" role="group" aria-label="Day to plan" id="planDays"></div></div>
-    <div class="plansess" id="planSess"></div>
-    <div class="slots" id="planSlots"></div>
-    <p class="msgline" id="planMsg" aria-live="polite"></p>
-  </section>
-
-  <section class="glass dense card tile" id="coach" data-tile="coach" data-v="coach" data-name="Myo coach" aria-labelledby="coachTitle">
-    <div class="coachhead">
-      <span class="orbhost coachorb" id="orbCoach" aria-hidden="true"></span>
-      <div style="display:grid;gap:4px;max-width:66ch;flex:1">
-        <h2 id="coachTitle">Myo coach</h2>
-        <p class="muted">Uses recovery data, rep speed, and frames from a set video.</p>
-      </div>
-      <button type="button" class="ghost" id="coachClear" hidden>New chat</button>
-    </div>
-    <div class="coachlog" id="coachLog" aria-live="polite"></div>
-    <form class="coachbox" id="coachForm" novalidate>
-      <label class="coachvid"><input type="file" id="coachFile" accept="video/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span id="coachVidLab">Add set video</span></label>
-      <textarea id="coachText" rows="1" maxlength="600" aria-label="Message to the coach" placeholder="What did you notice? e.g. bar slowed on rep 4, left knee caved"></textarea>
-      <button type="submit" class="primary" id="coachSend">Analyse</button>
-    </form>
-    <p class="note">Estimates from a few video frames and your data, not a medical diagnosis. Frames are sent to Anthropic’s Claude for analysis and are not stored by Myo.</p>
-  </section>
-
-  <section class="glass dense card tile" id="log" data-tile="log" data-v="training" data-name="Today’s activities">
+  <section class="glass dense card tile" id="log" data-tile="log" data-v="none" data-name="Today’s activities">
     <div class="top">
       <div style="display:grid;gap:2px"><h2>Today’s activities</h2><span class="muted" id="actsDay"></span></div>
-      <span class="muted">From WHOOP, Apple Health and your coach’s sheet</span>
+      
     </div>
     <div class="acts" id="actsList"></div>
     <div class="actbtns"><button type="button" class="pill" id="actAll">Log all planned</button><button type="button" class="pill" id="actAdd">+ Add activity</button></div>
@@ -213,69 +174,150 @@
     <div class="logview" id="logView"></div>
     </div>
   </section>
+  <section class="glass dense card tile" id="plan" data-tile="plan" data-v="none" data-name="Training times">
+    <div class="top"><div style="display:grid;gap:4px"><h2>Training times</h2><p class="muted" id="planSub">Free slots in your calendar, matched to how ready you are.</p></div>
+      <div class="range" role="group" aria-label="Day to plan" id="planDays"></div></div>
+    <div class="plansess" id="planSess"></div>
+    <div class="slots" id="planSlots"></div>
+    <p class="msgline" id="planMsg" aria-live="polite"></p>
+  </section>
+    <article class="glass w tile" data-tile="strain" data-v="none" data-w="strain" data-name="Strain" data-size="M">
+      <div class="whead"><span class="eyebrow">Strain</span></div>
+      <div class="wbody"></div>
+    </article>
 
-  <section style="display:grid;gap:14px" class="tile" id="trends" data-tile="trends" data-v="trends" data-name="Trends">
-    <div class="top"><h2>Trends</h2>
-      <div class="range" role="group" aria-label="Time range">
-        <button class="pill" data-range="30" aria-pressed="false">30 days</button>
-        <button class="pill" data-range="90" aria-pressed="true">90 days</button>
-        <button class="pill" data-range="0" aria-pressed="false">All</button>
-      </div></div>
-    <div class="glass dense card"><h3>Readiness by day</h3><p class="muted">67 and above is high, 34 to 66 is moderate, under 34 is low. Select a bar to open that day.</p><div class="chart" id="c-rec"></div></div>
-    <div class="grid2">
-      <div class="glass dense card"><h3>Heart rate variability</h3><p class="muted">Nightly HRV in milliseconds. The dashed line is the 30-day average.</p><div class="chart small" id="c-hrv"></div></div>
-      <div class="glass dense card"><h3>Resting heart rate</h3><p class="muted">Nightly resting heart rate. The dashed line is the 30-day average.</p><div class="chart small" id="c-rhr"></div></div>
+
+  <section class="glass dense card tile" id="why" data-tile="why" data-v="none" data-name="What's holding you back">
+    <div style="display:grid;gap:4px;max-width:70ch">
+      <h2 class="eyebrow td-noticed">Myo noticed</h2>
+      <p class="whysub">What’s most likely holding your readiness back.</p>
     </div>
-    <div class="glass dense card"><h3>Sleep stages</h3><p class="muted">Hours asleep by stage. The line marks sleep needed.</p>
-      <div class="legend"><span><i style="background:var(--deep)"></i>Deep</span><span><i style="background:var(--rem)"></i>REM</span><span><i style="background:var(--light)"></i>Light</span><span><i style="background:#fff;height:2px;vertical-align:3px"></i>Sleep needed</span></div>
-      <div class="chart" id="c-sleep"></div></div>
+    <div class="causes" id="causes"></div>
+    
   </section>
 
-  <section style="display:grid;gap:14px" class="tile" id="patterns" data-tile="patterns" data-v="trends" data-name="What moves your recovery">
-    <h2>What moves your recovery</h2>
-    <p class="lede" id="patLede"></p>
-    <div class="grid2 patgrid">
-      <div class="glass dense card"><h3>Recovery by bedtime</h3><p class="muted">Average next-morning recovery, by when you fell asleep</p><div id="h-bed"></div></div>
-      <div class="glass dense card"><h3>Recovery by hours slept</h3><p class="muted">Average recovery, by time actually asleep</p><div id="h-len"></div></div>
+  <section class="tile bxtile" id="muscles" data-tile="muscles" data-v="training" data-name="CNS &amp; muscle readiness">
+    <div class="bx">
+      <div class="bxcard bxmain">
+        <div class="bxhead"><h2>Body explorer</h2><p class="muted" id="bxSub">Central nervous system, front view</p></div>
+        <div class="hudbody" id="bodies"><div class="hudcv body" id="bodyCv" tabindex="0" role="img" aria-label="Nervous-system figure with glows coloured by muscle readiness. Drag, hover, or use the left and right arrow keys to turn it; tap a muscle for detail."></div></div>
+        <div class="bxctl">
+          <div class="bxgrp"><span class="bxlab" id="bxViewLab">View</span>
+            <div class="seg" role="group" aria-labelledby="bxViewLab" id="bxView"><button type="button" data-view="front" aria-pressed="true">Front</button><button type="button" data-view="side" aria-pressed="false">Side</button><button type="button" data-view="back" aria-pressed="false">Back</button></div></div>
+          <div class="bxgrp"><span class="bxlab" id="bxLayerLab">Body layer</span>
+            <div class="seg" role="group" aria-labelledby="bxLayerLab" id="bxLayer"><button type="button" data-layer="skin" aria-pressed="false">Skin</button><button type="button" data-layer="muscles" aria-pressed="false">Muscles</button><button type="button" data-layer="cns" aria-pressed="true">CNS</button></div></div>
+        </div>
+      </div>
+      <div class="bxside">
+        <div class="bxcard bxcns">
+          <div class="bxhead"><h2>CNS readiness</h2><p class="muted">Overall recovery</p></div>
+          <div class="bxring" id="cnsRing"></div>
+          <p class="muted" id="cnsSub">A whole-system view of your current CNS recovery.</p>
+          <div class="cnsextra" id="cnsExtra" aria-live="polite"></div>
+          <div class="ttbody" id="ttBody" hidden></div>
+        </div>
+        <div class="bxcard bxscale">
+          <div class="bxhead"><h2>Recovery scale</h2><p class="muted">Use the color range to interpret fatigue and recovery across the body.</p></div>
+          <div class="bxramp"><span class="r" aria-hidden="true"></span><div><span>Fatigued</span><span>Recovered</span></div></div>
+          <p class="bxviewing" id="bxViewing" aria-live="polite">Viewing: Front, CNS</p>
+        </div>
+      </div>
+    </div>
+    <div class="top"><h2>Central nervous system &amp; muscle readiness</h2><p class="muted">Drag to turn. Tap a muscle for detail.</p></div>
+    <div class="heat">
+      <div class="glass dense card"><h3>Nervous system</h3><p class="muted">What makes up CNS readiness today</p><div class="cnsfactors" id="cnsFactors"></div></div>
+      <div class="glass dense card">
+        <h3>Lift readiness</h3>
+        <div class="lifts" id="lifts"></div>
+        <div class="mdetail" id="mdetail"></div>
+        <p class="note">Based on logged exercises, load, reps and RPE.</p>
+      </div>
     </div>
   </section>
 
-  <section class="glass dense card tile" id="confidence" data-tile="confidence" data-v="trends" data-name="Confidence" aria-labelledby="cftTitle">
-    <div class="top"><div style="display:grid;gap:4px"><h2 id="cftTitle">Confidence</h2><p class="muted">How confident you feel about your next heavy day, from 1 to 5. Meet days are marked.</p></div></div>
-    <div id="cfTrend"></div>
+  <section class="glass dense card tile sx" id="session" data-tile="session" data-v="training" data-name="Session mode" aria-labelledby="sxTitle">
+    <div class="top">
+      <div style="display:grid;gap:4px"><h2 id="sxTitle">Session mode</h2><p class="muted">Bar speed, arousal and resets for the gym floor.</p></div>
+    </div>
+    <div class="sx-grid">
+      <article class="sx-panel sx-wide" aria-labelledby="bsTitle"><h3 id="bsTitle">Bar speed check</h3><p class="muted">Film one warm-up set at the same load each session.</p><div id="bsBody" class="sx-body"></div></article>
+      <article class="sx-panel sx-full" aria-labelledby="laTitle"><h3 id="laTitle">Lift video analysis</h3><p class="muted">Film a set from the side, whole body in view.</p><div id="laBody" class="sx-body"></div></article>
+      <article class="sx-panel" aria-labelledby="adTitle"><h3 id="adTitle">Arousal dial</h3><p class="muted">Before a top set, how up do you feel?</p><div id="adBody" class="sx-body"></div></article>
+      <article class="sx-panel" aria-labelledby="mlTitle"><h3 id="mlTitle">Missed-lift reset</h3><div id="mlBody" class="sx-body"></div></article>
+      <article class="sx-panel" aria-labelledby="hbTitle"><h3 id="hbTitle">Heavy-day budget</h3><div id="hbBody" class="sx-body"></div></article>
+      <article class="sx-panel" aria-labelledby="rtTitle"><h3 id="rtTitle">Pre-lift routine</h3><div id="rtBody" class="sx-body"></div></article>
+    </div>
+    <p class="note">Training signals, not a diagnosis.</p>
   </section>
 
-  <section class="glass dense card tile" id="connect" data-tile="connect" data-v="trends" data-name="Connections">
+
+
+
+  <section class="mem-tile" id="memTile" data-v="memory" aria-label="Coach’s memory"><div class="mem-page" id="memPage"></div></section>
+  <section class="glass dense card tile" id="coach" data-tile="coach" data-v="coach" data-name="Myo coach" aria-labelledby="coachTitle">
+    <div class="coachhead">
+      <span class="orbhost coachorb" id="orbCoach" aria-hidden="true"></span>
+      <div class="coach-intro">
+        <h2 id="coachTitle">Ask Myo</h2>
+        <p class="coach-lede" id="coachLede">I read your recovery, sleep and training, and tell you why I suggest what I do.</p>
+      </div>
+      <div class="coach-acts"><button type="button" class="ghost" id="coachMem" data-goto="memory">Memory</button>
+      <button type="button" class="ghost" id="coachClear" hidden>New chat</button></div>
+    </div>
+    <div class="coach-starts" id="coachStarts" role="group" aria-label="Questions to start with"></div>
+    <div class="coachlog" id="coachLog" aria-live="polite"></div>
+    <form class="coachbox" id="coachForm" novalidate>
+      <label class="coachvid"><input type="file" id="coachFile" accept="video/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span id="coachVidLab">Add set video</span></label>
+      <textarea id="coachText" rows="1" maxlength="600" aria-label="Message to the coach" placeholder="Ask about today, your numbers or a set"></textarea>
+      <button type="submit" class="primary" id="coachSend">Ask</button>
+    </form>
+    <p class="note">Estimates, not a diagnosis. Frames are analysed by Anthropic’s Claude and not stored.</p>
+  </section>
+
+
+  <section class="tile ins" id="trends" data-tile="trends" data-v="trends" data-name="Insights" aria-label="Insights">
+    <div class="ins-chips" role="group" aria-label="Metric" id="insChips">
+      <button type="button" class="ins-chip" data-ins="hrv" aria-pressed="true">HRV</button><button type="button" class="ins-chip" data-ins="sleep" aria-pressed="false">Sleep</button><button type="button" class="ins-chip" data-ins="rhr" aria-pressed="false">Resting HR</button><button type="button" class="ins-chip" data-ins="rec" aria-pressed="false">Readiness</button>
+    </div>
+    <div class="glass dense card my-card ins-card">
+      <div class="ins-top">
+        <div class="ins-big"><b id="insAvg">—</b><span id="insAvgLab"></span></div>
+        <div class="ins-seg" role="group" aria-label="Time range"><button type="button" data-range="30" aria-pressed="false">30 d</button><button type="button" data-range="90" aria-pressed="true">90 d</button></div>
+      </div>
+      <div class="chart" id="c-ins"></div>
+      <div class="ins-legend" id="insLegend"></div>
+      <p class="ins-lede" id="insLede"></p>
+    </div>
+    <div class="glass dense card my-card ins-corr" id="insCorrBox">
+      <div class="my-chead"><h2 class="my-ctitle" id="insCorrTitle">What moves your HRV</h2><span class="my-caside">Last 90 days</span></div>
+      <div class="ins-list" id="insCorr"></div>
+    </div>
+    <p class="ins-disc">Patterns from your own data, not medical advice. They show what tends to go together, not what causes what.</p>
+  </section>
+
+  <article class="glass w tile" data-tile="stress" data-v="none" data-w="stress" data-name="Stress" data-size="M">
+      <div class="whead"><span class="eyebrow">Stress</span></div>
+      <div class="wbody"></div>
+    </article>
+
+  <section class="glass dense card tile" id="connect" data-tile="connect" data-v="apps" data-name="Devices and data">
     <div style="display:grid;gap:4px;max-width:72ch">
-      <h2>Connections</h2>
-      <p class="muted">Import an export, or connect where a live link exists.</p>
+      <h2>Devices and data</h2>
+      
     </div>
     <div class="conns">
-      <div class="conn" id="devices">
-        <div class="connhead"><h3>Devices</h3><span class="cstate" id="deviceState"><i></i><span>Not chosen</span></span></div>
-        <span class="soonchip">Live sync coming soon</span>
-        <p class="muted">Choose where Myo should connect. A connected device will send heart rate, HRV, workouts, and sleep here, and can show session cues. Live sync needs the Myo iPhone app, which is not available yet.</p>
-        <div class="devpick" role="group" aria-label="Devices to connect">
-          <label class="check"><input type="checkbox" data-device="watch">Apple Watch</label>
-          <label class="check"><input type="checkbox" data-device="iphone">iPhone</label>
-          <label class="check"><input type="checkbox" data-device="whoop">WHOOP</label>
-          <label class="check"><input type="checkbox" data-device="other">Other wearables</label>
-        </div>
-        <div id="deviceHow"></div>
-        <p class="msgline" id="deviceMsg" aria-live="polite"></p>
-      </div>
       <div class="conn">
         <div class="connhead"><h3>WHOOP</h3><span class="cstate" id="whoopState"><i></i><span>Built-in export</span></span></div>
         <div class="modeseg" role="group" aria-label="WHOOP: how to bring data in" data-src="whoop"><button type="button" data-mode="import" aria-pressed="true">Import</button><button type="button" data-mode="connect" aria-pressed="false">Connect</button></div>
         <div class="mpane" data-pane="whoop-import">
-        <p class="muted">Upload the ZIP from a WHOOP data export, or the CSV files inside it. New days are added and existing days are updated.</p>
-        <label class="drop"><input type="file" id="whoopFile" accept=".zip,.csv,.json,application/zip,text/csv,application/json" multiple><b>Import WHOOP export</b><span class="muted">ZIP, or physiological_cycles.csv with workouts.csv and journal_entries.csv</span></label>
+        <p class="muted">In WHOOP, request a Data Export, then upload the ZIP it emails you.</p>
+        <label class="drop"><input type="file" id="whoopFile" accept=".zip,.csv,.json,application/zip,text/csv,application/json" multiple><b>Import WHOOP export</b><span class="muted">ZIP or CSV files</span></label>
         <p class="msgline" id="whoopMsg" aria-live="polite"></p>
         <button type="button" class="ghost" id="whoopRemove" hidden>Remove imported WHOOP data</button>
         </div>
         <div class="mpane soon" data-pane="whoop-connect" hidden>
           <span class="soonchip">Coming soon</span>
-          <p class="muted">Live WHOOP sync is not available. Use Import until WHOOP provides a connection.</p>
+          <p class="muted">WHOOP doesn’t offer live sync to web apps yet. Use Import for now.</p>
           <button type="button" class="pill" disabled>Connect WHOOP</button>
         </div>
       </div>
@@ -283,7 +325,7 @@
         <div class="connhead"><h3>Apple Health</h3><span class="cstate" id="appleState"><i></i><span>Not connected</span></span></div>
         <div class="modeseg" role="group" aria-label="Apple Health: how to bring data in" data-src="apple"><button type="button" data-mode="import" aria-pressed="true">Import</button><button type="button" data-mode="connect" aria-pressed="false">Connect</button></div>
         <div class="mpane" data-pane="apple-import">
-        <p class="muted">On iPhone, open Health, then your profile, then Export All Health Data. Upload export.zip. The last 400 days are imported. Records written by WHOOP are skipped.</p>
+        <p class="muted">In Health on iPhone, tap your photo, then Export All Health Data. Upload export.zip here.</p>
         <label class="drop"><input type="file" id="appleFile" accept=".zip,.xml,application/zip,text/xml"><b>Import Apple Health export</b><span class="muted">export.zip or export.xml</span></label>
         <div class="progress" id="appleProg" hidden><i></i></div>
         <p class="msgline" id="appleMsg" aria-live="polite"></p>
@@ -291,7 +333,7 @@
         </div>
         <div class="mpane soon" data-pane="apple-connect" hidden>
           <span class="soonchip">Coming soon</span>
-          <p class="muted">Apple Health shares live data only with iPhone apps. Use Import with your Health export.</p>
+          <p class="muted">Apple Health can’t sync live to a web page. Use Import for now.</p>
           <button type="button" class="pill" disabled>Connect Apple Health</button>
         </div>
       </div>
@@ -299,52 +341,99 @@
         <div class="connhead"><h3>Google Calendar</h3><span class="cstate" id="calState"><i></i><span>Not connected</span></span></div>
         <div class="modeseg" role="group" aria-label="Google Calendar: how to bring data in" data-src="calendar"><button type="button" data-mode="import" aria-pressed="true">Import</button><button type="button" data-mode="connect" aria-pressed="false">Connect</button></div>
         <div class="mpane" data-pane="calendar-import">
-          <p class="muted">Upload an .ics export from Google Calendar, Apple Calendar, or Outlook. Only start and end times are kept.</p>
+          <p class="muted">In Google Calendar settings, choose Import &amp; export, then Export. Upload the .ics file.</p>
           <label class="drop"><input type="file" id="calFile" accept=".ics,text/calendar"><b>Import calendar</b><span class="muted">.ics file</span></label>
           <p class="msgline" id="calMsg" aria-live="polite"></p>
           <button type="button" class="ghost" id="calRemove" hidden>Remove imported calendar</button>
         </div>
         <div class="mpane" data-pane="calendar-connect" hidden>
-          <p class="muted">Reads Google Calendar through your Claude connector, from six weeks back to two weeks ahead. Event titles stay on your calendar and are not saved here.</p>
+          <p class="muted">Reads your calendar live through your Claude connector to find busy days and free training times.</p>
           <div class="btnrow"><button type="button" class="pill" id="calConnect">Connect Google Calendar</button><button type="button" class="ghost" id="calRefresh" hidden>Refresh</button><button type="button" class="ghost" id="calOff" hidden>Disconnect</button></div>
           <p class="msgline" id="calLive" aria-live="polite"></p>
         </div>
       </div>
     </div>
-    <p class="note">Imported data is saved to your account and is private to you. Export files are read in the browser and are not uploaded. A connected calendar is read when you open the page and is not stored.</p>
+    <p class="note">Files are read in your browser and stay private to your account.</p>
+  </section>
+
+  <section class="glass dense card tile" id="sheets" data-tile="sheets" data-v="apps" data-name="Google Sheets" aria-labelledby="sheetsTitle">
+    <div class="top">
+      <div style="display:grid;gap:4px"><h2 id="sheetsTitle">Google Sheets</h2><p class="muted">Workouts you track in a sheet, or your coach’s program.</p></div>
+      <span class="cstate" id="sheetState"><i></i><span>Not connected</span></span>
+    </div>
+    <div class="sheetday" id="sheetToday" aria-live="polite"></div>
+    <div class="sheetlist" id="sheetList"></div>
+    <details class="sheetadd" id="sheetAddBox">
+      <summary>Add a sheet</summary>
+      <p class="muted">In Google Sheets, share as “Anyone with the link” can view, then paste the link here.</p>
+      <div class="fields">
+        <label class="field">Sheet link<input type="url" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…" inputmode="url" autocomplete="off"></label>
+        <label class="field">What it holds<select id="sheetKind"><option value="workouts">Workouts I did</option><option value="program">My coach’s program</option></select></label>
+        <label class="field">Loads are in<select id="sheetUnit"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></label>
+      </div>
+      <div class="btnrow"><button type="button" class="pill" id="sheetAdd">Import sheet</button><button type="button" class="ghost" id="sheetGoogle">Connect Google for private sheets</button></div>
+    </details>
+    <p class="msgline" id="sheetMsg" aria-live="polite"></p>
+  </section>
+  <section class="tile ss" id="sess" data-tile="sess" data-v="session" data-name="Session" aria-live="polite"><div class="ss-page" id="sessPage"></div></section>
+  <section class="tile pg" id="page" data-tile="page" data-v="page" data-name="Settings page"><div class="pg-page" id="pagePage"></div></section>
+  <section class="tile det" id="detail" data-tile="detail" data-v="detail" data-name="Detail" aria-live="polite"></section>
+
+  <section class="tile you" id="you" data-tile="you" data-v="you" data-name="You">
+    <div class="glass dense card you-acct you-prof">
+      <div class="you-ph">
+        <span class="you-av" id="youAv" aria-hidden="true"></span>
+        <span class="you-text"><b id="youName">Your account</b><span id="youSub"></span></span>
+        <span class="pl-badge done" id="youBadge" hidden>Active</span>
+      </div>
+      <dl class="you-stats">
+        <div><dt>Day streak</dt><dd id="youStreak">0</dd></div>
+        <div><dt>This week</dt><dd id="youWeek">0</dd></div>
+        <div><dt>Sessions</dt><dd id="youTotal">0</dd></div>
+      </dl>
+    </div>
+    <h2 class="you-h">Data</h2>
+    <button type="button" class="glass dense you-row" data-page="devices"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 18h4"/></svg></span><span class="you-text"><b>Devices &amp; data</b><span id="youConn"></span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="glass dense you-row" data-page="gsheets"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></span><span class="you-text"><b>Google Sheets</b><span id="youSheetSub">Training log</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h2 class="you-h">Coaching</h2>
+    <button type="button" class="glass dense you-row" data-goto="coach"><span class="you-ico" id="youCoachIco"></span><span class="you-text"><b>Myo coach</b><span>Ask about training, recovery or a set video.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="glass dense you-row" data-page="calendar"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="you-text"><b>Calendar</b><span id="youCalSub">Plan around busy times</span></span><span class="pl-badge today" id="youCalPill">Connect</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="glass dense you-row" data-page="goals"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></span><span class="you-text"><b>Goals</b><span id="youGoalSub">Add a goal</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h2 class="you-h">Settings</h2>
+    <button type="button" class="glass dense you-row" data-page="notify"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="you-text"><b>Notifications</b><span id="youNotifySub">Off</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="glass dense you-row" data-page="privacy"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="you-text"><b>Privacy</b><span id="youPrivSub">Download or delete your data</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="glass dense you-row" data-page="member"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span><span class="you-text"><b>Membership</b><span id="youMemSub">Free during early access</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="glass dense you-row you-static you-look"><span class="you-ico" id="youLookIco"></span><span class="you-text"><b>Myo's look</b><span id="youLookSub">How Myo is drawn across the app.</span></span>
+      <div class="you-looks" role="radiogroup" aria-label="Myo's look">
+        <button type="button" role="radio" data-look="low"><span class="you-lookfig" aria-hidden="true"></span><span>Torch low</span></button>
+        <button type="button" role="radio" data-look="raised"><span class="you-lookfig" aria-hidden="true"></span><span>Torch up</span></button>
+        <button type="button" role="radio" data-look="strong"><span class="you-lookfig" aria-hidden="true"></span><span>Strong</span></button>
+      </div>
+    </div>
+    <button type="button" class="glass dense you-row" id="youDemo" role="switch" aria-checked="false"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="you-text"><b>Try with sample data</b><span>Fills every screen with made-up values. Nothing is saved.</span></span><span class="my-switch" aria-hidden="true"><i></i></span></button>
+    <div id="youData" hidden></div>
+    <button type="button" class="glass dense you-row" id="youIntro"><span class="you-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="you-text"><b>Show the intro again</b><span>The seven welcome screens and data setup.</span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="you-signout" id="youSign">Sign in</button>
   </section>
   </div>
 
-  <details class="glass dense">
-    <summary>How this dashboard works</summary>
-    <dl>
-      <dt>Your WHOOP data</dt><dd>Built from your export of June 11 to November 5, 2026. Readiness is WHOOP's Recovery score and Sleep is WHOOP's Sleep performance, shown as is. Days after November 5 have logs only until a new export is added.</dd>
-      <dt>Your logs</dt><dd>Each tab works like a diary for the day picked in the week strip: summary cards up top, then rows you tap Log on to add an entry, or the dots to see and edit what you logged. Workouts can be tagged with a coach (Tanner Newman, Charlie Keane or Dillon Johnson). Saved to your account and private to you. Food, workouts and sleep notes feed the analysis and the body map; they never change WHOOP's own scores.</dd>
-      <dt>What's holding you back</dt><dd>Shown on mornings under 67. Checks late bedtime, short sleep, low HRV, raised resting heart rate, hard training, alcohol, late caffeine, late meals, high sodium, low fluids, sleep debt, temperature or breathing changes, and the sleep notes you logged. Food and workouts count from the day before; sleep notes from the night you woke up from. These are likely causes, not a diagnosis.</dd>
-      <dt>Arranging tiles</dt><dd>Press and hold Readiness, Sleep or Strain for a moment, then drag it; only those three move. Every tile then shows a width handle on its right edge and a Hide button; drag any of them straight away. Tap Done, press Esc, or tap outside the tiles to finish. Keyboard users can Tab to "Arrange tiles" at the top.</dd><dt>Devices</dt><dd>The Devices card saves which of Apple Watch, iPhone, WHOOP, or other wearables you want Myo to use. A connection will read heart rate, HRV, workouts, and sleep, and can show session cues. Live sync is not available yet. The choice is saved to your account when you are signed in.</dd><dt>Connections</dt><dd>Each card has an Import / Connect toggle. WHOOP and Apple Health import export files; live connections for them are coming soon, since neither offers one to a web page. Google Calendar connects live through your Claude connector, or imports an .ics file. WHOOP data replaces or extends the built-in export by date. Apple Health fills in steps, active energy, sleep, HRV and resting heart rate, nutrition and workouts. Apple measures HRV as SDNN and WHOOP as RMSSD, so each is only compared with itself. Apple workouts have no effort score, so they count as moderate effort.</dd><dt>Calendar and stress</dt><dd>Your calendar is turned into a busyness score for each day: hours scheduled past four, events ending after 9 pm, and starts before 7:30 am. A packed day adds to the next morning’s stress estimate (the pink “Busy calendar” segment) and can show up in What’s holding you back. All-day events, declined invites and events marked free don’t count.</dd><dt>Training times</dt><dd>Free gaps between 6 am and 10 pm, with 20 minutes of buffer around events and at least two hours before your usual bedtime. Session length follows your latest Readiness: 90 minutes when recovered, 60 when recovering, 40 for light work when under 34. Late afternoon is ranked first for strength work.</dd><dt>Tile sizes</dt><dd>While arranging, drag a tile’s right edge to resize it, or hide tiles you don’t need. A score widget one column wide shows the score; two or three columns add the headline or key numbers; full width adds contributors and the last 7 days. Your layout is saved to your account. With a keyboard, focus a handle and use the arrow keys.</dd>
-      <dt>Muscle readiness</dt><dd>An estimate from training load, not a measurement. Each exercise loads muscles by a fixed share; each muscle recovers at its own rate. The 3D body shows a muscle as No data when the training before that day isn't known: no WHOOP data for the day before and no workouts logged in the week before. The brain and upper spinal cord show No data without that morning's WHOOP data.</dd>
-      <dt>Training load</dt><dd>Session load is duration × effort (session RPE). Over 600 counts as a hard day.</dd>
-      <dt>Estimated 1RM</dt><dd>Load × (1 + (reps + reps in reserve) ÷ 30), where reps in reserve is 10 minus RPE.</dd>
-      <dt>Rep slowdown</dt><dd>From reps you mark on the video: 1 minus the first rep's lifting time divided by the last rep's.</dd>
-      <dt>3D body and nervous system</dt><dd>Anatomy from Z-Anatomy by Gauthier Kervyn and Marcin Zielinski (CC BY-SA 4.0), based on BodyParts3D © The Database Center for Life Science (CC BY 4.0). The models, reduced and regrouped for this dashboard, are shared under CC BY-SA 4.0.</dd>
-      <dt>Videos</dt><dd>Stored with this dashboard, up to 20 MB each. Anyone you share the dashboard with in your organization could open a video's link.</dd>
-    </dl>
-  </details>
+      <p class="td-sync" id="tdSync"></p>
       <footer class="gw-foot">
         <div class="yourdata" id="yourData" hidden>
           <b>Your data</b>
           <button type="button" class="ghost" id="dataDownload">Download my data</button>
           <button type="button" class="ghost" id="dataDelete">Delete my data</button>
+          <button type="button" class="ghost" id="accountDelete">Delete my account</button>
           <p class="msgline" id="dataMsg" role="status" aria-live="polite"></p>
         </div>
-        <nav aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="prd.html">Product requirements</a><span>Not medical advice</span></nav>
+        <nav aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="prd.html">Product requirements</a><span>Not medical advice</span><span>3D anatomy: Z-Anatomy, CC BY-SA 4.0</span></nav>
       </footer>
-      <div class="gw-navdock"><nav class="nimbus-nav" data-tone="dark" aria-label="Dashboard views"><span class="nimbus-glass" aria-hidden="true"></span><span class="nimbus-host" aria-hidden="true"></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nimbus-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></svg><button type="button" class="nimbus-item" data-go="overview" aria-current="page"><span class="nv-ico"><img class="nv-off" src="assets/nav/overview.svg" alt=""><img class="nv-on" src="assets/nav/overview-active.svg" alt=""></span><span class="nimbus-label">Overview</span></button><button type="button" class="nimbus-item" data-go="training"><span class="nv-ico"><img class="nv-off" src="assets/nav/training.svg" alt=""><img class="nv-on" src="assets/nav/training-active.svg" alt=""></span><span class="nimbus-label">Training</span></button><button type="button" class="nimbus-item" data-go="trends"><span class="nv-ico"><img class="nv-off" src="assets/nav/trends.svg" alt=""><img class="nv-on" src="assets/nav/trends-active.svg" alt=""></span><span class="nimbus-label">Trends</span></button></nav><button type="button" class="coachfab" id="coachFab" aria-label="Myo coach"><span class="orbhost" id="orbFab" aria-hidden="true"></span></button></div>
+      <div class="gw-navdock"><nav class="nimbus-nav" data-tone="dark" aria-label="Dashboard views"><span class="nimbus-glass" aria-hidden="true"></span><span class="nimbus-host" aria-hidden="true"></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nimbus-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></svg><button type="button" class="nimbus-item" data-go="overview" aria-current="page"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-home.svg')"></span></span><span class="nimbus-label">Recovery</span></button><button type="button" class="nimbus-item" data-go="mindset"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-chart.svg')"></span></span><span class="nimbus-label">Mindset</span></button><button type="button" class="nimbus-item" data-go="training"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-calendar.svg')"></span></span><span class="nimbus-label">Plan</span></button></nav><button type="button" class="coachfab" id="coachFab" aria-label="Myo coach"><span class="orbhost" id="orbFab" aria-hidden="true"></span></button></div>
     </main>
   </div>
 
   <div class="glass dense editbar" id="editbar" hidden>
-    <p><b>Arranging tiles.</b> Drag a tile to move it. Drag the corner handle to change its width. Select Done when you finish.</p>
+    <p><b>Arranging tiles.</b> Drag to move, pull the corner to resize, tap − to hide.</p>
     <div class="editrow"><span class="muted" id="hiddenLabel">Hidden tiles:</span><div class="hiddenlist" id="hiddenList"></div></div>
     <div class="editrow"><button type="button" class="ghost" id="resetLayout">Reset layout</button><button type="button" class="primary" id="doneEdit">Done</button></div>
   </div>
@@ -442,6 +531,7 @@
               </div>
             </div>
           </div>
+          <section class="w-conf" id="w-confbox" aria-labelledby="cfTitle"><h3 id="cfTitle">Confidence check</h3><div id="cfBody" class="sx-body"></div></section>
           <div class="sheetfoot"><button class="primary" type="submit" id="w-save" disabled>Save workout</button><button type="button" class="ghost" id="w-del" hidden>Delete</button></div>
           <p class="msgline" id="w-msg" aria-live="polite"></p>
         </form>
@@ -456,7 +546,7 @@
           <div style="display:grid;gap:6px">
             <span class="seclabel">How rested do you feel?</span>
             <div class="rested" role="group" aria-label="How rested">
-              <button type="button" data-r="1"><span>1</span>Exhausted</button><button type="button" data-r="2"><span>2</span>Tired</button><button type="button" data-r="3"><span>3</span>OK</button><button type="button" data-r="4"><span>4</span>Good</button><button type="button" data-r="5"><span>5</span>Great</button>
+              <button type="button" data-r="1">1 Exhausted</button><button type="button" data-r="2">2 Tired</button><button type="button" data-r="3">3 OK</button><button type="button" data-r="4">4 Good</button><button type="button" data-r="5">5 Great</button>
             </div>
           </div>
           <div class="checks" id="s-tags">
