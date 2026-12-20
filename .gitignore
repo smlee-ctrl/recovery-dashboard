@@ -1,1 +1,7 @@
 .vercel
+node_modules
+.DS_Store
+data/whoop.json
+public
+src/dashboard/node_modules
+src/onboard/node_modules

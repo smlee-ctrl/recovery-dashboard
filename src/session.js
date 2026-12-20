@@ -51,9 +51,10 @@ async function msPatch(t, id, patch){
   if (me) await me.c.from(t).update(patch).eq('id', id);
 }
 async function msRemove(t, id){
+  const gone = MS.rows[t].find(x => x.id === id);
   MS.rows[t] = MS.rows[t].filter(x => x.id !== id); msSave();
   const me = MS.remote[t] ? await myAccount() : null;
-  if (me) await me.c.from(t).delete().eq('id', id);
+  if (me) { const {error} = await me.c.from(t).delete().eq('id', id); if (!error && gone && gone.video_path) dropFiles([gone.video_path]); }
 }
 const rowsOn = (t, d) => MS.rows[t].filter(r => r.date === d);
 const lastN = (t, days, from = S.sel) => MS.rows[t].filter(r => r.date <= from && r.date > addDays(from, -days));
@@ -125,14 +126,20 @@ function renderBarSpeed(){
   const load = sInput('number', {inputmode: 'decimal', min: '1', max: '500', step: '0.5', placeholder: 'e.g. 100'}); load.value = BS.load; load.oninput = () => { BS.load = load.value; };
   top.append(sField('Lift', lift), sField('Warm-up load (kg)', load));
   const mode = el('div', 'seg sx-seg'); mode.setAttribute('role', 'group'); mode.setAttribute('aria-label', 'How to measure');
-  [['video', 'From video'], ['device', 'From a VBT device']].forEach(([k, n]) => { const b = sBtn(n, null, () => { BS.method = k; renderBarSpeed(); }); b.setAttribute('aria-pressed', String(BS.method === k)); mode.appendChild(b); });
+  [['video', 'Video'], ['device', 'VBT device']].forEach(([k, n]) => { const b = sBtn(n, null, () => { BS.method = k; renderBarSpeed(); }); b.setAttribute('aria-pressed', String(BS.method === k)); mode.appendChild(b); });
   box.append(top, mode);
   const msg = el('p', 'msgline'); msg.setAttribute('aria-live', 'polite');
   const save = async (v, reps, confidence, method) => {
     const kg = Number(BS.load);
     if (!(kg > 0)) { msg.textContent = 'Enter the warm-up load first.'; load.focus(); return; }
-    const row = {date: S.sel, lift: BS.lift, load_kg: kg, mean_velocity: Math.round(v * 1000) / 1000, reps, method, confidence};
+    const row = {id: crypto.randomUUID(), date: S.sel, lift: BS.lift, load_kg: kg, mean_velocity: Math.round(v * 1000) / 1000, reps, method, confidence};
     const res = bsResult({...row, id: '_new'}); row.call = res.call || null;
+    // signed in: keep the video in the private app-files bucket at <user id>/bar-speed/<check id>/<uuid>.<ext>
+    if (method === 'video' && BS.file && SB_CFG && S.assets && await myAccount()) {
+      msg.textContent = 'Uploading video…';
+      try { row.video_path = (await S.assets.upload(BS.file, {feature: 'bar-speed', itemId: row.id})).id; }
+      catch (e) { console.warn('Myo: the bar speed video wasn’t saved', e); }
+    }
     await msAdd('bar_speed_checks', row); buzz(20);
     if (method === 'video') bsVideo(null); else renderBarSpeed();
     renderSession(); renderAll();
@@ -159,7 +166,7 @@ function renderBarSpeed(){
         if (!v.videoWidth) return;
         const k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), ox = (r.width - v.videoWidth * k) / 2, oy = (r.height - v.videoHeight * k) / 2;
         const dot = (p, c) => { g.beginPath(); g.arc(ox + p.x * k, oy + p.y * k, 6, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); };
-        (BS.plate || []).forEach(p => dot(p, '#2F9E96'));
+        (BS.plate || []).forEach(p => dot(p, '#B9A8FF'));
         BS.reps.forEach(rp => { dot(rp.bottom, '#e1c383'); if (rp.top) { dot(rp.top, '#91d5b0'); g.beginPath(); g.moveTo(ox + rp.bottom.x * k, oy + rp.bottom.y * k); g.lineTo(ox + rp.top.x * k, oy + rp.top.y * k); g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); } });
       };
       v.addEventListener('loadedmetadata', draw); v.addEventListener('seeked', draw); new ResizeObserver(draw).observe(stage);
@@ -219,15 +226,15 @@ function renderBsSteps(){
 }
 function bsCard(r){
   const c = el('div', 'sx-result'), res = bsResult(r);
-  c.append(el('span', 'muted', 'Last check, ' + liftName(r.lift) + ' ' + r.load_kg + ' kg, ' + fmtShort(r.date) + (r.method === 'device' ? ', VBT device' : ', video')));
+  c.append(el('span', 'eyebrow', 'Last check, ' + liftName(r.lift) + ' ' + r.load_kg + ' kg, ' + fmtShort(r.date) + (r.method === 'device' ? ', VBT device' : ', video')));
   const big = el('div', 'sx-big'); big.append(el('b', null, Number(r.mean_velocity).toFixed(2)), el('span', null, ' m/s')); c.appendChild(big);
   if (res.building != null) {
-    c.append(el('p', 'subhead', 'Building your baseline (' + Math.min(5, res.building + 1) + ' of 5)'), el('p', 'muted', 'Five checks at this load give Myo your usual speed. Until then it shows the number without a call.'));
+    c.append(el('p', 'subhead', 'Building your baseline (' + Math.min(5, res.building + 1) + ' of 5)'), el('p', 'muted', 'After five checks at this load, Myo compares against your usual speed.'));
   } else {
     const [h, t] = BS_CALL[res.call];
     const chip = el('span', 'sx-call sx-' + res.call, h);
     c.append(el('p', 'muted', pctTxt(res.d) + (res.d < 0 ? ' slower' : ' faster') + ' than your usual ' + res.mean.toFixed(2) + ' m/s'), chip, el('p', null, t),
-      el('p', 'note', 'The judges’ call: this is a signal, not an order. You make the final decision.'));
+      el('p', 'note', 'A signal, not an order. You make the call.'));
   }
   const del = sBtn('Remove this check', 'ghost', async () => { await msRemove('bar_speed_checks', r.id); renderSession(); renderAll(); });
   c.appendChild(del);
@@ -314,11 +321,11 @@ function renderMissed(){
     await msAdd('missed_lifts', {date: S.sel, lift: ML.lift, load_kg: kg > 0 ? kg : null, reason: k}); buzz(20);
     renderMissed(); if (k === 'nerves') startBreath();
   })));
-  box.append(el('p', 'muted', 'Missed a rep? Pick the likely reason and Myo gives you one thing to do next.'), row, why);
+  box.append(el('p', 'muted', 'Pick the likely reason for the miss.'), row, why);
   const out = el('div', 'ml-out'); out.setAttribute('aria-live', 'polite'); box.appendChild(out);
   if (ML.out) {
     const {reason, lift: l, load: kg} = ML.out;
-    if (reason === 'technique') out.append(el('b', null, 'One cue'), el('p', null, ML_CUE[l] || ML_CUE.other), el('p', 'muted', 'If it felt like a technique slip, not a strength one, you can repeat the same weight once.'));
+    if (reason === 'technique') out.append(el('b', null, 'One cue'), el('p', null, ML_CUE[l] || ML_CUE.other), el('p', 'muted', 'A technique slip? Repeat the weight once.'));
     if (reason === 'fatigue') out.append(el('b', null, 'Back off'), el('p', null, kg ? 'Drop to ' + kgRound(kg * .9) + '–' + kgRound(kg * .95) + ' kg for the rest of your sets, or end top sets for today.' : 'Drop the load 5–10% for the rest of your sets, or end top sets for today.'), el('p', 'muted', 'Fatigue misses rarely turn around in the same session.'));
     if (reason === 'nerves') { const b = el('div', 'ml-breath'); b.id = 'mlBreath'; out.append(el('b', null, '60-second reset'), b); }
   }
@@ -376,7 +383,7 @@ function renderRoutine(){
   const vid = bestSetVideo();
   if (vid) acts.appendChild(sBtn('Visualise your best set', 'pill', () => { RT = {mode: 'vis', vid, t0: performance.now()}; renderRoutine(); }));
   box.append(list, sField('Cue word', cue), acts);
-  if (!vid) box.appendChild(el('p', 'note', 'Add a set video to a workout in your log and Myo can replay your best set here, with your cue word on top.'));
+  if (!vid) box.appendChild(el('p', 'note', 'Add a set video in your log to replay your best set here.'));
 }
 // best set with a saved video: the heaviest load among logged sets that have one
 function bestSetVideo(){
@@ -395,7 +402,7 @@ function renderRoutinePlay(box){
     rtTimer = setInterval(() => { const s = 60 - (performance.now() - RT.t0) / 1000; if (s <= 0) stop(); else left.textContent = Math.ceil(s) + ' s left'; }, 500);
     return;
   }
-  const steps = rtSteps(), panel = el('div', 'rt-play'), n = el('span', 'muted'), t = el('b', 'rt-step'), bar = el('div', 'rt-bar'), fill = el('i');
+  const steps = rtSteps(), panel = el('div', 'rt-play'), n = el('span', 'eyebrow'), t = el('b', 'rt-step'), bar = el('div', 'rt-bar'), fill = el('i');
   bar.appendChild(fill); panel.append(n, t, bar); box.append(panel, sBtn('Stop', 'ghost', stop));
   panel.setAttribute('aria-live', 'polite');
   let shown = -1;
@@ -426,26 +433,28 @@ function renderBudget(){
   box.append(head, bar);
   const r = BYDATE[S.sel], amber = r && r.recovery < 67;
   if (used >= b && amber) box.appendChild(el('p', 'sx-warn-line', 'Budget spent and readiness is ' + (r.recovery < 34 ? 'coral' : 'amber') + ' (' + r.recovery + '%). Keep today’s sets under RPE 8.'));
-  else if (used >= b) box.appendChild(el('p', 'muted', 'Budget spent for this week. Extra heavy sets are fine on a green day, but they add up.'));
+  else if (used >= b) box.appendChild(el('p', 'muted', 'Heavy sets used this week.'));
   const set = sInput('number', {min: '4', max: '40', step: '1', inputmode: 'numeric'}); set.value = b;
   set.onchange = () => { MS.routine = {...(MS.routine || {}), budget: clamp(Number(set.value) || 12, 4, 40)}; msSave(); renderBudget(); };
   const row = el('div', 'sx-row'); row.append(sField('Weekly budget (sets)', set)); box.appendChild(row);
-  box.appendChild(el('p', 'note', 'Counted from your workout log and Google Sheets, Monday to Sunday.'));
+  box.appendChild(el('p', 'note', 'Monday to Sunday, from your log and Sheets.'));
 }
 
 /* ═════ 6.8 Confidence log and burnout watch ═════ */
 function renderConfidence(){
   const box = $('cfBody'); if (!box) return; box.replaceChildren();
-  const today = rowsOn('confidence_entries', S.sel)[0];
-  const q = el('p', 'subhead', 'How confident do you feel about your next heavy day?');
+  // asked while logging a lift, for the day the workout is logged on
+  const day = ($('w-date') && $('w-date').value) || S.sel;
+  const today = rowsOn('confidence_entries', day)[0];
+  const q = el('p', 'subhead', 'How confident did you feel under the bar today?');
   const row = el('div', 'cf-row'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Confidence, 1 to 5');
   ['Not at all', 'A little', 'Somewhat', 'Confident', 'Very'].forEach((n, k) => {
-    const b = sBtn(String(k + 1), 'cf-btn', async () => { if (today) await msPatch('confidence_entries', today.id, {rating: k + 1}); else await msAdd('confidence_entries', {date: S.sel, rating: k + 1}); buzz(15); renderSession(); });
+    const b = sBtn(String(k + 1), 'cf-btn', async () => { if (today) await msPatch('confidence_entries', today.id, {rating: k + 1}); else await msAdd('confidence_entries', {date: day, rating: k + 1}); buzz(15); renderConfidence(); });
     b.setAttribute('aria-pressed', String(!!today && today.rating === k + 1)); b.setAttribute('aria-label', (k + 1) + ', ' + n); b.title = n; row.appendChild(b);
   });
   const ends = el('div', 'cf-ends'); ends.append(el('span', null, 'Not at all'), el('span', null, 'Very'));
   box.append(q, row, ends);
-  if (today) box.appendChild(el('p', 'muted', 'Saved for ' + fmtShort(S.sel) + '. It shows in Trends.'));
+  if (today) box.appendChild(el('p', 'muted', 'Saved for ' + fmtShort(day) + '.'));
   const bw = burnoutWatch(); if (bw) { const c = el('div', 'sx-care'); c.append(el('b', null, bw[0]), el('p', null, bw[1])); box.appendChild(c); }
 }
 // Burnout watch: confidence and readiness both falling for a sustained stretch. Supportive, never a label.
@@ -463,7 +472,7 @@ function burnoutWatch(){
 function renderConfTrend(){
   const box = $('cfTrend'); if (!box) return; box.replaceChildren();
   const rows = MS.rows.confidence_entries.slice().sort((a, b) => a.date < b.date ? -1 : 1);
-  if (!rows.length) { box.appendChild(el('p', 'empty', 'Answer the confidence question in Session mode after a training day and it shows up here.')); return; }
+  if (!rows.length) { box.appendChild(el('p', 'empty', 'Confidence ratings from Session mode show up here.')); return; }
   const days = Number(S.range) || null;   // 30, 90, or 0 for All
   const from = days ? addDays(TODAY, -days + 1) : rows[0].date, list = rows.filter(r => r.date >= from);
   const W = 600, H = 140, P = 22, span = Math.max(1, (pD(TODAY) - pD(from)) / 864e5);
@@ -496,7 +505,7 @@ function renderMeet(){
   const box = $('mtBody'); if (!box) return; box.replaceChildren();
   const m = nextMeet();
   if (!m || MT.adding) {
-    if (!m && !MT.adding) { box.append(el('p', 'muted', 'Add your next meet to get a meet-week plan, attempt ranges and a gentle check-in afterwards.'), sBtn('Add a meet', 'primary', () => { MT.adding = true; renderMeet(); })); return; }
+    if (!m && !MT.adding) { box.append(el('p', 'muted', 'Add your next meet for a meet-week plan and attempt ranges.'), sBtn('Add a meet', 'primary', () => { MT.adding = true; renderMeet(); })); return; }
     const f = document.createElement('form'); f.className = 'mt-form'; f.noValidate = true;
     const name = sInput('text', {maxlength: '80', required: '', placeholder: 'e.g. Regional Open'}), date = sInput('date', {required: '', min: TODAY}), wi = sInput('datetime-local', {});
     const msg = el('p', 'msgline');
@@ -528,11 +537,11 @@ function renderMeet(){
   }
   if (days < 0 && days >= -7) {
     const today = MS.rows.meet_checkins.find(c => c.meet_id === m.id && c.date === TODAY);
-    const ck = el('div', 'mt-check'); ck.append(el('p', 'subhead', 'Post-meet check-in'), el('p', 'muted', 'A gentle check on how you’re doing for the week after the meet.'));
+    const ck = el('div', 'mt-check'); ck.append(el('p', 'subhead', 'Post-meet check-in'), el('p', 'muted', 'How you’re doing the week after the meet.'));
     const pick = (label, key) => { const g = el('div', 'cf-row'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); for (let i = 1; i <= 5; i++) { const b = sBtn(String(i), 'cf-btn'); b.setAttribute('aria-pressed', String(!!today && today[key] === i)); b.onclick = async () => { const cur = MS.rows.meet_checkins.find(c => c.meet_id === m.id && c.date === TODAY); if (cur) await msPatch('meet_checkins', cur.id, {[key]: i}); else await msAdd('meet_checkins', {meet_id: m.id, date: TODAY, mood: key === 'mood' ? i : 3, energy: key === 'energy' ? i : 3}); renderMeet(); }; g.appendChild(b); } return g; };
     ck.append(el('span', 'bxlab', 'Mood'), pick('Mood, 1 to 5', 'mood'), el('span', 'bxlab', 'Energy'), pick('Energy, 1 to 5', 'energy'));
     const rows = MS.rows.meet_checkins.filter(c => c.meet_id === m.id);
-    if (rows.length >= 3 && rows.slice(-3).every(c => c.mood <= 2)) ck.appendChild(el('p', 'sx-care', 'A flat week after a meet is common. If it lingers, talk it over with your coach or someone you trust.'));
+    if (rows.length >= 3 && rows.slice(-3).every(c => c.mood <= 2)) ck.appendChild(el('p', 'sx-care', 'A flat week after a meet is common. If it lingers, talk to your coach or someone you trust.'));
     box.appendChild(ck);
   }
   box.appendChild(sBtn('Remove this meet', 'ghost', async () => { if (!confirm('Remove ' + m.name + ' and its check-ins?')) return; for (const c of MS.rows.meet_checkins.filter(c => c.meet_id === m.id)) await msRemove('meet_checkins', c.id); await msRemove('meets', m.id); renderSession(); }));
@@ -586,8 +595,17 @@ function renderCnsExtras(){
 }
 
 /* ---------- render everything in this module ---------- */
+
+/* ═════ Lift video analysis (src/lift.js, loaded on demand) ═════ */
+function mountLift(){
+  const box = $('laBody'); if (!box || box.dataset.ready || !window.MyoLiftImport) return;
+  box.dataset.ready = '1';
+  const getToken = async () => { const c = sbClient(); if (!c) return null; const s = (await c.auth.getSession()).data.session; return s ? s.access_token : null; };
+  window.MyoLiftImport().then(m => m.mount(box, {getToken})).catch(() => { box.dataset.ready = ''; box.textContent = 'Lift video analysis couldn’t load. Reload the page to try again.'; });
+}
 function renderSession(){
-  renderBudget(); renderConfidence(); renderMeet(); renderTap(); renderCnsExtras(); renderConfTrend();
+  mountLift();
+  renderBudget(); renderConfidence(); renderTap(); renderCnsExtras(); renderConfTrend();
   // the busy parts keep their in-progress state; only redraw them when nothing is being marked or played
   if (!BS.file) renderBarSpeed();
   if (!RT) renderRoutine();

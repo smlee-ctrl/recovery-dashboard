@@ -8,6 +8,8 @@ window.MyoFX = (function(){
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
   const PAD = 14; // canvas bleed around the pill, for shadows and ripples
+  function onScreen(el, cb){ if (!('IntersectionObserver' in window)) { cb(true); return () => {}; } const io = new IntersectionObserver(([e]) => cb(e.isIntersecting)); io.observe(el); return () => io.disconnect(); }
+  // shaders for the water pill (restored: they went missing, which turned the tab bar glass off)
   const NV_VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const NV_FRAG = [
     'precision highp float;',
@@ -53,7 +55,7 @@ window.MyoFX = (function(){
     ' gl_FragColor=vec4(c,a);',
     '}'
   ].join('\n');
-  function onScreen(el, cb){ if (!('IntersectionObserver' in window)) { cb(true); return () => {}; } const io = new IntersectionObserver(([e]) => cb(e.isIntersecting)); io.observe(el); return () => io.disconnect(); }
+
   function water(cv, drop, o){
     o = Object.assign({dark: true, rad: () => 999}, o || {});
     const s = {a: {x: 0, v: 0}, b: {x: 0, v: 0}, sy: {s: 1, v: 0}, lead: 0, lagFrom: 0, sats: [], rips: [], t: {x: 0, cy: 0, q: 0, r: 21}, q: 0,
@@ -61,12 +63,12 @@ window.MyoFX = (function(){
     const reduce = () => RMQ.matches;
     (function initGL(){
       const g = cv.getContext('webgl', {premultipliedAlpha: true, alpha: true, antialias: false}); if (!g) return;
-      const sh = (t, src) => { const x = g.createShader(t); g.shaderSource(x, src); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) { console.warn(g.getShaderInfoLog(x)); return null; } return x; };
+      const sh = (t, src) => { const x = g.createShader(t); g.shaderSource(x, src); g.compileShader(x); return g.getShaderParameter(x, g.COMPILE_STATUS) ? x : null; };
       const vs = sh(g.VERTEX_SHADER, NV_VERT), fs = sh(g.FRAGMENT_SHADER, NV_FRAG); if (!vs || !fs) return;
       const p = g.createProgram(); g.attachShader(p, vs); g.attachShader(p, fs); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) return;
       g.useProgram(p); const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
       const loc = g.getAttribLocation(p, 'a'); g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
-      const u = {}; ['uRes', 'uDpr', 'uTime', 'uPill', 'uRad', 'uBlob', 'uSy', 'uRip', 'uMouse', 'uDark', 'uAmb'].forEach(n => { u[n] = g.getUniformLocation(p, n) || g.getUniformLocation(p, n + '[0]'); });
+      const u = {}; ['uRes', 'uDpr', 'uTime', 'uPill', 'uRad', 'uBlob', 'uSy', 'uRip', 'uMouse', 'uDark', 'uAmb'].forEach(n => u[n] = g.getUniformLocation(p, n));
       s.glc = {gl: g, u};
     })();
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); s.glc = null; if (o.onLost) o.onLost(); });
