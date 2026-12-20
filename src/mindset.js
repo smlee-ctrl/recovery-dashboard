@@ -568,7 +568,7 @@ setView = function(v, detail){
 };
 
 const _renderAllMind = renderAll;
-renderAll = function(){ _renderAllMind(); renderMindsetAll(); };
+renderAll = function(){ mpDemoSeed(); _renderAllMind(); renderMindsetAll(); };
 
 const _coachContextMind = coachContext;
 coachContext = function(){
