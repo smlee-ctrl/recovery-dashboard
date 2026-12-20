@@ -1,5 +1,6 @@
 import React, {useEffect, useId, useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {CNSExplorer} from './cns/CNSExplorer.jsx';
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -210,32 +211,35 @@ function Home({model}) {
   const [saved, setSaved] = useState('');
   return (
     <div className="ah-home">
-      <ReadinessHero
-        value={model.recovery}
-        label="Today"
-        status={model.status}
-        interpretation={model.interpretation}
-        actionLabel={model.actionLabel}
-        onAction={model.onAction}
-      />
-      <div className="ah-metrics">
-        {(model.metrics || []).map(m => <MetricCard key={m.title} {...m} />)}
+      <CNSExplorer metrics={model.cnsMetrics} />
+      <div className="ah-home-side">
+        <ReadinessHero
+          value={model.recovery}
+          label="Today"
+          status={model.status}
+          interpretation={model.interpretation}
+          actionLabel={model.actionLabel}
+          onAction={model.onAction}
+        />
+        <div className="ah-metrics">
+          {(model.metrics || []).map(m => <MetricCard key={m.title} {...m} />)}
+        </div>
+        <div className="ah-split">
+          <InsightCard title="What is influencing recovery" body={model.influence} source={model.influenceSource} />
+          <MentalCheckInCard value={model.checkin} saved={saved} onSave={async draft => {
+            const msg = model.onCheckin ? await model.onCheckin(draft) : '';
+            setSaved(msg || 'Check-in saved.');
+          }} />
+        </div>
+        <DashboardSection>
+          <SectionHeader title="More detail" description="Secondary metrics and recent history." />
+          <AccordionGroup items={[
+            {id: 'trend', title: 'Recovery trend', content: <TrendChart title="Recovery, last 14 days" points={model.trend || []} unit="%" />},
+            {id: 'cns', title: 'Nervous system estimate', content: <p>{model.cnsDetail || 'No nervous system estimate for this day.'}</p>},
+            {id: 'next', title: 'What to do next', content: <p>{model.nextDetail || model.interpretation}</p>}
+          ]} />
+        </DashboardSection>
       </div>
-      <div className="ah-split">
-        <InsightCard title="What is influencing recovery" body={model.influence} source={model.influenceSource} />
-        <MentalCheckInCard value={model.checkin} saved={saved} onSave={async draft => {
-          const msg = model.onCheckin ? await model.onCheckin(draft) : '';
-          setSaved(msg || 'Check-in saved.');
-        }} />
-      </div>
-      <DashboardSection>
-        <SectionHeader title="More detail" description="Secondary metrics and recent history." />
-        <AccordionGroup items={[
-          {id: 'trend', title: 'Recovery trend', content: <TrendChart title="Recovery, last 14 days" points={model.trend || []} unit="%" />},
-          {id: 'cns', title: 'Nervous system estimate', content: <p>{model.cnsDetail || 'No nervous system estimate for this day.'}</p>},
-          {id: 'next', title: 'What to do next', content: <p>{model.nextDetail || model.interpretation}</p>}
-        ]} />
-      </DashboardSection>
     </div>
   );
 }
@@ -248,4 +252,4 @@ export function mountDashboard(host, model) {
   root.render(<Home model={model} />);
 }
 
-if (typeof window !== 'undefined') window.MyoDashboard = {mountDashboard, ReadinessHero, MetricCard, Accordion, AccordionGroup, MentalCheckInCard, InsightCard, TrendChart, SectionHeader, DashboardSection};
+if (typeof window !== 'undefined') window.MyoDashboard = {mountDashboard, ReadinessHero, MetricCard, Accordion, AccordionGroup, MentalCheckInCard, InsightCard, TrendChart, SectionHeader, DashboardSection, CNSExplorer};

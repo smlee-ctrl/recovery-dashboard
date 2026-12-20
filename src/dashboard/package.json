@@ -1,6 +1,7 @@
 {
   "name": "myo-dashboard-react",
   "private": true,
+  "type": "module",
   "description": "Builds src/dashboard-react.js, the React dashboard components used by Recovery and Mindset.",
   "scripts": {
     "build": "esbuild Dashboard.jsx --bundle --format=esm --minify --jsx=automatic --target=es2020 --legal-comments=none --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../dashboard-react.js"
