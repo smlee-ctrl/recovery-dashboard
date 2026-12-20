@@ -2687,18 +2687,12 @@ function confirmButton(btn, label, action){
 }
 confirmButton($('whoopRemove'), 'Remove imported WHOOP data', () => removeSource('whoop'));
 confirmButton($('appleRemove'), 'Remove Apple Health data', () => removeSource('apple'));
-// the welcome card's buttons open the same file pickers, then show Connections, where progress and errors appear
-const welcomeImport = id => () => { $(id).click(); setView('trends'); requestAnimationFrame(() => $('connect').scrollIntoView({block: 'start'})); };
-$('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
-$('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
-$('welcomeSignBtn').addEventListener('click', () => sbSignIn());
 // sample data on or off: rebuilds every screen from the made-up days, or back from your own
 function setDemo(on){
   DEMO.on = !!on; try { if (on) localStorage.setItem('myo.demo', '1'); else localStorage.removeItem('myo.demo'); } catch (e) {}
   buildData(); S.sel = LASTW; renderAll(); renderPatterns(); renderConnections();
 }
 window.MyoDemo = {set: setDemo, get on(){ return DEMO.on; }};
-$('welcomeDemo').addEventListener('click', () => setDemo(true));
 $('demoOff').addEventListener('click', () => setDemo(false));
 $('youDemo').addEventListener('click', () => setDemo(!DEMO.on));
 $('whoopFile').addEventListener('change', async e => {
@@ -3795,12 +3789,9 @@ if (window.MyoFX) {
 $('room').addEventListener('error', () => $('room').remove()); // no photo: the warm background colour shows instead
 
 // ---------- render ----------
-// First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
 function renderWelcome(){
-  $('welcome').hidden = DEMO.on || WD.length > 0 || Object.keys(APPLE.days).length > 0;
   $('demoBar').hidden = !DEMO.on;
   const t = $('youDemo'); if (t) t.setAttribute('aria-checked', String(DEMO.on));
-  $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
 }
 
 // ---------- recovery companion ----------

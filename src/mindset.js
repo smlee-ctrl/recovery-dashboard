@@ -641,6 +641,13 @@ function dashModel(){
     },
     trend,
     cnsDetail: cns && cns.cog != null ? 'CNS estimate ' + Math.round(cns.cog) + '%. This is estimated from HRV, resting heart rate and sleep, not a brain measurement.' : 'No nervous system estimate for this day.',
+    cnsMetrics: {
+      estimate: cns && cns.cog != null ? cns.cog : null,
+      recovery: rec,
+      sleep: r && r.asleep != null ? hm(r.asleep) : null,
+      hrv: r && r.hrv != null ? r.hrv : null,
+      rhr: r && r.rhr != null ? r.rhr : null
+    },
     nextDetail: readinessAdvice(rec, ment, check && check.stress),
     mental: ment
   };
