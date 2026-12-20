@@ -2060,8 +2060,10 @@ button.my-switch{cursor:pointer;padding:0}button.my-switch:disabled{opacity:.4;c
 .ns-hero-load{background:linear-gradient(130deg,rgba(245,147,132,.2),rgba(225,195,131,.06) 70%),rgba(43,40,37,.34)}
 .ns-tint-blue{background:linear-gradient(130deg,rgba(125,155,255,.14),rgba(145,213,176,.04) 70%),rgba(43,40,37,.34)}
 .ns-tint-amber{background:linear-gradient(130deg,rgba(225,195,131,.16),rgba(245,147,132,.04) 70%),rgba(43,40,37,.34)}
-.ns-herobody{display:grid;grid-template-columns:168px minmax(0,1fr);gap:22px;align-items:center;margin-top:6px}
-.ns-ringwrap{position:relative;width:168px;height:168px}
+.ns-herobody{display:grid;grid-template-columns:164px minmax(0,1fr);gap:22px;align-items:center;margin-top:6px}
+.ns-ringwrap{position:relative;width:164px;height:164px}
+.ns-ringwrap .dgauge,.ns-ringwrap .gauge{width:100%;max-width:none}
+.ns-ringwrap .gauge-readout span{font-size:10px;font-weight:600}
 .ns-ringwrap .ns-big{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2px}
 .ns-ringwrap .ns-big b{font-size:56px}
 .ns-ring{width:168px;height:168px}
@@ -2109,6 +2111,7 @@ button.my-switch{cursor:pointer;padding:0}button.my-switch:disabled{opacity:.4;c
   .ns-l,.ns-t,.ns-m,.ns-w{grid-column:1 / -1;grid-row:auto}.ns-s{grid-column:span 1}
   .ns-herobody{grid-template-columns:120px minmax(0,1fr);gap:14px}
   .ns-ringwrap,.ns-ring{width:120px;height:120px}.ns-ringwrap .ns-big b{font-size:40px}
+  .ns-ringwrap .gauge-readout span{font-size:9.5px}
   .ns-rec{flex-direction:column}
 }
 /* ---------- desktop shell (src/desk.js; Figma myo-designs, 1440 wide) ---------- */

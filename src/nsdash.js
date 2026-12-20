@@ -160,9 +160,14 @@ const NS_CARDS = {
     const kind = id === 'overview' || id === 'brain' || id === 'autonomic' ? 'estimate' : 'estimate';
     const c = nsCard('l', id === 'overview' ? 'Overall CNS readiness' : id === 'brain' ? 'Neural recovery' : id === 'autonomic' ? 'Autonomic balance' : 'Estimated ' + NS_NAME[id].toLowerCase() + ' recovery', kind, 'ns-hero ns-hero-' + (id === 'overview' || id === 'brain' || id === 'autonomic' ? 'calm' : 'load'));
     const body = el('div', 'ns-herobody'), ringW = el('div', 'ns-ringwrap');
-    ringW.append(nsRing(v, 168, nsCol(v)), nsBig(v == null ? '—' : String(Math.round(v)), v == null ? '' : 'of 100'));
+    const ringSize = id === 'overview' ? 164 : 124;
+    const ringCol = id === 'brain' ? '#3de0b5' : id === 'lumbar' ? '#ff5e8a' : id === 'overview' ? '#ffb547' : nsCol(v);
+    const ringLab = id === 'brain' && v != null && v >= 67 ? 'Steady' : nsStatus(v);
+    const ring = sigRing(v == null ? 0 : v / 100, v == null ? '—' : String(Math.round(v)), ringLab, ringCol, ringSize);
+    const ringLabel = ring.querySelector('.dg-lab'); if (ringLabel && ringSize < 150) ringLabel.style.fontSize = (10 * 300 / ringSize) + 'px';
+    ringW.append(ring);
     const txt = el('div', 'ns-herotxt'), dl = nsDelta(v, C.scY[id]);
-    txt.append(el('h4', null, nsStatus(v)));
+    txt.append(el('h4', null, ringLab));
     if (dl) txt.append(el('span', 'ns-delta ' + dl[1], dl[0]));
     txt.append(el('p', null, nsExplain(C, id)));
     body.append(ringW, txt); c.appendChild(body);
@@ -178,7 +183,7 @@ const NS_CARDS = {
   },
   factor(C, f){
     const v = C.B ? C.B.s[f] : null, c = nsCard('l', NS_SYSNAME[f], 'estimate', 'ns-hero ns-hero-calm'), body = el('div', 'ns-herobody'), ringW = el('div', 'ns-ringwrap');
-    ringW.append(nsRing(v, 168, nsCol(v)), nsBig(v == null ? '—' : String(Math.round(v)), v == null ? '' : 'of 100'));
+    ringW.append(sigRing(v == null ? 0 : v / 100, v == null ? '—' : String(Math.round(v)), nsStatus(v), nsCol(v), 124));
     const By = brainScores(addDays(C.d, -1)), dl = nsDelta(v, By ? By.s[f] : null), txt = el('div', 'ns-herotxt');
     txt.append(el('h4', null, nsStatus(v))); if (dl) txt.append(el('span', 'ns-delta ' + dl[1], dl[0]));
     txt.append(el('p', null, C.B ? C.B.why[f] : 'Needs that morning’s WHOOP data.'));
