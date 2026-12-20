@@ -1,53 +1,54 @@
-# Recovery Dashboard
+# Myo
 
-A WHOOP-based recovery dashboard concept by SeungMin Lee: Oura-style readiness, sleep and strain scores, a muscle fatigue body map, an estimated stress and brain view, and food, workout and sleep logging.
+Myo is a physical and mental performance platform for strength athletes. It combines wearable recovery, nervous-system estimates, training logs, sport psychology tools, and an AI coach.
 
-## Features
+This repository is the live Myo app. GitHub `main` had fallen behind the production Vercel deployment, so this branch starts from that live source and then adds the mindset and readiness work.
 
-- **Readiness, sleep, strain and stress widgets**: liquid-glass tiles you can press and hold to drag, and resize from the right edge
-- **Under-recovery analysis**: when readiness drops below 67, lists the likely causes (HRV, resting HR, sleep debt, strain, temperature)
-- **Muscle readiness map**: front and back anatomy with 18 muscle groups, fatigue modelled from logged lifts, synapse animation, and a hover thermal lens
-- **Stress and brain view**: estimated from heart rate variability, resting heart rate, breathing and sleep. WHOOP does not measure brain activity, so these are estimates.
-- **Logging**: food (full macros), workouts (lifts with load / RPE / reps, coach selection, set videos) and sleep (feel + notes)
-- **Imports**: WHOOP CSV/ZIP export and Apple Health `export.xml`
+## What changed
+
+- Recovery and readiness combines the old Recovery and CNS views, with Overview, Physical, Nervous system, and History.
+- Mindset and performance adds daily mental check-ins, competition preparation, a mental training library, a performance journal, and cautious pattern insights.
+- Performance readiness shows physical and mental readiness as two separate scores.
+- Myo Coach now receives wearable measurements, training estimates, and user-reported psychological data, and is instructed not to diagnose.
 
 ## Run it
 
-It's a single static page with no build step required.
-
 ```bash
-open index.html          # macOS
-# or serve it
+./build.sh
 python3 -m http.server 8000
 ```
 
-Liquid-glass refraction renders fully in Chromium browsers (Chrome, Edge, Arc). Safari and Firefox get a frosted fallback.
+Open `http://localhost:8000`. Use sample data from the welcome card if you want every screen filled without an account.
 
-## Saving data
+## Apply the Supabase migration
 
-The page was built as a Claude artifact. Logs, layout, imports and videos are saved through the artifact runtime (`window.claude`). Opened anywhere else, the dashboard and analysis still work, but new entries reset on reload. To keep data on your own host, replace `connect()`, `addLog()`, `savePrefs()` and `persistSource()` in `src/app.js` with localStorage or a backend.
+The existing `rd_docs` store, auth, notes, calendar, and session-mode tables stay as they are.
 
-## Project layout
+1. Open the Supabase SQL editor for the Myo project.
+2. Run `supabase/migrations/20261108000000_recovery_dashboard.sql` if that baseline is not already applied.
+3. Run `supabase/migrations/20261220000000_mindset_performance.sql`.
 
+The new migration is idempotent. It creates:
+
+- `mental_checkins`
+- `mental_exercise_completions`
+- `performance_journal`
+- `competition_routines`
+- `competition_reminders`
+- `psych_goals`
+- `competition_prep`
+
+Every table uses row level security tied to `auth.uid()`. If the migration has not been applied yet, the app keeps working and stores new mindset records on the device until the tables exist.
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+./build.sh
 ```
-index.html        built page (ready to deploy)
-src/head.html     document head and CSS
-src/body.html     markup
-src/app.js        app logic
-src/fx.js         shared visual effects
-src/session.js    session and meet mode
-src/body/         3D body
-data/starter.json empty WHOOP table embedded in the public build
-build.sh          rebuilds index.html from src/ and data/
-```
 
-Type and spacing use four font-size tokens (12, 15, 17, 22px) and an 8-point spacing scale. The UI font is the Apple system stack.
+This is a static app with JavaScript syntax checks rather than a TypeScript compile.
 
-After editing anything in `src/` or `data/`, run `./build.sh`.
-
-## Credits
-
-- Stacked bars and the thermal lens are adapted from [Bencho](https://bencho.dev) components (MIT, see `THIRD_PARTY_LICENSES.md`)
-- [d3](https://d3js.org) (ISC) and [JSZip](https://stuk.github.io/jszip/) (MIT) loaded from cdnjs
-- Muscle anatomy is an original drawing inspired by the layout of muscle-map.com
-- Concept project, not affiliated with or endorsed by WHOOP, Oura or Apple
+Estimates are not medical advice. Psychological tools are for sport performance, not diagnosis or treatment.

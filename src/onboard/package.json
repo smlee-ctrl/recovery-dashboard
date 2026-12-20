@@ -1,0 +1,14 @@
+{
+  "name": "myo-onboard-react",
+  "private": true,
+  "description": "Builds src/onboard-react.js, the React onboarding that src/onboard.js loads on first visit.",
+  "scripts": {
+    "build": "esbuild Onboarding.jsx --bundle --format=esm --minify --jsx=automatic --target=es2020 --legal-comments=none --define:process.env.NODE_ENV=\\\"production\\\" --outfile=../onboard-react.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "motion": "^12.23.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  }
+}

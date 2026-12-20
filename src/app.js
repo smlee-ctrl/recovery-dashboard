@@ -14,16 +14,48 @@ const addDays = (s, n) => { const d = pD(s); d.setUTCDate(d.getUTCDate() + n); r
 const localToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const TODAY = localToday();
 // Imported sources replace or extend the built-in export.
-const IMPORT = {whoop: null, apple: null};
+const IMPORT = {whoop: null, apple: null, oura: null, garmin: null};
 let WD, BYDATE, SESS, DAYS, FIRST, LASTW, INS, APPLE = {days: {}, workouts: []}, REF = null;
+// ---------- sample data ----------
+// "Try with sample data" swaps every source for 60 made-up days ending today. Nothing here is real and
+// nothing is saved: the switch lives in this browser only, and the screens say "Sample data" while it is on.
+const DEMO = {on: false}; try { DEMO.on = localStorage.getItem('myo.demo') === '1'; } catch (e) {}
+function demoData(){
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));   // the shared helper is defined further down
+  const R = rng(20251203), rows = [], sessions = [], days = {}, n = 60;
+  // the last week follows the Figma screens; earlier days wander around the same usual values
+  const lastSleep = [414, 444, 468, 390, 426, 396, 372], lastRec = [78, 84, 90, 86, 80, 82, 72];
+  for (let i = n - 1; i >= 0; i--) {
+    const date = addDays(TODAY, -i), k = 6 - i, wk = k >= 0;
+    const asleep = wk ? lastSleep[k] : Math.round(430 + (R() - .5) * 70), need = 440;
+    // earlier sample nights vary bedtime more and include some drinks, so Insights has patterns to show
+    const alc = !wk && R() < .2, early = !wk && R() < .5;
+    const recovery = wk ? lastRec[k] : Math.round(clamp(80 + (R() - .5) * 22 + (asleep - 430) / 6 - (alc ? 9 : 0) + (early ? 3 : -2), 40, 96));
+    const hrv = i === 0 ? 48 : Math.round(47 + (recovery - 80) * .45 + (R() - .5) * 6 + (wk ? 0 : (early ? 3 : -3) - (alc ? 6 : 0))), rhr = i === 0 ? 52 : Math.round(51 - (recovery - 80) * .12 + (R() - .5) * 3);
+    const deep = i === 0 ? 81 : Math.round(asleep * (.19 + R() * .04)), rem = i === 0 ? 78 : Math.round(asleep * (.21 + R() * .05)), awake = i === 0 ? 22 : Math.round(14 + R() * 16);
+    const bed = i === 0 ? 41 / 60 : wk ? Math.round((-.15 + R() * .5) * 60) / 60 : Math.round((early ? -1.4 + R() * .8 : -.4 + R() * 1.6) * 60) / 60;
+    rows.push({date, recovery, rhr, hrv, temp: +(33.6 + (R() - .5) * .4).toFixed(2), resp: +(14.6 + (R() - .5) * .8).toFixed(1), strain: +(8 + R() * 8).toFixed(1),
+      sleepPerf: Math.round(100 * asleep / need), asleep, light: asleep - deep - rem, deep, rem, awake, need, debt: asleep < need - 40 ? Math.round((need - asleep) / 2) : 0,
+      eff: Math.round(88 + R() * 7), bed, alcohol: wk ? false : alc, caffeine: null, lateMeal: null, dairy: null});
+    if (R() < .45) sessions.push({date, strain: +(10 + R() * 6).toFixed(1), minutes: Math.round(40 + R() * 40)});
+    days[date] = {steps: Math.round(6000 + R() * 6000)};
+  }
+  // stress through today, 08:00 to 18:00 every 30 minutes, for the clarity page
+  const stressDay = []; for (let m = 0; m <= 600; m += 30) { const t = m / 600; stressDay.push({min: 480 + m, v: Math.round(clamp(52 - 30 * Math.sin(t * Math.PI * .9) + (t > .65 ? (t - .65) * 70 : 0) + (R() - .5) * 4, 0, 100))}); }
+  return {rows, sessions, apple: {days, workouts: [{date: addDays(TODAY, -1), type: 'Cycling', minutes: 46, hr: 128, start: '18:12', demo: true}], from: addDays(TODAY, -n + 1), to: TODAY}, stressDay};
+}
 function buildData(){
-  const byDate = {}; BUILTIN.rows.forEach(r => byDate[r.date] = {...r});
-  let sessions = BUILTIN.sessions.slice();
-  if (IMPORT.whoop) {
+  const DD = DEMO.on ? demoData() : null;
+  DEMO.stressDay = DD ? DD.stressDay : null;
+  const byDate = {}; (DD ? DD.rows : BUILTIN.rows).forEach(r => byDate[r.date] = {...r});
+  let sessions = DD ? DD.sessions : BUILTIN.sessions.slice();
+  if (IMPORT.whoop && !DD) {
     IMPORT.whoop.rows.forEach(r => byDate[r.date] = {...r});
     const dates = new Set(IMPORT.whoop.sessions.map(s => s.date)), from = IMPORT.whoop.from;
     sessions = sessions.filter(s => s.date < from && !dates.has(s.date)).concat(IMPORT.whoop.sessions);
   }
+  // Oura fills days WHOOP doesn't cover
+  if (IMPORT.oura && !DD) Object.entries(IMPORT.oura.days).forEach(([d, v]) => { if (!byDate[d]) byDate[d] = {date: d, ...v, src: 'oura'}; });
   WD = Object.values(byDate).sort((a, b) => a.date < b.date ? -1 : 1);
   WD.forEach((r, i) => {
     const p30 = WD.slice(Math.max(0, i - 30), i), l7 = WD.slice(Math.max(0, i - 6), i + 1);
@@ -34,7 +66,8 @@ function buildData(){
   });
   BYDATE = Object.fromEntries(WD.map(r => [r.date, r]));
   SESS = sessions;
-  APPLE = IMPORT.apple || {days: {}, workouts: []};
+  APPLE = DD ? DD.apple : IMPORT.apple || {days: {}, workouts: []};
+  if (IMPORT.garmin && !DD) APPLE = {...APPLE, workouts: APPLE.workouts.concat(IMPORT.garmin.workouts)};
   // With no WHOOP data yet (a new account), the dashboard still covers the last two weeks so logging works.
   LASTW = WD.length ? WD[WD.length - 1].date : TODAY;
   const appleDates = Object.keys(APPLE.days).sort();
@@ -89,7 +122,7 @@ const S = {
    Set videos go to a private Storage bucket, read back through short-lived signed links. */
 const SB_CFG = window.RD_CONFIG && window.RD_CONFIG.supabaseUrl && !(window.claude && window.claude.use) ? window.RD_CONFIG : null;
 let SB = null;
-function sbClient(){ if (!SB && SB_CFG && window.supabase) SB = window.supabase.createClient(SB_CFG.supabaseUrl, SB_CFG.supabaseKey); return SB; }
+function sbClient(){ if (!SB && SB_CFG) SB = window.supabaseClient || (window.supabase ? window.supabase.createClient(SB_CFG.supabaseUrl, SB_CFG.supabaseKey) : null); return SB; }   // src/supabaseClient.js makes the shared client
 function sbStore(uid){
   const T = () => SB.from('rd_docs'), listeners = new Map();
   const strip = p => p.replace(/^data\/users\/[^/]+\/?/, '');
@@ -113,14 +146,41 @@ function sbStore(uid){
   });
   return {doc: p => ref(strip(p))};
 }
-const sbAssets = uid => ({upload: async blob => {
-  const ext = ((blob.type || '').split('/')[1] || 'mp4').split(';')[0], id = uid + '/' + crypto.randomUUID() + '.' + ext;
-  const {error} = await SB.storage.from('videos').upload(id, blob, {contentType: blob.type || 'video/mp4'}); if (error) throw error;
+// Uploaded files live in the private "app-files" bucket at <user id>/<feature>/<item id>/<random id>.<ext>;
+// the path is what gets saved with the item (a workout entry's videoId). Set videos from before this
+// sit at <user id>/<file> in the older "videos" bucket, so the path's depth says which bucket it is in.
+const fileBucket = path => String(path).split('/').length > 2 ? 'app-files' : 'videos';
+const sbAssets = uid => ({upload: async (blob, where) => {
+  const ext = ((blob.type || '').split('/')[1] || 'mp4').split(';')[0].replace(/[^a-z0-9]/gi, '') || 'mp4';
+  const feature = (where && where.feature) || 'files', item = (where && where.itemId) || 'unsorted';
+  const id = uid + '/' + feature + '/' + item + '/' + crypto.randomUUID() + '.' + ext;
+  const {error} = await SB.storage.from('app-files').upload(id, blob, {contentType: blob.type || 'video/mp4'}); if (error) throw error;
   return {id, url: null, sizeBytes: blob.size, contentType: blob.type};
 }});
 function setVideoSrc(vd, id){
   if (!SB_CFG) { vd.src = '/_blob/' + id; return; }
-  if (SB) SB.storage.from('videos').createSignedUrl(id, 3600).then(({data}) => { if (data) vd.src = data.signedUrl; });
+  // private bucket: play through a signed link that lasts an hour
+  if (SB) SB.storage.from(fileBucket(id)).createSignedUrl(id, 3600).then(({data}) => { if (data) vd.src = data.signedUrl; });
+}
+// Remove stored files by path, from whichever bucket each one is in.
+async function removeFiles(c, paths){
+  for (const b of ['app-files', 'videos']) {
+    const ps = paths.filter(p => p && fileBucket(p) === b);
+    if (ps.length) { const {error} = await c.storage.from(b).remove(ps); if (error) throw error; }
+  }
+}
+// A stored file's name, linked to a one-hour signed URL (the bucket is private, so there is no public link).
+function fileLink(path, name){
+  const a = el('a', 'note', name); a.target = '_blank'; a.rel = 'noopener';
+  if (SB) SB.storage.from(fileBucket(path)).createSignedUrl(path, 3600).then(({data}) => { if (data) a.href = data.signedUrl; });
+  return a;
+}
+const filesOf = item => ((item && item.entries) || []).map(e => e.videoId).filter(Boolean);
+// After an item is deleted or edited, drop the files it no longer points to. The item is already saved,
+// so a failure here only leaves an unused file behind; it is reported in the console, not to the user.
+function dropFiles(paths){
+  if (!SB_CFG || !SB || !paths.length) return;
+  removeFiles(SB, paths).catch(e => console.warn('Myo: couldn’t remove old files', e));
 }
 // Sign-in: Google through Supabase when the project has it switched on, otherwise (or as well) a one-time email link.
 // The project's enabled providers are read first, so a switched-off provider never sends you to a bare error page.
@@ -133,7 +193,7 @@ async function sbProviders(){
 }
 const signReturn = () => location.origin + location.pathname;
 async function sbSignIn(){
-  const d = $('signin'), g = $('signinGoogle'), note = $('signinGoogleNote'); $('signinMsg').textContent = '';
+  const d = $('signin'), g = $('signinGoogle'), note = $('signinGoogleNote'); $('signinMsg').textContent = ''; if (!d.open) $('signinOk').hidden = true;
   if (!d.open) d.showModal();
   g.disabled = true; note.hidden = true;
   const p = await sbProviders();
@@ -141,55 +201,122 @@ async function sbSignIn(){
   note.textContent = p.google ? '' : 'Google sign-in isn’t switched on for this dashboard yet. Use an email link for now.';
   (p.google ? g : $('signinAddr')).focus();
 }
-$('signinGoogle').addEventListener('click', async () => {
-  const c = sbClient(); if (!c) return;
-  $('signinMsg').textContent = 'Opening Google…';
-  const {error} = await c.auth.signInWithOAuth({provider: 'google', options: {redirectTo: signReturn()}});
-  if (error) $('signinMsg').textContent = 'Couldn’t start Google sign-in: ' + error.message;
-});
-$('signinEmail').addEventListener('submit', async e => {
-  e.preventDefault();
-  const c = sbClient(), addr = $('signinAddr').value.trim(), msg = $('signinMsg');
+// Shared by the sign-in dialog and the last onboarding screen.
+async function sbGoogleGo(msg){
+  if (!sbClient()) return;
+  msg.textContent = 'Opening Google…';
+  const {error} = await window.signInWithGoogle(signReturn());   // src/supabaseClient.js
+  if (error) msg.textContent = 'Couldn’t start Google sign-in: ' + error.message;
+}
+async function sbEmailGo(input, btn, msg){
+  const c = sbClient(), addr = input.value.trim();
   if (!c) return;
-  if (!$('signinAddr').checkValidity()) { msg.textContent = 'Enter a full email address.'; $('signinAddr').focus(); return; }
-  $('signinSend').disabled = true; msg.textContent = 'Sending…';
+  if (!input.checkValidity() || !addr) { msg.textContent = 'Enter a full email address.'; input.focus(); return; }
+  btn.disabled = true; msg.textContent = 'Sending…';
   const {error} = await c.auth.signInWithOtp({email: addr, options: {emailRedirectTo: signReturn()}});
-  $('signinSend').disabled = false;
+  btn.disabled = false;
   msg.textContent = error ? 'Couldn’t send the link: ' + error.message : 'Check your inbox for a sign-in link. Open it on this device.';
-});
+}
+$('signinGoogle').addEventListener('click', () => sbGoogleGo($('signinMsg')));
+// Email and password: one form for both, switched by the Sign in / Create account control.
+let SIGN_MODE = 'in';
+function signMode(m, keepOk){
+  SIGN_MODE = m; $('signinMsg').textContent = '';
+  if (!keepOk) $('signinOk').hidden = true;
+  document.querySelectorAll('#signinMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('signinTitle').textContent = m === 'up' ? 'Create your Myo account' : 'Sign in to Myo';
+  $('signinPassBtn').textContent = m === 'up' ? 'Create account' : 'Sign in';
+  $('signinPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+}
+async function sbPasswordGo(){
+  const c = sbClient(), addr = $('signinAddr'), pw = $('signinPass'), btn = $('signinPassBtn'), msg = $('signinMsg');
+  if (!c) { msg.textContent = 'Sign-in isn’t available here.'; return; }
+  const email = addr.value.trim();
+  if (!email || !addr.checkValidity()) { msg.textContent = 'Enter a full email address.'; addr.focus(); return; }
+  if (pw.value.length < 6) { msg.textContent = 'Use a password of at least 6 characters.'; pw.focus(); return; }
+  btn.disabled = true; $('signinOk').hidden = true;
+  if (SIGN_MODE === 'up') {
+    msg.textContent = 'Creating your account…';
+    const {data, error} = await c.auth.signUp({email, password: pw.value, options: {emailRedirectTo: signReturn()}});
+    btn.disabled = false;
+    if (error) { msg.textContent = 'Couldn’t create your account: ' + error.message; return; }
+    // Never log in straight from sign-up. With email confirmation on (this project) there is no session anyway.
+    if (data.session) await c.auth.signOut().catch(() => {});
+    // Back to Sign in, same dialog: the email stays in its field, the password is cleared.
+    signMode('in', true); pw.value = '';
+    const ok = $('signinOk');
+    ok.textContent = 'Your account has been created. Please check your email and verify your address before logging in.';
+    ok.hidden = false; pw.focus();
+    return;
+  }
+  msg.textContent = 'Signing in…';
+  const {data, error} = await c.auth.signInWithPassword({email, password: pw.value});
+  btn.disabled = false;
+  if (error) {
+    msg.textContent = /confirm/i.test(error.message) ? 'Check your email and confirm your account before logging in.' : error.message;
+    return;
+  }
+  if (!data.session) { msg.textContent = 'Check your email and confirm your account before logging in.'; return; }
+  location.assign(location.origin + '/');   // only with a real session; the page connects the account when it loads
+}
+document.querySelectorAll('#signinMode button').forEach(b => b.addEventListener('click', () => signMode(b.dataset.mode)));
+$('signinEmail').addEventListener('submit', e => { e.preventDefault(); sbPasswordGo(); });
+$('signinSend').addEventListener('click', () => sbEmailGo($('signinAddr'), $('signinSend'), $('signinMsg')));
 // ---------- your data: download a copy, or delete everything (privacy policy, "Your choices") ----------
 async function myAccount(){
   const c = sbClient(); if (!c) return null;
   const sess = (await c.auth.getSession()).data.session; return sess ? {c, uid: sess.user.id, email: sess.user.email} : null;
 }
-async function myVideos(c, uid){
-  const {data, error} = await c.storage.from('videos').list(uid, {limit: 1000}); if (error) throw error;
-  return (data || []).map(f => uid + '/' + f.name);
+// Storage lists one folder at a time; folders come back with no id.
+async function listTree(c, bucket, prefix, depth){
+  const {data, error} = await c.storage.from(bucket).list(prefix, {limit: 1000}); if (error) throw error;
+  const out = [];
+  for (const f of data || []) { const p = prefix + '/' + f.name; if (f.id) out.push(p); else if (depth > 0) out.push(...await listTree(c, bucket, p, depth - 1)); }
+  return out;
 }
+async function myVideos(c, uid){ return (await listTree(c, 'app-files', uid, 2)).concat(await listTree(c, 'videos', uid, 0)); }
 $('dataDownload').addEventListener('click', async () => {
   const msg = $('dataMsg'), me = await myAccount(); if (!me) { msg.textContent = 'Sign in first.'; return; }
   msg.textContent = 'Gathering your data…';
   try {
     const {data, error} = await me.c.from('rd_docs').select('path,data,updated_at').eq('user_id', me.uid); if (error) throw error;
     const videos = await myVideos(me.c, me.uid);
+    const notes = (await me.c.from('notes').select('id,body,created_at,updated_at').eq('user_id', me.uid)).data || [];
     const session = {}; for (const t of MS_TABLES) { const r = await me.c.from(t).select('*').eq('user_id', me.uid); session[t] = r.error ? MS.rows[t] : r.data; }
-    const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), account: {email: me.email}, documents: data, session, setVideos: videos}, null, 2)], {type: 'application/json'});
+    const mindset = {}; if (typeof MP_TABLES !== 'undefined') for (const t of MP_TABLES) { const r = await me.c.from(t).select('*').eq('user_id', me.uid); mindset[t] = r.error ? MP.rows[t] : r.data; }
+    const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), account: {email: me.email}, documents: data, notes, session, mindset, setVideos: videos}, null, 2)], {type: 'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'myo-data-' + TODAY + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     msg.textContent = 'Downloaded ' + data.length + ' saved items' + (videos.length ? ' and a list of ' + videos.length + ' set videos' : '') + '.';
   } catch (e) { msg.textContent = 'Couldn’t gather your data: ' + (e.message || 'try again') + '.'; }
 });
 $('dataDelete').addEventListener('click', async () => {
   const msg = $('dataMsg'), me = await myAccount(); if (!me) { msg.textContent = 'Sign in first.'; return; }
-  if (!confirm('Delete all your Myo data?\n\nThis permanently removes your logs, imports, settings, coach history and set videos, then signs you out. It can’t be undone.')) return;
+  if (!confirm('Delete all your Myo data?\n\nThis permanently removes your logs, notes, imports, settings, coach history and set videos, then signs you out. It can’t be undone.')) return;
   msg.textContent = 'Deleting…';
   try {
     const videos = await myVideos(me.c, me.uid);
-    if (videos.length) { const {error} = await me.c.storage.from('videos').remove(videos); if (error) throw error; }
+    await removeFiles(me.c, videos);
     for (const t of ['meet_checkins'].concat(MS_TABLES.filter(t => t !== 'meet_checkins'))) await me.c.from(t).delete().eq('user_id', me.uid);   // tables not created yet just return an error
+    if (typeof MP_TABLES !== 'undefined') for (const t of MP_TABLES) await me.c.from(t).delete().eq('user_id', me.uid);
+    { const {error} = await me.c.from('notes').delete().eq('user_id', me.uid); if (error) throw error; }
     const {error} = await me.c.from('rd_docs').delete().eq('user_id', me.uid); if (error) throw error;
     try { localStorage.removeItem(MS_KEY); } catch (e) {}
     await me.c.auth.signOut(); location.reload();
   } catch (e) { msg.textContent = 'Couldn’t delete everything: ' + (e.message || 'try again') + '. Nothing else was changed after that point.'; }
+});
+// Delete the account itself, not only its data: remove set videos (storage needs its own API), then
+// public.delete_my_account() deletes the login, and every table row goes with it (on delete cascade).
+$('accountDelete').addEventListener('click', async () => {
+  const msg = $('dataMsg'), me = await myAccount(); if (!me) { msg.textContent = 'Sign in first.'; return; }
+  if (!confirm('Delete your Myo account?\n\nThis permanently deletes your login and everything in it: logs, imports, settings, coach history and set videos. It can’t be undone.')) return;
+  msg.textContent = 'Deleting your account…';
+  try {
+    const videos = await myVideos(me.c, me.uid);
+    await removeFiles(me.c, videos);
+    const {error} = await me.c.rpc('delete_my_account'); if (error) throw error;
+    try { localStorage.removeItem(MS_KEY); localStorage.removeItem('myo.onboarded'); } catch (e) {}
+    await me.c.auth.signOut().catch(() => {}); location.reload();
+  } catch (e) { msg.textContent = 'Couldn’t delete your account: ' + (e.message || 'try again') + '.'; }
 });
 // A failed sign-in comes back with the reason in the address; show it and tidy the address.
 (function signInErrors(){
@@ -205,7 +332,7 @@ function sbAcct(signedIn){
   const b = $('acct'); if (!SB_CFG) { b.hidden = true; return; }
   b.hidden = false; b.textContent = signedIn ? 'Sign out' : 'Sign in';
   b.onclick = signedIn ? async () => { await SB.auth.signOut(); location.reload(); } : sbSignIn;
-  if (WD) renderWelcome();
+  if (WD) { renderWelcome(); renderYou(); }
 }
 function sbNeedSignIn(){
   setStatus('off', 'Not saving'); sbAcct(false);
@@ -240,15 +367,18 @@ async function connect(){
   if (typeof msSync === 'function') msSync().catch(() => {});
   S.coachRef = db.doc('data/users/' + uid + '/coach');
   S.coachRef.get().then(d => { if (d.exists && !COACH.msgs.length) { COACH.msgs = (d.data().msgs || []).filter(m => m && m.role); renderCoach(); } }).catch(() => {});
+  S.memRef = db.doc('data/users/' + uid + '/memory'); memLoad();
+  if (SB_CFG && !CAL.live) appsCalBusy(true).catch(() => {});
   setStatus('on', 'Saved to your account');
   Object.entries(S.base).forEach(([k, col]) => {
     col.onSnapshot(snap => { S.logs[k] = snap.docs.map(d => ({id: d.id, ...d.data()})); renderAll(); },
       e => { setStatus('off', 'Lost connection to your log'); });
   });
-  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (pd.devices) applyDevices(pd.devices); if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
+  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.plan && typeof plRestore === 'function') plRestore(pd.plan); if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
   if (!SB_CFG) claude.use('assets').then(a => { S.assets = a; });
   const src = db.doc('data/users/' + uid + '/sources');
   S.srcCols = {whoop: src.collection('whoop'), apple: src.collection('apple'), calendar: src.collection('calendar')};
+  if (typeof loadWearables === 'function') loadWearables(src);
   try {
     const [ws, as] = await Promise.all([S.srcCols.whoop.get(), S.srcCols.apple.get()]);
     if (!ws.empty && !IMPORT.whoop) IMPORT.whoop = joinMonths(ws.docs.map(d => d.data()), 'whoop');
@@ -291,16 +421,17 @@ function savePrefs(){
   if (S.lazy && !S.base) { S.prefsDirty = true; ensureDb().then(ok => { if (ok) savePrefs(); }); return; }
   if (!S.prefsRef) return;
   clearTimeout(prefTimer);
-  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, devices: {...S.devices}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null}))}).catch(() => {}); }, 600);
+  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null})), plan: typeof plPrefs === 'function' ? plPrefs() : null}).catch(() => {}); }, 600);
 }
-async function addLog(kind, data){
+async function addLog(kind, data, id){   // id: optional, when files were already stored under it
   data.createdAt = new Date().toISOString(); await ensureDb();
-  if (S.base) { await S.base[kind].add(data); }
-  else { S.logs[kind].push({id: 'local-' + Date.now() + Math.random(), ...data}); renderAll(); }
+  if (S.base) { if (id) await S.base[kind].doc(id).set(data); else await S.base[kind].add(data); }
+  else { S.logs[kind].push({id: id || 'local-' + Date.now() + Math.random(), ...data}); renderAll(); }
 }
 async function delLog(kind, id){
   await ensureDb();
-  if (S.base && !String(id).startsWith('local-')) await S.base[kind].doc(id).delete();
+  const item = S.logs[kind].find(x => x.id === id);
+  if (S.base && !String(id).startsWith('local-')) { await S.base[kind].doc(id).delete(); dropFiles(filesOf(item)); }
   else { S.logs[kind] = S.logs[kind].filter(x => x.id !== id); renderAll(); }
 }
 
@@ -373,8 +504,8 @@ function gauge(frac, number, label, color, crown){
     <path d="${arcPath(150, 150, 118, A0, SWEEP)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9" stroke-linecap="round"/>
     ${p > 0.5 ? `<path class="arc" d="${arcPath(150, 150, 118, A0, p)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/>` : ''}
     ${crown ? '<path d="M136,74 l7,-10 l7,6 l7,-6 l7,10 z" fill="#fff"/>' : ''}
-    <text class="fs-display" x="150" y="158" text-anchor="middle" font-weight="600" fill="#fff"></text>
-    <text class="fs-body" x="150" y="188" text-anchor="middle" font-weight="500" fill="rgba(235,235,245,.62)"></text></svg>`;
+    <text x="150" y="168" text-anchor="middle" font-size="88" font-weight="300" fill="#fff" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text>
+    <text x="150" y="212" text-anchor="middle" font-size="22" font-weight="600" fill="#fff" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text></svg>`;
   const t = wrap.querySelectorAll('text'); t[0].textContent = number; t[1].textContent = label;
   wrap.querySelector('svg').setAttribute('aria-label', number + ', ' + label);
   return wrap;
@@ -395,6 +526,7 @@ function dgRows(){
 // o.size: the ring's width in px. With it, the centre type follows the Figma Dot Gauge: value Bold 56px (o.num to override),
 // unit SemiBold 16px muted, label SemiBold 11px faint, all scaled into the 300-unit viewBox.
 function dotGauge(frac, number, unit, label, color, o){
+  o = o || {size: 190};
   const id = 'dgglow' + (DG_N++), f = clamp(frac || 0, 0, 1);
   let off = '', on = '';
   dgRows().forEach(d => {
@@ -403,13 +535,21 @@ function dotGauge(frac, number, unit, label, color, o){
     else off += `<circle cx="${x}" cy="${y}" r="${(d.s * 0.6).toFixed(2)}" opacity="${(0.2 + d.o * 0.3).toFixed(2)}"/>`;
   });
   const wrap = el('div', 'gauge dgauge');
-  wrap.innerHTML = `<svg viewBox="0 0 300 300" role="img" aria-label="${number}${unit || ''}, ${label}"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <g class="dg-off" style="fill:#fff">${off}</g><g class="dg-on" style="fill:${color}" filter="url(#${id})">${on}</g></svg>`;
-  const read = el('div', 'gauge-readout');
-  read.append(el('b', null, String(number) + (unit || '')));
-  if (label) read.append(el('span', null, label));
-  wrap.append(read);
-  if (o && o.size) { wrap.classList.add('dgsized'); wrap.style.width = o.size + 'px'; }
+  wrap.innerHTML = `<svg viewBox="0 0 300 300" role="img"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g class="dg-off" style="fill:#fff">${off}</g><g class="dg-on" style="fill:${color}" filter="url(#${id})">${on}</g>
+    <text class="dg-num" x="150" y="148" text-anchor="middle"></text><text class="dg-lab" x="150" y="202" text-anchor="middle"></text></svg>`;
+  const t = wrap.querySelectorAll('text'); t[0].textContent = number;
+  if (unit) { const u = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); u.setAttribute('class', 'dg-unit'); u.textContent = unit; t[0].appendChild(u); }
+  t[1].textContent = label;
+  wrap.querySelector('svg').setAttribute('aria-label', number + (unit || '') + ', ' + label);
+  if (o && o.size) {
+    const k = 300 / o.size, num = (o.num || 48) * k;
+    wrap.classList.add('dgsized'); wrap.style.width = o.size + 'px';
+    t[0].setAttribute('y', String(150 + num * .3 - (label ? 6 * k : 0)));
+    t[0].style.cssText = `font-size:${num}px;font-weight:700;letter-spacing:${-1 * k}px`;
+    const u = t[0].querySelector('.dg-unit'); if (u) u.style.cssText = `font-size:${15 * k}px;font-weight:600;fill:var(--muted);letter-spacing:0`;
+    t[1].setAttribute('y', String(150 + num * .3 + 18 * k)); t[1].style.cssText = `font-size:${12 * k}px;font-weight:600;fill:var(--faint)`;
+  }
   return wrap;
 }
 function kv(pairs){ const d = el('div', 'kv'); pairs.forEach(([k, v]) => { const r = el('div'); r.append(el('span', null, k), el('b', null, v)); d.appendChild(r); }); return d; }
@@ -484,7 +624,7 @@ function renderWidgets(){
           body.appendChild(dotGauge(as.asleep / need, (as.asleep / 60).toFixed(1), 'h', 'hours asleep', '#7d9bff'));
           if (size !== 'S') { const t = el('div'); t.style.cssText = 'display:grid;gap:10px';
             const st = el('div', 'stages'); [['deep', 'var(--deep)'], ['rem', 'var(--rem)'], ['core', 'var(--light)']].forEach(([kk, c]) => { const i = el('i'); i.style.cssText = 'display:block;height:100%;background:' + c + ';width:' + (100 * (as[kk] || 0) / Math.max(1, as.asleep)) + '%'; st.appendChild(i); });
-            const items = [['Source', 'Apple Health']]; if (as.bed != null) items.push(['Fell asleep', clock(as.bed)]); if (as.deep || as.rem) items.push(['Deep, REM', hm(as.deep || 0) + ', ' + hm(as.rem || 0)]); if (sl && sl.rested) items.push(['How rested you felt', sl.rested + ' / 5']);
+            const items = [['Source', 'Apple Health']]; if (as.bed != null) items.push(['Fell asleep', clock(as.bed)]); if (as.deep || as.rem) items.push(['Deep and REM', hm(as.deep || 0) + ', ' + hm(as.rem || 0)]); if (sl && sl.rested) items.push(['How rested you felt', sl.rested + ' / 5']);
             t.append(el('p', 'headline', hm(as.asleep) + ' asleep'), st, kv(items)); body.appendChild(t); }
           return;
         }
@@ -495,7 +635,7 @@ function renderWidgets(){
       {
         const t = el('div', 'wdetail');
         const st = el('div', 'stages'); [['deep', 'var(--deep)'], ['rem', 'var(--rem)'], ['light', 'var(--light)']].forEach(([kk, c]) => { const i = el('i'); i.style.cssText = 'display:block;height:100%;background:' + c + ';width:' + (100 * (r[kk] || 0) / Math.max(1, r.asleep)) + '%'; st.appendChild(i); });
-        const rows = [['Needed', hm(r.need)], ['Fell asleep', clock(r.bed)]]; if (size !== 'S') rows.push(['Deep, REM', hm(r.deep) + ', ' + hm(r.rem)]);
+        const rows = [['Needed', hm(r.need)], ['Fell asleep', clock(r.bed)]]; if (size !== 'S') rows.push(['Deep and REM', hm(r.deep) + ', ' + hm(r.rem)]);
         t.append(el('p', 'subhead', hm(r.asleep) + ' asleep'), st, kv(rows));
         body.appendChild(t);
       }
@@ -510,7 +650,7 @@ function renderWidgets(){
     if (k === 'strain') {
       const ws = workOn(S.sel), v = r ? r.strain : null;
       const lab = v == null ? (ws.length ? ws.length + ' logged' : 'Day in progress') : v >= 18 ? 'All out' : v >= 14 ? 'Strenuous' : v >= 10 ? 'Moderate' : 'Light';
-      body.appendChild(dotGauge(v == null ? 0 : v / 21, v == null ? '—' : v.toFixed(1), '', v == null ? lab : 'of 21', 'var(--ok)', {size: 190, num: 36}));
+      body.appendChild(dotGauge(v == null ? 0 : v / 21, v == null ? '—' : v.toFixed(1), '', v == null ? lab : 'of 21', 'var(--ok)', {size: 190}));
       if (size === 'S') {
         // the 1-column card: what kind of day it was, what was logged and the training load
         const t = el('div', 'wdetail'), load = ws.reduce((a, w) => a + sessLoad(w), 0);
@@ -567,7 +707,7 @@ function causes(d){
   if (ft.water != null && ft.n >= 2 && ft.water < 1500) out.push({sev: 1.3, src: 'Your log', t: 'Low fluids', now: 'You logged ' + (ft.water / 1000).toFixed(1) + ' L of water yesterday.', ev: 'Running low on fluids raises resting heart rate, especially after training.', fix: 'Aim to spread water through the day, more around training.'});
   if (r && r.debt != null && r.debt >= 45) out.push({sev: r.debt >= 75 ? 2 : 1.2, src: 'WHOOP', t: 'Sleep debt', now: 'You carried ' + hm(r.debt) + ' of sleep debt into last night.', ev: 'Debt adds to tonight’s sleep need, so one short night makes the next one harder to cover.', fix: 'Add 30–60 minutes of sleep over the next few nights.'});
   if (r) { const td = r.temp != null && r.temp30 != null ? r.temp - r.temp30 : 0, rd = r.resp != null && r.resp30 != null ? r.resp - r.resp30 : 0;
-    if (td >= 0.5 || rd >= 1) out.push({sev: (td >= 0.8 || rd >= 1.5) ? 2.2 : 1.4, src: 'WHOOP', t: td >= 0.5 ? 'Temperature up' : 'Breathing rate up', now: (td >= 0.5 ? 'Skin temperature was ' + sgn(td, 1) + ' °C' : 'Respiratory rate was ' + sgn(rd, 1) + ' rpm') + ' against your 30-day average.', ev: 'This can follow hard training, a warm room, or illness.', fix: 'Rest if you feel unwell.'}); }
+    if (td >= 0.5 || rd >= 1) out.push({sev: (td >= 0.8 || rd >= 1.5) ? 2.2 : 1.4, src: 'WHOOP', t: td >= 0.5 ? 'Temperature up' : 'Breathing rate up', now: (td >= 0.5 ? 'Skin temperature was ' + sgn(td, 1) + ' °C' : 'Respiratory rate was ' + sgn(rd, 1) + ' rpm') + ' against your 30-day average.', ev: 'This can show up after very hard training, a hot room, or when your body is fighting something off.', fix: 'Check in with how you feel. If you feel run down, rest.'}); }
   if (sl && sl.tags && sl.tags.length) {
     const env = sl.tags.filter(t => ['noise', 'screens', 'hot', 'woke', 'travel'].includes(t));
     if (env.length) out.push({sev: 1.5 + 0.3 * Math.min(2, env.length - 1), src: 'Your sleep log', t: 'Disturbed night', now: 'You noted: ' + env.map(t => TAGNAME[t].toLowerCase()).join(', ') + '.', ev: r && r.eff != null ? 'Sleep efficiency was ' + r.eff + '%, with ' + hm(r.awake || 0) + ' awake in bed.' : 'Broken sleep cuts the deep and REM stages recovery relies on.', fix: env.includes('screens') ? 'Put screens away 30 minutes before bed.' : env.includes('hot') ? 'Cool the room a couple of degrees tonight.' : 'Try earplugs or a fan for steady background sound.'});
@@ -580,9 +720,9 @@ function renderWhy(){
   const r = BYDATE[S.sel], box = $('causes');
   applyLayout();
   box.replaceChildren();
-  if (!r || r.recovery >= 67) { box.appendChild(el('p', 'empty', 'This tile appears on mornings when Readiness is under 67. Place it where you want it to show up.')); return; }
+  if (!r || r.recovery >= 67) { box.appendChild(el('p', 'empty', 'Shows on mornings when Readiness is under 67.')); return; }
   const list = causes(S.sel);
-  if (!list.length) { box.appendChild(el('p', 'empty', 'No clear factors from last night. Stress, travel, or illness may not appear in this data.')); return; }
+  if (!list.length) { box.appendChild(el('p', 'empty', 'Nothing stands out from last night.')); return; }
   list.forEach(c => {
     const color = c.sev >= 2.5 ? 'var(--bad)' : c.sev >= 1.5 ? 'var(--warn)' : 'var(--muted)';
     const card = el('div', 'cause'); card.style.setProperty('--sev', color);
@@ -1005,10 +1145,8 @@ const BX_LONG = {skin: 'Skin', muscles: 'Muscle readiness', cns: 'Central nervou
 const BX_DEG = {front: 0, side: 90, back: 180};
 function bxLabels(){
   const v = BX.view ? BX.view[0].toUpperCase() + BX.view.slice(1) : 'Custom';
-  const sub = $('bxSub');
-  if (sub) sub.replaceChildren(el('span', null, BX_LONG[BX.layer]), el('span', null, v + ' view'));
-  const viewing = $('bxViewing');
-  if (viewing) viewing.replaceChildren(el('span', null, v + ' view'), el('span', null, BX_SHORT[BX.layer]));
+  if ($('bxSub')) $('bxSub').textContent = BX_LONG[BX.layer] + ', ' + v.toLowerCase() + ' view';
+  if ($('bxViewing')) $('bxViewing').textContent = 'Viewing: ' + v + ', ' + BX_SHORT[BX.layer];
   document.querySelectorAll('#bxView button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === BX.view)));
   document.querySelectorAll('#bxLayer button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === BX.layer)));
 }
@@ -1269,7 +1407,7 @@ function renderBrain(){
   cog.append(el('b', null, B.cog == null ? '—' : Math.round(B.cog)), el('span', null, 'Cognitive readiness'));
   const rg = REGIONS.find(x => x.id === S.region), sc = B.s[rg.id];
   const top = el('div', 'top'), tag = el('span', 'tag', sc == null ? 'No data' : Math.round(sc) + ', ' + (sc >= 67 ? 'Ready' : sc >= 34 ? 'Under some load' : 'Strained')); tag.style.background = sc == null ? 'rgba(255,255,255,.3)' : heatColor(sc);
-  top.append(el('h3', null, rg.name), el('p', 'muted', rg.area), tag);
+  top.append(el('h3', null, rg.name + ', ' + rg.area), tag);
   det.append(top, el('p', null, 'Handles ' + rg.fn + '.'), el('p', null, B.why[rg.id]), el('p', null, 'Try: ' + TIPS[rg.id]));
   bStart();
 }
@@ -1280,13 +1418,14 @@ function chartStress(){
   const W = box.clientWidth || 600, H = 110, L = 26, T = 6;
   const x = d3.scaleBand(rows.map(r => r.date), [L, W - 6]), y = d3.scaleLinear([0, 3], [T + H, T]), cx = r => x(r.date) + x.bandwidth() / 2;
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H + T + 22}`);
-  [0, 3].forEach((v, i) => { if (i === 0) svg.append('line').attr('x1', L).attr('x2', W - 6).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.28)').attr('stroke-width', 0.5); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(v); });
+  [[2, 3, css('--bad')], [1, 2, css('--warn')], [0, 1, css('--ok')]].forEach(([a, b, c]) => svg.append('rect').attr('x', L).attr('width', W - L - 6).attr('y', y(b)).attr('height', y(a) - y(b)).attr('fill', c).attr('opacity', 0.07));
+  [0, 1, 2, 3].forEach(v => { svg.append('line').attr('x1', L).attr('x2', W - 6).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.08)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(v); });
   svg.append('path').attr('d', d3.line().x(cx).y(r => y(r.v))(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.75)').attr('stroke-width', 1.8).attr('stroke-linejoin', 'round');
   svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', cx).attr('cy', r => y(r.v)).attr('r', r => r.date === S.sel ? 5 : 3).attr('fill', r => stressColor(r.v)).attr('stroke', r => r.date === S.sel ? '#fff' : 'none').attr('stroke-width', 1.5).style('cursor', 'pointer')
     .on('click', (e, r) => { S.sel = r.date; renderAll(); });
   const t = tip(box);
   svg.selectAll('circle').on('mousemove', (e, r) => { const b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], ['Stress ' + r.v.toFixed(1) + ', ' + stressLabel(r.v)]], cx(r) * b.width / W, y(r.v) * b.width / W); }).on('mouseleave', () => t.hidden = true);
-   [0, rows.length - 1].forEach(i => { const r = rows[i]; if (!r) return; svg.append('text').attr('x', cx(r)).attr('y', T + H + 16).attr('text-anchor', i === 0 ? 'start' : 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(fmtShort(r.date)); });
+  rows.forEach((r, i) => { if (i % 7 === 0) svg.append('text').attr('x', cx(r)).attr('y', T + H + 16).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(fmtShort(r.date)); });
 }
 
 // ---------- Stacked bars (ported from Bencho's StackedBars.tsx, MIT, bencho.dev/licence) ----------
@@ -1491,7 +1630,7 @@ const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M
 function donut(segs, center, sub){
   const tot = segs.reduce((a, s) => a + s.v, 0), R = 52, C = 2 * Math.PI * R; let off = 0;
   const arcs = tot > 0 ? segs.filter(s => s.v > 0).map(s => { const len = C * s.v / tot, gap = segs.filter(x => x.v > 0).length > 1 ? 3 : 0; const a = `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${s.c}" stroke-width="11" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 66 66)" stroke-linecap="butt"/>`; off += len; return a; }).join('') : '';
-  const wrap = el('div'); wrap.innerHTML = `<svg viewBox="0 0 132 132" role="img"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>${arcs}<text class="fs-display" x="66" y="70" text-anchor="middle" font-weight="600" fill="#fff"></text><text class="fs-caption" x="66" y="90" text-anchor="middle" fill="rgba(235,235,245,.62)"></text></svg>`;
+  const wrap = el('div'); wrap.innerHTML = `<svg viewBox="0 0 132 132" role="img"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/>${arcs}<text x="66" y="68" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text><text x="66" y="88" text-anchor="middle" font-size="13" fill="rgba(235,240,247,.7)" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text></svg>`;
   const t = wrap.querySelectorAll('text'); t[0].textContent = center; t[1].textContent = sub; wrap.querySelector('svg').setAttribute('aria-label', center + ' ' + sub);
   return wrap;
 }
@@ -1656,7 +1795,7 @@ function openSheet(kind, entry, preset){
   document.querySelectorAll('[data-sheet]').forEach(f => f.hidden = f.dataset.sheet !== kind);
   $('sheetTitle').textContent = kind === 'goals' ? 'Daily goals' : (entry ? 'Edit ' : 'Add ') + ({food: 'food', workout: 'workout', sleep: 'sleep'})[kind];
   if (kind === 'food') fillFood(entry, preset || {});
-  if (kind === 'workout') fillWorkout(entry, preset || {});
+  if (kind === 'workout') { fillWorkout(entry, preset || {}); if (typeof renderConfidence === 'function') renderConfidence(); }
   if (kind === 'sleep') fillSleep(entry);
   if (kind === 'goals') ['kcal', 'carbs', 'fat', 'protein', 'fiber', 'sodium', 'water'].forEach(k => $('g-' + k).value = S.goals[k] || '');
   ['f-msg', 'w-msg', 's-msg', 'g-msg'].forEach(id => $(id).textContent = '');
@@ -1741,7 +1880,7 @@ function fillWorkout(w, preset){
   renderDraft(); syncWorkoutUI();
 }
 function syncWorkoutUI(){
-  const k = $('w-kind').value; $('w-strength').hidden = k !== 'strength';
+  const k = $('w-kind').value; $('w-strength').hidden = k !== 'strength'; $('w-confbox').hidden = k !== 'strength';
   const ok = $('w-date').value && (k === 'strength' ? S.draft.length > 0 : (num('w-min') > 0));
   $('w-save').disabled = !ok || S.saving;
   const load = num('x-load'), reps = num('x-reps'), rpe = Number($('x-rpe').value);
@@ -1756,6 +1895,7 @@ function syncWorkoutUI(){
     mcol(tot ? Math.round(100 * reg.core / tot) + '%' : '—', 'Core', '& back', MCOL.core));
 }
 document.querySelectorAll('#p-workout input, #p-workout select').forEach(i => i.addEventListener('input', syncWorkoutUI));
+$('w-date').addEventListener('change', () => { if (typeof renderConfidence === 'function') renderConfidence(); });
 let vidURL = null;
 function setVideo(file){
   if (vidURL) { URL.revokeObjectURL(vidURL); vidURL = null; }
@@ -1764,7 +1904,7 @@ function setVideo(file){
   if (file) {
     vidURL = URL.createObjectURL(file);
     const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = vidURL; v.setAttribute('aria-label', 'Set video');
-    v.addEventListener('error', () => { box.replaceChildren(el('p', 'note', 'This browser couldn’t preview that video. It will still be saved with the exercise if it’s under 20 MB.')); });
+    v.addEventListener('error', () => { box.replaceChildren(el('p', 'note', 'No preview in this browser. Videos under 20 MB still save.')); });
     box.appendChild(v);
   }
   renderReps();
@@ -1813,6 +1953,7 @@ $('p-workout').addEventListener('submit', async e => {
   S.saving = true; syncWorkoutUI(); await ensureDb();
   const kind = $('w-kind').value;
   const prevItem = S.sheet && S.sheet.item;
+  const wid = (S.sheet && S.sheet.id) || crypto.randomUUID();   // known before saving, so videos can be stored under it
   const data = {date: $('w-date').value, time: $('w-time').value || null, kind, name: $('w-name').value.trim(), coach: $('w-coach').value || null, minutes: num('w-min'), effort: num('w-effort'), entries: [], calAdded: !!(prevItem && prevItem.calAdded)};
   let videoNote = '';
   if (kind === 'strength') {
@@ -1822,7 +1963,7 @@ $('p-workout').addEventListener('submit', async e => {
       if (x.file) {
         if (!S.assets) videoNote = ' Videos can’t be stored in this view, so they were left out.';
         else if (x.file.size > 20 * 1024 * 1024) videoNote = ' One video was over 20 MB and was left out; trim it and add it again.';
-        else { try { flash('w-msg', 'Uploading video…'); const up = await S.assets.upload(x.file); entry.videoId = up.id; } catch (err) { videoNote = ' A video couldn’t be uploaded (' + (err && err.code === 'quota_exceeded' ? 'storage is full' : 'upload failed') + ').'; } }
+        else { try { flash('w-msg', 'Uploading video…'); const up = await S.assets.upload(x.file, {feature: 'workouts', itemId: wid}); entry.videoId = up.id; } catch (err) { videoNote = ' A video couldn’t be uploaded (' + (err && err.code === 'quota_exceeded' ? 'storage is full' : 'upload failed') + ').'; } }
       }
       data.entries.push(entry);
     }
@@ -1836,7 +1977,10 @@ $('p-workout').addEventListener('submit', async e => {
     catch (err) { calNote = ' Not added to Google Calendar: ' + calWriteErr(err); }
   }
   try {
-    if (S.sheet && S.sheet.id) await updLog('workouts', S.sheet.id, data); else await addLog('workouts', data);
+    if (S.sheet && S.sheet.id) {
+      await updLog('workouts', S.sheet.id, data);
+      const kept = new Set(filesOf(data)); dropFiles(filesOf(prevItem).filter(p => !kept.has(p)));   // removed or replaced videos
+    } else await addLog('workouts', data, S.base ? wid : null);
     S.lastCoach = data.coach || ''; S.sel = DAYS.includes(data.date) ? data.date : S.sel; S.saving = false;
     closeSheet(); renderAll(); flash('logMsg', 'Saved ' + (data.name || KIND[kind].toLowerCase()) + (data.coach ? ' with ' + data.coach : '') + '.' + videoNote + calNote, !!videoNote || calNote.startsWith(' Not'));
   } catch (err) { flash('w-msg', saveErr(err), true); }
@@ -1892,8 +2036,8 @@ $('p-goals').addEventListener('submit', e => {
 function windowDays(){ const w = S.range ? WD.slice(-S.range) : WD; return w; }
 function tip(box){ let t = box.querySelector('.tt'); if (!t) { t = el('div', 'tt'); t.hidden = true; box.appendChild(t); } return t; }
 function showTip(box, t, lines, x, y){ t.replaceChildren(...lines.map(([s, c]) => el('div', c || null, s))); t.hidden = false; const W = box.clientWidth, w = t.offsetWidth; t.style.left = clamp(x - w / 2, 0, Math.max(0, W - w)) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px'; }
-function gridY(svg, y, vals, L, R, f){ if (!vals.length) return; const ends = vals.length < 2 ? vals : [vals[0], vals[vals.length - 1]]; ends.forEach((v, i) => { if (i === 0) svg.append('line').attr('x1', L).attr('x2', R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.28)').attr('stroke-width', 0.5); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(f ? f(v) : v); }); }
-function axisX(svg, x, H, rows){ if (!rows.length) return; [0, rows.length - 1].forEach(i => { const r = rows[i]; if (!r) return; svg.append('text').attr('x', x(r.date) + (i === 0 ? 0 : x.bandwidth())).attr('y', H + 16).attr('text-anchor', i === 0 ? 'start' : 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(fmtShort(r.date)); }); }
+function gridY(svg, y, vals, L, R, f){ vals.forEach(v => { svg.append('line').attr('x1', L).attr('x2', R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.08)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(f ? f(v) : v); }); }
+function axisX(svg, x, H, rows){ rows.forEach((r, i) => { if (S.range === 30 ? i % 7 === 0 : r.date.endsWith('-01')) svg.append('text').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', H + 16).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(S.range === 30 ? fmtShort(r.date) : pD(r.date).toLocaleDateString('en-US', {month: 'short', timeZone: 'UTC'})); }); }
 function chartRec(){
   const box = $('c-rec'), rows = windowDays(); box.replaceChildren();
   const W = box.clientWidth || 600, H = 160, L = 30, T = 6;
@@ -1915,11 +2059,13 @@ function chartLine(id, k, color, unit){
   const y = d3.scaleLinear([d3.min(vals) - 3, d3.max(vals) + 3], [T + H, T]).nice(), x = d3.scaleBand(rows.map(r => r.date), [L, W - 6]), cx = r => x(r.date) + x.bandwidth() / 2;
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H + T + 22}`);
   gridY(svg, y, y.ticks(3), L, W - 6);
+  const gid = 'g' + id; svg.append('defs').html(`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${[[0, .3], [.25, .18], [.5, .09], [.75, .03], [1, 0]].map(([o, a]) => `<stop offset="${o}" style="stop-color:${color};stop-opacity:${a}"/>`).join('')}</linearGradient>`);
   const pts = rows.filter(r => r[k] != null);
-  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[base])).defined(r => r[base] != null)(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.45)').attr('stroke-width', 1).attr('stroke-dasharray', '3 4');
+  svg.append('path').attr('d', d3.area().x(cx).y0(T + H).y1(r => y(r[k]))(pts)).attr('fill', `url(#${gid})`);
+  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[base])).defined(r => r[base] != null)(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.5)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 4');
   svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[k]))(pts)).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
   const cur = rows.find(r => r.date === S.sel);
-  if (cur && cur[k] != null) svg.append('circle').attr('cx', cx(cur)).attr('cy', y(cur[k])).attr('r', 3.5).attr('fill', color);
+  if (cur && cur[k] != null) { svg.append('line').attr('x1', cx(cur)).attr('x2', cx(cur)).attr('y1', T).attr('y2', T + H).attr('stroke', 'rgba(255,255,255,.3)').attr('stroke-dasharray', '2 3'); svg.append('circle').attr('cx', cx(cur)).attr('cy', y(cur[k])).attr('r', 4.5).attr('fill', color).attr('stroke', '#12151C').attr('stroke-width', 2); }
   const t = tip(box), at = e => { const b = box.getBoundingClientRect(); return rows[clamp(Math.floor(((e.clientX - b.left) * W / b.width - L) / x.step()), 0, rows.length - 1)]; };
   svg.append('rect').attr('x', L).attr('y', T).attr('width', W - L - 6).attr('height', H).attr('fill', 'transparent').style('cursor', 'pointer')
     .on('mousemove', e => { const r = at(e), b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], [(r[k] ?? '—') + unit], [r[base] != null ? '30-day avg ' + Math.round(r[base]) + unit : '', 'd']], cx(r) * b.width / W, (r[k] != null ? y(r[k]) : T) * b.width / W); })
@@ -1927,7 +2073,7 @@ function chartLine(id, k, color, unit){
   axisX(svg, x, T + H, rows);
 }
 function chartSleep(){
-  const box = $('c-sleep'), rows = windowDays(); box.replaceChildren();
+  const box = $('c-sleep'); if (!box) return; const rows = windowDays(); box.replaceChildren();
   const W = box.clientWidth || 600, H = 160, L = 30, T = 6;
   const y = d3.scaleLinear([0, Math.ceil(Math.max(10, d3.max(rows, r => Math.max(r.asleep || 0, r.need || 0)) / 60))], [T + H, T]);
   const x = d3.scaleBand(rows.map(r => r.date), [L, W - 4]).padding(rows.length > 60 ? .2 : .3);
@@ -1947,7 +2093,7 @@ function chartSleep(){
 }
 let chartTimer = null;
 function scheduleCharts(){ clearTimeout(chartTimer); chartTimer = setTimeout(renderCharts, 120); }
-function renderCharts(){ renderStressBars(); chartRec(); chartLine('c-hrv', 'hrv', css('--hrv'), ' ms'); chartLine('c-rhr', 'rhr', css('--rhr'), ' bpm'); chartSleep(); }
+function renderCharts(){ renderStressBars(); chartSleep(); if (S.view === 'trends') renderInsights(); }
 document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => { S.range = Number(b.dataset.range); document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderCharts(); }));
 
 // ---------- patterns ----------
@@ -1957,15 +2103,15 @@ function hbars(id, buckets){
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${buckets.length * rowH + 8}`);
   const worst = d3.min(buckets.filter(b => b.v != null), b => b.v);
   buckets.forEach((b, i) => { const yy = 4 + i * rowH;
-    svg.append('text').attr('x', 0).attr('y', yy + 20).style('font-size', 'var(--fs-body)').attr('fill', '#fff').text(b.label);
-    svg.append('rect').attr('x', lab).attr('y', yy + 10).attr('width', Math.max(0, x(100) - lab)).attr('height', 8).attr('rx', 2).attr('fill', 'rgba(255,255,255,.1)');
-    if (b.v != null) svg.append('rect').attr('x', lab).attr('y', yy + 10).attr('width', Math.max(4, x(b.v) - lab)).attr('height', 8).attr('rx', 2).attr('fill', b.v === worst ? css('--bad') : css('--ok'));
-    svg.append('text').attr('x', W - right + 8).attr('y', yy + 20).style('font-size', 'var(--fs-body)').attr('font-weight', 600).attr('fill', '#fff').text(b.v == null ? '—' : Math.round(b.v) + '%');
-    svg.append('text').attr('x', W).attr('y', yy + 20).attr('text-anchor', 'end').style('font-size', 'var(--fs-caption)').attr('fill', 'rgba(235,235,245,.6)').text(b.n + ' nights');
+    svg.append('text').attr('x', 0).attr('y', yy + 20).attr('font-size', 12).attr('fill', '#fff').text(b.label);
+    svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', Math.max(0, x(100) - lab)).attr('height', 14).attr('rx', 7).attr('fill', 'rgba(255,255,255,.1)');
+    if (b.v != null) svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', Math.max(4, x(b.v) - lab)).attr('height', 14).attr('rx', 7).attr('fill', b.v === worst ? css('--bad') : css('--ok'));
+    svg.append('text').attr('x', W - right + 8).attr('y', yy + 20).attr('font-size', 12).attr('font-weight', 600).attr('fill', '#fff').text(b.v == null ? '—' : Math.round(b.v) + '%');
+    svg.append('text').attr('x', W).attr('y', yy + 20).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(b.n + ' nights');
   });
 }
 function renderPatterns(){
-  const p = $('patLede'); p.replaceChildren();
+  const p = $('patLede'); if (!p) return; p.replaceChildren();
   const parts = ['Across ', [INS.n + ''], ' mornings, recovery averaged ', [pct(INS.lateRec)], ' after a 2 am or later bedtime and ', [pct(INS.earlyRec)], ' when you were asleep before 1 am. Under 6 hours of sleep it averaged ', [pct(INS.shortRec)], ', against ', [pct(INS.okRec)], ' for 7 hours or more. After a day with Strain over 14 it averaged ', [pct(INS.hardRec)], '.'];
   parts.forEach(x => p.append(Array.isArray(x) ? el('b', null, x[0]) : document.createTextNode(x)));
   const bk = (f, defs) => defs.map(([label, a, b]) => { const g = WD.filter(r => f(r) != null && f(r) >= a && f(r) < b); return {label, v: mean(g), n: g.length}; });
@@ -2080,7 +2226,7 @@ function liquidHide(id){
 
 // ---------- layout ----------
 const TILES = [...document.querySelectorAll('#board > .tile')].map(t => t.dataset.tile);
-const DEFAULT = {order: TILES.slice(), span: {rec: 2, sleep: 1, strain: 1, stress: 1, brain: 3, why: 3, plan: 4, muscles: 4, log: 4, daylog: 4, trends: 4, patterns: 4}, hidden: []};
+const DEFAULT = {order: TILES.slice(), span: {ns: 4, notes: 2, today: 2, tdsess: 2, rec: 2, sleep: 1, strain: 1, stress: 1, brain: 3, why: 3, plan: 4, muscles: 4, log: 4, daylog: 4, trends: 4, patterns: 4}, hidden: []};
 const MINSPAN = {rec: 1, sleep: 1, strain: 1, stress: 1};
 const minSpan = id => MINSPAN[id] || 2;
 function normLayout(l){
@@ -2088,6 +2234,7 @@ function normLayout(l){
   if (l && Array.isArray(l.order)) { const known = l.order.filter(id => TILES.includes(id)); out.order = known.concat(TILES.filter(id => !known.includes(id))); }
   if (l && l.span) TILES.forEach(id => { const v = Number(l.span[id]); if (v >= 1 && v <= 4) out.span[id] = Math.max(minSpan(id), Math.round(v)); });
   if (l && Array.isArray(l.hidden)) out.hidden = l.hidden.filter(id => TILES.includes(id));
+  out.span.strain = out.span.stress = 4;   // full-width cards on Plan and Insights
   return out;
 }
 S.layout = normLayout(null);
@@ -2108,7 +2255,7 @@ function applyLayout(){
     const badge = t.querySelector('.spanbadge'); if (badge) badge.textContent = effSpan(id) + ' of ' + cols() + ' columns';
   });
   const hl = $('hiddenList'); hl.replaceChildren();
-  S.layout.hidden.forEach(id => { const b = el('button', 'pill', 'Show ' + tileEl(id).dataset.name); b.type = 'button'; b.onclick = () => { S.layout.hidden = S.layout.hidden.filter(x => x !== id); layoutChanged(id); }; hl.appendChild(b); });
+  S.layout.hidden.filter(id => tileEl(id)).forEach(id => { const b = el('button', 'pill', 'Show ' + tileEl(id).dataset.name); b.type = 'button'; b.onclick = () => { S.layout.hidden = S.layout.hidden.filter(x => x !== id); layoutChanged(id); }; hl.appendChild(b); });
   $('hiddenLabel').textContent = S.layout.hidden.length ? 'Hidden tiles:' : 'No hidden tiles.';
 }
 function layoutChanged(id){
@@ -2116,7 +2263,7 @@ function layoutChanged(id){
   scheduleCharts(); renderPatternsSoon(); savePrefs();
 }
 const GRIP = '<svg viewBox="0 0 12 12" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="2" r="1.2"/><circle cx="9" cy="2" r="1.2"/><circle cx="3" cy="6" r="1.2"/><circle cx="9" cy="6" r="1.2"/><circle cx="3" cy="10" r="1.2"/><circle cx="9" cy="10" r="1.2"/></g></svg>';
-const MOVABLE = ['rec', 'sleep', 'strain'];
+const MOVABLE = [];   // the Today layout is fixed now; nothing is dragged
 TILES.filter(id => MOVABLE.includes(id)).forEach(id => {
   const t = tileEl(id), name = t.dataset.name;
   t.classList.add('movable');
@@ -2315,7 +2462,6 @@ function renderPatternsSoon(){ clearTimeout(patTimer); patTimer = setTimeout(ren
 
 // ---------- hover tilt with glare (score widgets) ----------
 (function(){
-  return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   ['rec', 'sleep', 'strain', 'stress'].forEach(id => {
     const t = tileEl(id); if (!t) return;
@@ -2532,6 +2678,7 @@ function renderConnections(){
   $('whoopRemove').hidden = !w;
   as.className = 'cstate' + (a ? ' on' : ''); as.querySelector('span').textContent = a ? 'Imported, ' + fmtShort(a.from) + ' – ' + fmtShort(a.to) + ', ' + nOf(Object.keys(a.days).length, 'day') + ', ' + nOf(a.workouts.length, 'workout') : 'Not connected';
   $('appleRemove').hidden = !a;
+  if (window.obSync) window.obSync();
 }
 function confirmButton(btn, label, action){
   let armed = false;
@@ -2545,6 +2692,15 @@ const welcomeImport = id => () => { $(id).click(); setView('trends'); requestAni
 $('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
 $('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
 $('welcomeSignBtn').addEventListener('click', () => sbSignIn());
+// sample data on or off: rebuilds every screen from the made-up days, or back from your own
+function setDemo(on){
+  DEMO.on = !!on; try { if (on) localStorage.setItem('myo.demo', '1'); else localStorage.removeItem('myo.demo'); } catch (e) {}
+  buildData(); S.sel = LASTW; renderAll(); renderPatterns(); renderConnections();
+}
+window.MyoDemo = {set: setDemo, get on(){ return DEMO.on; }};
+$('welcomeDemo').addEventListener('click', () => setDemo(true));
+$('demoOff').addEventListener('click', () => setDemo(false));
+$('youDemo').addEventListener('click', () => setDemo(!DEMO.on));
 $('whoopFile').addEventListener('change', async e => {
   const files = [...e.target.files]; if (!files.length) return;
   flash('whoopMsg', 'Reading your WHOOP export…');
@@ -2697,8 +2853,8 @@ function calJoin(docs){
 const calUse = name => window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null);
 function calErr(e){
   const c = e && e.code;
-  if (c === 'server_not_connected' || c === 'server_not_found' || c === 'selection_required') return 'Add Google Calendar in claude.ai Settings, Connectors, then tap Connect again.';
-  if (c === 'needs_reauth') return 'Reconnect Google Calendar in claude.ai Settings, Connectors, then tap Connect again.';
+  if (c === 'server_not_connected' || c === 'server_not_found' || c === 'selection_required') return 'Add Google Calendar in claude.ai Settings → Connectors, then tap Connect again.';
+  if (c === 'needs_reauth') return 'Reconnect Google Calendar in claude.ai Settings → Connectors, then tap Connect again.';
   if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Calendar access wasn’t allowed for this page. Tap Connect to be asked again.';
   if (c === 'blocked_by_policy') return 'Your organization doesn’t allow this page to use Google Calendar.';
   if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Connecting works when this page is open in Claude.';
@@ -2719,6 +2875,7 @@ async function calFetch(manual){
   const fail = t => { $('calLive').textContent = t; $('calLive').classList.add('err'); };
   try {
     const mcp = await calUse('mcp');
+    if (!mcp && googleClientId() && typeof gcalFetch === 'function') { msg('Reading your Google Calendar…'); await gcalFetch(); return; }
     if (!mcp) { fail(SB_CFG ? 'Live Google Calendar works in the Claude version of this dashboard. Here, use Import with an .ics file.' : 'Connecting works when this page is open in Claude.'); return; }
     msg('Reading your calendar…');
     const from = addDays(TODAY, -42), to = addDays(TODAY, 14), events = [];
@@ -2754,56 +2911,15 @@ async function calAutoLoad(){
   else $('calLive').textContent = 'Tap Connect to load your calendar.';
 }
 async function calCreate(summary, startMs, endMs, description){
-  const mcp = await calUse('mcp'); if (!mcp) throw {code: 'not_granted'};
+  const mcp = await calUse('mcp');
+  if (!mcp && CAL.live && CAL.live.google && typeof gcalCreate === 'function') return gcalCreate(summary, startMs, endMs, description);
+  if (!mcp) throw {code: 'not_granted'};
   const res = await mcp.callTool(CAL_SERVER, 'create_event', {summary, startTime: localStamp(startMs), endTime: localStamp(endMs), description});
   mcp.invalidate(CAL_SERVER, 'list_events').catch(() => {});
   return res.payload || {};
 }
 const calWriteErr = e => (e && (e.code === 'server_unavailable' || e.code === 'upstream_error' || e.code === 'cancelled')) ? 'It may have been added anyway. Check your calendar before trying again.' : calErr(e);
 const calLive = () => S.modes.calendar === 'connect' && !!CAL.live;
-
-// ---- devices (Apple Watch, iPhone, WHOOP, other). Choice is saved; live sync is not available yet. ----
-const DEVICE_HELP = {
-  watch: ['Install the Myo app on the iPhone paired with the watch.', 'Open Myo on the watch and sign in with this account.', 'The watch will send heart rate, HRV, workouts, and sleep here.', 'During a session it can show bar speed, arousal, and missed-lift cues.'],
-  iphone: ['Live Apple Watch data has to pass through the Health app on iPhone.', 'Sign in to the Myo iPhone app with this account.', 'Until that app is available, use Import on the Apple Health card.'],
-  whoop: ['A live WHOOP link needs an approved connection. It is not available yet.', 'Until then, use Import on the WHOOP card.', 'A connected WHOOP will add recovery, sleep, and strain, and can show session cues while you train.'],
-  other: ['Other brands are not listed yet.', 'This choice is saved so they can be added later.']
-};
-const DEVICE_NAME = {watch: 'Apple Watch', iphone: 'iPhone', whoop: 'WHOOP', other: 'Other wearables'};
-S.devices = {watch: false, iphone: false, whoop: false, other: false};
-function applyDevices(raw){
-  if (!raw || typeof raw !== 'object') return;
-  Object.keys(S.devices).forEach(k => { if (typeof raw[k] === 'boolean') S.devices[k] = raw[k]; });
-  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
-  renderDevices();
-}
-function loadDevices(){
-  try { applyDevices(JSON.parse(localStorage.getItem('myo.devices') || 'null')); } catch (e) {}
-}
-function renderDevices(){
-  const st = $('deviceState'); if (!st) return;
-  const chosen = Object.keys(S.devices).filter(k => S.devices[k]);
-  st.className = 'cstate';
-  st.querySelector('span').textContent = chosen.length ? 'Choice saved' : 'Not chosen';
-  document.querySelectorAll('[data-device]').forEach(i => { i.checked = !!S.devices[i.dataset.device]; });
-  const how = $('deviceHow'); how.replaceChildren();
-  chosen.forEach(id => {
-    const box = el('div', 'devicehow');
-    box.append(el('h3', null, DEVICE_NAME[id] || id));
-    const ol = document.createElement('ol');
-    (DEVICE_HELP[id] || []).forEach(step => ol.append(el('li', null, step)));
-    box.append(ol); how.append(box);
-  });
-  const msg = $('deviceMsg');
-  msg.textContent = chosen.length ? (S.base ? 'Saved to your account. Live sync is not available yet.' : 'Saved in this browser. Sign in to keep it on your account. Live sync is not available yet.') : '';
-}
-document.querySelectorAll('[data-device]').forEach(i => i.addEventListener('change', () => {
-  const id = i.dataset.device; if (!DEVICE_HELP[id]) return;
-  S.devices[id] = i.checked;
-  try { localStorage.setItem('myo.devices', JSON.stringify(S.devices)); } catch (e) {}
-  savePrefs(); renderDevices();
-}));
-loadDevices();
 
 // ---- the toggles ----
 function syncModes(){
@@ -2952,7 +3068,7 @@ const COACH = {msgs: [], busy: false, file: null, last: null};
 const COACH_KEEP = 100;
 function coachSave(){
   if (!S.coachRef) { if (S.lazy && !S.base) ensureDb().then(ok => { if (ok && S.coachRef) coachSave(); }); return; }
-  const msgs = COACH.msgs.filter(m => !m.pending).slice(-COACH_KEEP).map(m => ({role: m.role, text: m.text || null, fileName: m.fileName || null, res: m.res || null, error: m.error || null, vote: m.vote || 0, at: m.at || null}));
+  const msgs = COACH.msgs.filter(m => !m.pending).slice(-COACH_KEEP).map(m => ({role: m.role, text: m.text || null, fileName: m.fileName || null, id: m.id || null, videoPath: m.videoPath || null, res: m.res || null, error: m.error || null, vote: m.vote || 0, at: m.at || null}));
   S.coachRef.set({msgs, updated: new Date().toISOString()}).catch(() => {});
 }
 const CICON = {
@@ -2998,20 +3114,27 @@ function mountMyo3D(){
       await window.MyoHead3DImport();
       const M = window.MyoHead3D; if (!M || !M.ok) return;
       myoMood();
-      ['orbBrand', 'orbHello', 'orbFab', 'orbCoach'].forEach(id => M.attach($(id)));
+      ['orbHello'].forEach(id => M.attach($(id)));
       MYO_STILL = M.snapshot(96);
       document.querySelectorAll('.cavatar.myo-char').forEach(a => myoStill(a));
     } catch (e) { /* stays flat */ }
   };
   (window.requestIdleCallback || (f => setTimeout(f, 300)))(go, {timeout: 2500});
 }
-function myoMood(){ const M = window.MyoHead3D; if (!M || !M.ok) return; const r = latestReadiness(); M.setMood(r ? r.v / 100 : null); }
+function myoMood(){ companionMood(); }
 function myoStill(a){ a.querySelectorAll('.myo-lid, source').forEach(n => n.remove()); const i = a.querySelector('img'); if (i) i.src = MYO_STILL; }
-function myoWave(){ const M = window.MyoHead3D; if (M && M.ok) { ['orbCoach', 'orbFab'].forEach(id => M.react($(id))); return; }
-  ['orbCoach', 'orbFab'].forEach(id => { const h = $(id); if (!h) return; h.classList.remove('myo-wave'); void h.offsetWidth; h.classList.add('myo-wave'); clearTimeout(h._myoWave); h._myoWave = setTimeout(() => h.classList.remove('myo-wave'), 1200); }); }
+const CMP = {fab: null, coach: null, card: null, brand: null, hello: null};
+// readiness picks the resting pose: green stands easy, yellow settles into recovery, red rests
+function companionMoodFor(v){ return v == null || v >= 67 ? 'idle' : v >= 34 ? 'recovery' : 'rest'; }
+function companionMood(){
+  if (COACH && COACH.busy) return;
+  const r = latestReadiness(), m = companionMoodFor(r ? r.v : null);
+  [CMP.fab, CMP.coach, CMP.hello].forEach(c => c && c.setMood(m));
+}
+function myoWave(){ [CMP.coach, CMP.fab].forEach(c => c && c.react('wave')); }
 function coachAvatar(role){
   const a = el('span', 'cavatar');
-  if (role === 'assistant') { mascot(a, 'head', true); if (MYO_STILL) myoStill(a); a.setAttribute('aria-label', 'Myo coach'); }
+  if (role === 'assistant') { a.classList.add('mc-avatar'); MyoCompanion.create(a, {size: 34, still: true}); a.setAttribute('aria-label', 'Myo coach'); }
   else if (COACH_ME.avatar) { const i = document.createElement('img'); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = COACH_ME.avatar; i.onerror = () => { a.textContent = COACH_ME.name.slice(0, 1).toUpperCase(); }; a.appendChild(i); }
   else a.textContent = COACH_ME.name.slice(0, 1).toUpperCase();
   return a;
@@ -3029,20 +3152,22 @@ function coachFocus(f){
 function renderCoach(){
   const log = $('coachLog'); if (!log) return; log.replaceChildren();
   $('coachClear').hidden = !COACH.msgs.length || COACH.busy;
-  if (!COACH.msgs.length) { log.appendChild(el('p', 'cempty', 'Add a video of a set and tell the coach what you felt. It will point to the muscles or nervous-system areas most likely affected.')); return; }
+  renderCoachStarts();
+  if (!COACH.msgs.length) return;
   COACH.msgs.forEach((m, idx) => {
     const row = el('div', 'cmsg ' + m.role), bub = el('div', 'cbubble');
     row.appendChild(coachAvatar(m.role));
     if (m.role === 'user') {
       if (m.thumbs && m.thumbs.length) { const t = el('div', 'cthumbs'); m.thumbs.forEach(src => { const i = document.createElement('img'); i.alt = ''; i.src = src; t.appendChild(i); }); bub.appendChild(t); }
       if (m.text) bub.appendChild(el('span', null, m.text));
-      if (m.fileName) bub.appendChild(el('span', 'note', m.fileName));
+      if (m.fileName) bub.appendChild(m.videoPath ? fileLink(m.videoPath, m.fileName) : el('span', 'note', m.fileName));
     } else if (m.pending) {
       const t = el('span', 'ctyping'); t.setAttribute('aria-label', 'The coach is looking at your set'); t.append(el('i'), el('i'), el('i')); bub.appendChild(t);
     } else if (m.error) bub.appendChild(el('span', null, m.error));
     else {
       const r = m.res;
       bub.appendChild(el('span', null, r.reply));
+      if (r.why) { const w = el('p', 'cwhy'); w.append(el('b', null, 'Why'), document.createTextNode(r.why)); bub.appendChild(w); }
       if (r.findings && r.findings.length) {
         const chips = el('div', 'cfind');
         r.findings.forEach(f => {
@@ -3127,7 +3252,9 @@ function coachContext(){
     muscleReadinessPercent: Object.fromEntries(MUS.map(m => [m, Math.round(M.ready[m])])),
     brainIndicators: br ? br.s : null,
     recentSets: sets.slice(-12),
-    coachProgram: SHEETS.plan[S.sel] || SHEETS.plan[TODAY] || null
+    coachProgram: SHEETS.plan[S.sel] || SHEETS.plan[TODAY] || null,
+    memory: memForCoach(),
+    mindset: typeof mindsetForCoach === 'function' ? mindsetForCoach() : null
   };
 }
 // What Myo's lookup tools can read: the 28 days up to the selected day, muscle readiness for 14 of them,
@@ -3149,20 +3276,22 @@ function coachData(){
     date: w.date, name: w.name || null, source: w.source || 'log', minutes: w.minutes ?? null, effort: w.effort ?? null,
     sets: (w.entries || []).map(x => ({lift: EXNAME[x.ex] || x.ex, loadKg: x.load, reps: x.reps, sets: x.sets, rpe: x.rpe, repSlowdown: x.loss ?? null}))}));
   for (let i = 0; i <= 14; i++) { const d = addDays(d0, i); if (SHEETS.plan[d] && SHEETS.plan[d].length) program.push({date: d, sessions: SHEETS.plan[d]}); }
-  return {selected: d0, recovery, muscles, workouts: workouts.slice(-60), program};
+  return {selected: d0, recovery, muscles, workouts: workouts.slice(-60), program, mindset: typeof mindsetForCoach === 'function' ? mindsetForCoach() : null};
 }
 async function coachSend(note, file){
   if (COACH.busy) return;
   const sess = await coachWho().catch(() => null);
   COACH.last = {note, file};
-  const user = {role: 'user', text: note, fileName: file ? file.name : null, thumbs: [], at: new Date().toISOString()};
+  const user = {id: crypto.randomUUID(), role: 'user', text: note, fileName: file ? file.name : null, thumbs: [], at: new Date().toISOString()};
+  let upload = null;   // the set video, kept at <user id>/coach/<message id>/<uuid>.<ext> in app-files
   COACH.msgs.push(user);
   const ans = {role: 'assistant', pending: true}; COACH.msgs.push(ans);
-  COACH.busy = true; $('coachSend').disabled = true; renderCoach();
+  COACH.busy = true; $('coachSend').disabled = true; [CMP.coach, CMP.fab].forEach(c => c && c.setState('coaching')); renderCoach();
   try {
     if (!SB_CFG) throw new Error('The coach runs on the Myo website, where it can reach Claude. Open recovery-dashboard-beta.vercel.app and sign in to use it.');
     if (!sess) throw new Error('Sign in (top right) to use the coach. Your videos and data stay tied to your account.');
     let frames = [], duration = null;
+    if (file && S.assets) upload = S.assets.upload(file, {feature: 'coach', itemId: user.id}).then(r => { user.videoPath = r.id; }).catch(e => console.warn('Myo: the set video wasn’t saved', e));
     if (file) { const got = await coachFrames(file, 6); frames = got.frames; duration = got.duration; user.thumbs = frames.map(f => f.url); renderCoach(); }
     const history = COACH.msgs.slice(0, -2).filter(m => !m.pending && !m.error).slice(-6).map(m => ({role: m.role, text: coachText(m).slice(0, 1500)}));
     const resp = await fetch('/api/coach', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + sess.access_token},
@@ -3170,19 +3299,65 @@ async function coachSend(note, file){
         mode: !history.length ? 'first_message' : file ? 'analysis' : 'follow_up'})});
     const out = await resp.json().catch(() => ({error: 'The coach sent back something unreadable. Try again.'}));
     if (!resp.ok || out.error) throw new Error(out.error || 'The coach is unavailable right now (' + resp.status + ').');
-    ans.res = {reply: String(out.reply || ''), findings: (out.findings || []).filter(f => (f.kind === 'muscle' && MNAME[f.target]) || (f.kind === 'cns' && CNSNAME[f.target])), advice: out.advice || [],
+    ans.res = {reply: String(out.reply || ''), why: String(out.why || ''), findings: (out.findings || []).filter(f => (f.kind === 'muscle' && MNAME[f.target]) || (f.kind === 'cns' && CNSNAME[f.target])), advice: out.advice || [],
       checkIn: out.check_in || null, avatar: out.avatar || 'neutral', actions: (out.actions || []).filter(a => a.type === 'highlight' && MNAME[a.muscle]),
       proposals: (out.proposals || []).filter(p => p.type === 'log_workout' && Array.isArray(p.sets))};
     // the muscle Myo pointed at (or its first muscle finding) is selected on the 3D body
     const pick = (ans.res.actions[0] || {}).muscle || (ans.res.findings.find(f => f.kind === 'muscle') || {}).target;
     if (pick) { S.muscle = pick; renderMuscles(); synBurst(pick); }
   } catch (e) { ans.error = e && e.message ? e.message : 'Something went wrong. Try again.'; }
-  finally { ans.pending = false; ans.at = new Date().toISOString(); COACH.busy = false; $('coachSend').disabled = false; renderCoach(); coachSave(); }
+  finally { ans.pending = false; ans.at = new Date().toISOString(); COACH.busy = false; $('coachSend').disabled = false; companionMood(); coachTone(ans); renderCoach(); if (upload) { await upload; renderCoach(); } coachSave(); }
+}
+// The character answers with its body: a celebration for good news, a calmer pose when the reply is cautious.
+function coachTone(ans){
+  if (!CMP.coach) return;
+  const t = ans.res && ans.res.avatar;
+  if (t === 'encouraging') CMP.coach.react('celebrate');
+  else if (t === 'concerned') CMP.coach.setState('recovery');
+  else CMP.coach.react('talk');
+}
+// Starter questions. "Explain my readiness" is answered here, from the day's own numbers, so it works without
+// the coach service; the others go to the coach with the athlete's data attached.
+const COACH_STARTS = [
+  ['train', 'What should I train today?'],
+  ['ready', 'Explain my readiness'],
+  ['mobility', 'Mobility ideas for today'],
+  ['load', 'How was my training load this week?']
+];
+function renderCoachStarts(){
+  const box = $('coachStarts'); if (!box) return;
+  const r = BYDATE[S.sel];
+  $('coachTitle').textContent = r && r.recovery != null ? (S.sel === TODAY ? 'You’re at ' + r.recovery + '% today.' : 'You were at ' + r.recovery + '% on ' + fmtDay(S.sel) + '.') : 'What would help?';
+  box.hidden = COACH.msgs.length > 0; if (box.hidden) return;
+  box.replaceChildren();
+  COACH_STARTS.forEach(([k, q]) => {
+    if (k === 'ready' && !BYDATE[S.sel]) return;
+    const b = el('button', 'coach-start', q); b.type = 'button';
+    b.onclick = () => k === 'ready' ? coachExplainReadiness() : coachSend(q, null);
+    box.appendChild(b);
+  });
+}
+function coachExplainReadiness(){
+  const r = BYDATE[S.sel]; if (!r || r.recovery == null || COACH.busy) return;
+  const v = r.recovery, z = v >= 67 ? 'green' : v >= 34 ? 'yellow' : 'red', list = causes(S.sel), top = list[0];
+  const day = S.sel === TODAY ? 'today' : 'on ' + fmtDay(S.sel);
+  let reply = 'Your readiness is ' + v + '% ' + day + ', in the ' + z + ' zone. ';
+  reply += top ? 'The biggest thing holding it back is ' + top.t.charAt(0).toLowerCase() + top.t.slice(1) + '. ' + top.now
+    : 'Nothing in your data stands out as holding it back.';
+  const why = [];
+  if (r.hrv != null && r.hrv30) why.push('HRV ' + r.hrv + ' ms against your 30-day ' + Math.round(r.hrv30) + ' ms');
+  if (r.rhr != null && r.rhr30) why.push('resting heart rate ' + r.rhr + ' against ' + Math.round(r.rhr30) + ' bpm');
+  if (r.asleep != null) why.push(hm(r.asleep) + ' asleep' + (r.need ? ' of ' + hm(r.need) + ' needed' : ''));
+  const advice = top && top.fix ? [top.fix] : [];
+  COACH.msgs.push({role: 'user', text: 'Explain my readiness', at: new Date().toISOString()});
+  const ans = {role: 'assistant', at: new Date().toISOString(), res: {reply, why: why.length ? why.join(', ') + '.' : '', findings: [], advice, checkIn: null, avatar: v >= 67 ? 'encouraging' : v < 34 ? 'concerned' : 'neutral', actions: [], proposals: []}};
+  COACH.msgs.push(ans); coachTone(ans); renderCoach(); coachSave();
 }
 function coachRetry(idx){
   if (COACH.busy) return;
   const u = COACH.msgs[idx - 1]; if (!u || u.role !== 'user') return;
   COACH.msgs.splice(idx - 1, 2); renderCoach();
+  if (u.text === 'Explain my readiness' && !u.fileName) { coachExplainReadiness(); return; }
   coachSend(u.text, u.role === 'user' && COACH.last && COACH.last.note === u.text ? COACH.last.file : null);
 }
 $('coachFile').addEventListener('change', e => { COACH.file = e.target.files[0] || null; $('coachVidLab').textContent = COACH.file ? COACH.file.name : 'Add set video'; });
@@ -3195,7 +3370,7 @@ $('coachForm').addEventListener('submit', e => {
   $('coachText').value = ''; $('coachText').style.height = ''; $('coachFile').value = ''; COACH.file = null; $('coachVidLab').textContent = 'Add set video';
   coachSend(note, file);
 });
-$('coachClear').addEventListener('click', () => { if (COACH.busy) return; COACH.msgs = []; COACH.last = null; renderCoach(); coachSave(); $('coachText').focus(); });
+$('coachClear').addEventListener('click', () => { if (COACH.busy) return; dropFiles(COACH.msgs.map(m => m.videoPath).filter(Boolean)); COACH.msgs = []; COACH.last = null; renderCoach(); coachSave(); $('coachText').focus(); });
 coachWho().then(renderCoach).catch(() => renderCoach());
 renderCoach();
 
@@ -3403,7 +3578,7 @@ function sheetsToday(){
   if (!rows.length) { box.append(el('p', 'muted', 'Nothing in your sheets for this day.')); return; }
   const ol = el('ol', 'sheetex');
   rows.forEach(r => { const li = el('li', r.done ? 'done' : null); li.append(el('span', 'sx-name', r.name), el('span', 'sx-dose', r.dose), el('span', 'sx-load', r.load), el('span', 'sx-rpe', r.rpe));
-    const ok = el('span', 'sx-done', r.done ? 'Done' : ''); ok.setAttribute('aria-label', r.done ? 'Done' : 'Not done yet'); li.append(ok); ol.append(li); });
+    const ok = el('span', 'sx-done', r.done ? '✓' : ''); ok.setAttribute('aria-label', r.done ? 'Done' : 'Not done yet'); li.append(ok); ol.append(li); });
   box.append(ol);
 }
 $('sheetGoogle').onclick = async () => {
@@ -3445,23 +3620,23 @@ try { const saved = JSON.parse(localStorage.getItem('myo.sheets') || '[]'); if (
 function nearestDay(d){ if (DAYS.includes(d)) return d; if (d > DAYS[DAYS.length - 1]) return DAYS[DAYS.length - 1]; if (d < DAYS[0]) return DAYS[0]; let t = d; while (!DAYS.includes(t) && t > DAYS[0]) t = addDays(t, -1); return t; }
 function renderWeek(){
   const host = $('weekStrip'); if (!host) return;
-  const sun = addDays(S.sel, -pD(S.sel).getUTCDay()), DN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const mon = addDays(S.sel, -((pD(S.sel).getUTCDay() + 6) % 7)), DN = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   host.replaceChildren();
-  const arrow = (dir) => { const b = el('button', 'wk-arrow', dir < 0 ? '‹' : '›'); b.type = 'button'; b.setAttribute('aria-label', dir < 0 ? 'Previous week' : 'Next week');
-    const t = addDays(S.sel, dir * 7); b.disabled = dir < 0 ? addDays(sun, -1) < DAYS[0] : addDays(sun, 7) > DAYS[DAYS.length - 1];
-    b.onclick = () => { S.sel = nearestDay(t); renderAll(); }; return b; };
-  host.appendChild(arrow(-1));
   for (let i = 0; i < 7; i++) {
-    const d = addDays(sun, i), r = BYDATE[d], b = el('button', 'wk-day'); b.type = 'button';
+    const d = addDays(mon, i), r = BYDATE[d], b = el('button', 'wk-day'); b.type = 'button';
     b.disabled = !DAYS.includes(d); b.setAttribute('aria-pressed', String(d === S.sel)); if (d === TODAY) b.classList.add('today');
-    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? zoneColor(r.recovery) : 'transparent';
-    b.append(el('span', 'wk-dn', DN[i]), el('b', 'wk-num', String(+d.slice(8))), dot);
-    b.setAttribute('aria-label', fmtDay(d) + (r && r.recovery != null ? ', readiness ' + r.recovery + '%' : ''));
+    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? (r.recovery >= 67 ? '#3de0b5' : r.recovery >= 34 ? '#e1c383' : '#ff8a7a') : 'rgba(208,201,191,.28)';
+    b.append(el('span', 'wk-dn', DN[i]), dot);
+    b.setAttribute('aria-label', fmtDay(d) + (r && r.recovery != null ? ', readiness ' + r.recovery : ''));
     b.onclick = () => { S.sel = d; renderAll(); };
     host.appendChild(b);
   }
-  host.appendChild(arrow(1));
 }
+// swipe the strip for the week before or after
+(() => { const host = $('weekStrip'); if (!host) return; let x0 = null;
+  host.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') x0 = e.clientX; });
+  host.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) { S.sel = nearestDay(addDays(S.sel, dx < 0 ? 7 : -7)); renderAll(); } });
+})();
 
 // ---------- today's activities ----------
 // Everything that happened on the day shown, in one list: sleep and lifting sessions from WHOOP, Apple Health
@@ -3491,14 +3666,14 @@ function renderActs(){
   if (r && r.asleep) items.push({k: 'sleep', badge: hhmm(r.asleep), title: 'Sleep', sub: r.sleepPerf != null ? 'Sleep performance ' + r.sleepPerf + '%' : '', right: r.bed != null ? [clock(r.bed), clock(r.bed + (r.asleep + (r.awake || 0)) / 60)] : []});
   SESS.filter(s => s.date === d).forEach(s => items.push({k: 'lift', badge: s.strain.toFixed(1), title: 'Powerlifting', sub: 'WHOOP Strain', right: s.minutes ? [s.minutes + ' min'] : []}));
   APPLE.workouts.filter(w => w.date === d).forEach(w => items.push({k: /walk|run|hike/i.test(w.name || '') ? 'walk' : 'lift', badge: w.minutes ? w.minutes + 'm' : '—', title: w.name || 'Workout', sub: 'Apple Health', right: []}));
-  S.logs.workouts.filter(w => w.date === d && w.source !== 'program').forEach(w => items.push({k: 'lift', badge: w.effort ? 'RPE ' + w.effort : 'Logged', title: w.name || KIND[w.kind] || 'Workout', sub: (w.entries || []).map(e => EXNAME[e.ex]).join(', ') || 'Logged in Myo', right: w.minutes ? [w.minutes + ' min'] : []}));
+  S.logs.workouts.filter(w => w.date === d && w.source !== 'program').forEach(w => items.push({k: 'lift', badge: w.effort ? 'RPE ' + w.effort : 'Done', title: w.name || KIND[w.kind] || 'Workout', sub: (w.entries || []).map(e => EXNAME[e.ex]).join(', ') || 'Logged in Myo', right: w.minutes ? [w.minutes + ' min'] : []}));
   const plan = SHEETS.plan[d] || [];
   plan.forEach((x, i) => {
     const done = !!x.did || progLogged(d, x), u = x.unit || 'kg', v = x.raw != null ? x.raw : x.load;
     items.push({k: 'plan', plan: x, idx: i, done, badge: x.sets + '×' + (x.reps || '?'), title: x.name, sub: 'Coach’s program' + (x.rpe ? ', RPE ' + (Math.round(x.rpe * 2) / 2) : ''), right: v ? [v + ' ' + u] : []});
   });
   host.replaceChildren();
-  if (!items.length) { host.appendChild(el('p', 'empty', 'Nothing recorded for this day yet. Import your coach’s sheet in Trends › Connections, or add an activity.')); }
+  if (!items.length) { host.appendChild(el('p', 'empty', 'Nothing recorded for this day.')); }
   items.forEach(it => {
     const row = el('div', 'act ' + it.k + (it.done ? ' done' : '')), badge = el('span', 'act-badge');
     badge.innerHTML = aico(it.k); badge.appendChild(el('span', null, it.badge));
@@ -3533,28 +3708,66 @@ $('actAdd').onclick = () => openSheet('workout', null, {kind: 'strength'});
 // The rail, the dock and the brand link pick one of four views; the board only shows that view's tiles.
 // Tiles that were hidden have no size, so everything is drawn again once the new view is on screen.
 const VIEWS = {
-  overview: ['Overview', ''],
-  training: ['Training', ''],
-  trends: ['Trends', ''],
-  coach: ['Coach', ''],
-  cns: ['Nervous system', '']
+  overview: ['Today', ''],
+  training: ['Plan', ''],
+  trends: ['Insights', ''],
+  coach: ['Ask Myo', ''],
+  mindset: ['Mindset and performance', ''],
+  ready: ['Performance readiness', ''],
+  memory: ['Coach’s memory', ''],
+  you: ['You', ''],
+  apps: ['Connected apps and devices', ''],
+  detail: ['', ''],
+  session: ['Session', ''],
+  page: ['', '']
 };
-const VIEW_IDS = ['overview', 'cns', 'training', 'trends'];   // the nav bar's tabs; the coach has its own button beside it
-function setView(v){
+const VIEW_IDS = ['overview', 'mindset', 'training'];   // the nav bar's tabs; the coach has its own button beside it
+const VIEW_BACK = {you: 'overview', memory: 'coach', apps: 'you', detail: 'overview', session: 'training', page: 'you'};   // screens reached from another screen get a back button
+const DETAIL_NAME = {sleep: 'Sleep', readiness: 'Readiness', clarity: 'Mental clarity', heart: 'Heart rate'};
+function greeting(){ const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+function viewHeading(){
+  const v = VIEWS[S.view] ? S.view : 'overview';
+  const sh = v === 'session' && typeof sessHeading === 'function' ? sessHeading() : null;
+  const pg = v === 'page' && typeof pageHeading === 'function' ? pageHeading() : null;
+  $('viewTitle').textContent = v === 'overview' ? 'Recovery and readiness' : v === 'detail' ? DETAIL_NAME[S.detail] : sh ? sh[0] : pg ? pg : v === 'training' ? 'This week' : VIEWS[v][0];
+  $('viewSub').textContent = v === 'overview' ? new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'})
+    : v === 'detail' ? (S.sel === TODAY ? '' : fmtDay(S.sel)) : sh ? sh[1] : v === 'training' && typeof planSubText === 'function' ? planSubText() : '';
+  $('viewMore').hidden = !(sh && sh[2]);
+  document.querySelector('.gw-main').classList.toggle('lift-mode', !!(sh && sh[2]));
+  $('viewSub').hidden = !$('viewSub').textContent;
+}
+function setView(v, detail){
   if (v === 'log') v = 'training';
+  if (typeof deskSync === 'function') { deskSync(); if (!deskOn() && DESK_ONLY[v]) v = DESK_ONLY[v]; }
   if (!VIEWS[v]) v = 'overview';
-  S.view = v; $('board').dataset.view = v === 'cns' ? 'training' : v; document.querySelector('.gw-main').dataset.view = v === 'cns' ? 'training' : v;
-  document.body.classList.toggle('is-cns', v === 'cns');
-  const dash = $('cnsDash'); if (dash) dash.hidden = v !== 'cns';
-  $('viewTitle').textContent = VIEWS[v][0]; $('viewSub').textContent = VIEWS[v][1];
-  document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  document.querySelectorAll('[data-cns-go]').forEach(b => { if (b.dataset.cnsGo === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (v === 'detail') { S.detail = DETAIL_NAME[detail] ? detail : (S.detail || 'readiness'); }
+  if (v === 'memory' && S.view !== 'memory') MEM.play = true;
+  if (typeof MB !== 'undefined' && (v !== S.view || !MB_VIEWS[v])) { MB.legacy = false; document.body.classList.remove('mb-days'); }
+  S.view = v; $('board').dataset.view = v; document.querySelector('.gw-main').dataset.view = v;
+  viewHeading();
+  $('viewBack').hidden = !VIEW_BACK[v]; $('viewYou').hidden = !['overview', 'trends', 'training'].includes(v);
+  if (typeof closeMenu === 'function') closeMenu();
+  if (typeof sessTick === 'function') sessTick();
+  const tab = v === 'detail' || (v === 'cns' && !(typeof deskOn === 'function' && deskOn())) ? 'overview' : v === 'session' ? 'training' : v === 'page' ? 'you' : v;   // a detail page belongs to Today
+  document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (v === 'coach') { $('coachFab').setAttribute('aria-current', 'page'); myoWave(); } else $('coachFab').removeAttribute('aria-current');
   window.scrollTo({top: 0});
   renderAll(); renderPatterns();
+  if (v === 'memory' && !deskOn()) memRender($('memPage'));
   if (v === 'coach') { renderCoach(); requestAnimationFrame(() => { const l = $('coachLog'); l.scrollTop = l.scrollHeight; if (matchMedia('(pointer:fine)').matches) $('coachText').focus({preventScroll: true}); }); }
-  if (v === 'cns' && window.MyoCNS) window.MyoCNS.render();
+  if (VIEW_BACK[v]) requestAnimationFrame(() => $('viewBack').focus({preventScroll: true}));
 }
+$('viewBack').addEventListener('click', () => setView(VIEW_BACK[S.view] || 'overview'));
+$('viewYou').addEventListener('click', () => setView('you'));
+document.addEventListener('click', e => {
+  const t = e.target instanceof Element ? e.target : e.target && e.target.parentElement; if (!t) return;
+  const d = t.closest('[data-detail]'); if (d) { e.preventDefault(); setView('detail', d.dataset.detail); return; }
+  const g = t.closest('[data-goto]'); if (g) { e.preventDefault(); setView(g.dataset.goto); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !VIEW_BACK[S.view] || document.querySelector('dialog[open]') || document.body.classList.contains('ob-open')) return;
+  setView(VIEW_BACK[S.view]);
+});
 $('coachFab').addEventListener('click', () => setView('coach'));
 document.querySelectorAll('[data-go]').forEach(b => {
   b.addEventListener('click', e => { e.preventDefault(); setView(b.dataset.go); });
@@ -3568,8 +3781,15 @@ document.querySelectorAll('[data-go]').forEach(b => {
   });
 });
 if (window.MyoFX) {
-  ['orbBrand', 'orbHello', 'orbFab', 'orbCoach'].forEach(id => mascot($(id), 'head'));
-  mountMyo3D();
+  // one character everywhere: a still mark in the brand, a live one beside the greeting
+  CMP.hello = MyoCompanion.create($('orbHello'), {size: 52});
+  // the recovery companion speaks for the coach: its button, its panel and the overview card
+  CMP.fab = MyoCompanion.create($('orbFab'), {size: 46});
+  CMP.coach = MyoCompanion.create($('orbCoach'), {size: 64});
+  CMP.card = MyoCompanion.create($('tdNotChar'), {size: 36});
+  $('coachFab').classList.add('mc-host');
+  companionMood();
+  if (CMP.hello) setTimeout(() => CMP.hello.react('greet'), 600);
   document.querySelectorAll('.nimbus-nav').forEach(nv => { try { MyoFX.nav(nv, nv.querySelector('.nimbus-host'), {fx: {overview: 'glow', training: 'pop', trends: 'spin'}}); } catch (e) { nv.classList.add('gl-off'); } });
 }
 $('room').addEventListener('error', () => $('room').remove()); // no photo: the warm background colour shows instead
@@ -3577,31 +3797,65 @@ $('room').addEventListener('error', () => $('room').remove()); // no photo: the 
 // ---------- render ----------
 // First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
 function renderWelcome(){
-  $('welcome').hidden = WD.length > 0 || Object.keys(APPLE.days).length > 0;
+  $('welcome').hidden = DEMO.on || WD.length > 0 || Object.keys(APPLE.days).length > 0;
+  $('demoBar').hidden = !DEMO.on;
+  const t = $('youDemo'); if (t) t.setAttribute('aria-checked', String(DEMO.on));
   $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
 }
 
+// ---------- recovery companion ----------
+// Myo's mood on Today follows that day's readiness; a new 30-day best, or a return to green after a red day,
+// gets one celebration per day. The words themselves live in the Today cards (layout.js).
+let CMP_SHOWN = '';
+function renderCompanion(){
+  const r = BYDATE[S.sel], v = r ? r.recovery : null; if (v == null || !CMP.card) return;
+  const past = DAYS.slice(Math.max(0, DAYS.indexOf(S.sel) - 30), DAYS.indexOf(S.sel)).map(d => BYDATE[d] && BYDATE[d].recovery).filter(x => x != null);
+  const prev = past.length ? past[past.length - 1] : null;
+  const cele = v >= 67 && ((past.length >= 14 && v > Math.max(...past)) || (prev != null && prev < 34));
+  CMP.card.setMood(companionMoodFor(v));
+  const key = S.sel + ':' + v; if (key === CMP_SHOWN) return; CMP_SHOWN = key;
+  let seen = ''; try { seen = localStorage.getItem('myo.celebrated') || ''; } catch (e) {}
+  if (cele && seen !== S.sel) { CMP.card.react('celebrate'); try { localStorage.setItem('myo.celebrated', S.sel); } catch (e) {} }
+  else CMP.card.react('talk');
+}
+function askMyo(q){
+  setView('coach');
+  const t = $('coachText');
+  if (!t.value) t.value = q || (S.sel === TODAY ? 'How should I adapt today’s session?' : 'What should I learn from ' + fmtDay(S.sel) + '?');
+  requestAnimationFrame(() => { t.focus({preventScroll: true}); t.setSelectionRange(t.value.length, t.value.length); });
+}
+$('cmpAsk').addEventListener('click', () => askMyo());
 function renderAll(){
-  renderWelcome();
+  viewHeading(); renderWelcome(); renderCompanion(); renderToday(); renderDetail(); renderYou();
   myoMood();
   const i = DAYS.indexOf(S.sel);
   $('dayLabel').textContent = fmtDay(S.sel); $('prev').disabled = i <= 0; $('next').disabled = i >= DAYS.length - 1;
   $('latest').disabled = S.sel === LASTW; $('today').disabled = i === DAYS.length - 1;
   drawScene(); applyLayout(); renderWidgets(); renderWhy(); renderMuscles(); renderBrain(); renderLog(); renderCharts(); renderPlan(); renderWeek(); renderActs(); sheetsToday();
   if (typeof renderSession === 'function') renderSession();
-  if (window.MyoCNS) window.MyoCNS.render();
+  if (typeof renderWeekPlan === 'function') { renderWeekPlan(); renderSess(); }
+  if (typeof renderPage === 'function') { renderYouTop(); renderPage(); }
+  if (typeof renderNS === 'function') renderNS();
+  if (typeof renderDesk === 'function') renderDesk();
+  if (typeof mbRender === 'function') mbRender();
 }
 /*@@SESSION@@*/
+/*@@LAYOUT@@*/
+/*@@PLAN@@*/
+/*@@NSDASH@@*/
+/*@@NOTES@@*/
+/*@@YOU@@*/
+/*@@APPS@@*/
+/*@@DESK@@*/
+/*@@MEMORY@@*/
+/*@@MOBILE@@*/
+/*@@MINDSET@@*/
 document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
 renderAll(); renderPatterns(); renderConnections(); syncWorkoutUI();
 let pw = window.innerWidth; window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - pw) > 40) { pw = window.innerWidth; renderPatterns(); } });
-window.MyoApp = {
-  S, get BYDATE(){ return BYDATE; }, get WD(){ return WD; }, get DAYS(){ return DAYS; },
-  brainScores, model, stressOf, setView, renderAll
-};
 boot();
-if (location.hash === '#cns') setView('cns');
+/*@@ONBOARD@@*/
 })();
 // ---------- liquid glass ----------
 (function(){
@@ -3610,63 +3864,12 @@ if (location.hash === '#cns') setView('cns');
   // rim light follows the pointer
   let px = -1e4, py = -1e4, queued = false;
   const lightAll = () => { queued = false; document.querySelectorAll('.glass').forEach(g => { const r = g.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; g.style.setProperty('--mx', (px - r.left) + 'px'); g.style.setProperty('--my', (py - r.top) + 'px'); }); };
-  window.addEventListener('pointermove', e => { px = e.clientX; py = e.clientY; if (!queued) { queued = true; requestAnimationFrame(lightAll); } }, {passive: true});
-  window.addEventListener('scroll', () => { if (px > -1e4 && !queued) { queued = true; requestAnimationFrame(lightAll); } }, {passive: true});
   window.LG = {boost(){}};
   // every glass panel gets its own material layer; warping touches only that layer
   const ensureGfx = el => { let g = el.querySelector(':scope > .gfx'); if (!g) { g = document.createElement('div'); g.className = 'gfx'; g.setAttribute('aria-hidden', 'true'); el.prepend(g); el.classList.add('has-gfx'); } return g; };
   window.LG.gfx = ensureGfx;
   const gfxAll = () => document.querySelectorAll('.glass').forEach(ensureGfx);
   gfxAll(); let gq = false; new MutationObserver(() => { if (!gq) { gq = true; requestAnimationFrame(() => { gq = false; gfxAll(); }); } }).observe(document.body, {childList: true, subtree: true});
-  // Press or drag any glass panel: the idle shimmer speeds up, then the panel settles.
-  const reduceM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const releaseGlass = () => {
-    document.querySelectorAll('.glass.lg-live').forEach(el => {
-      el.classList.remove('lg-live');
-      if (reduceM) return;
-      el.classList.add('lg-settle');
-      setTimeout(() => el.classList.remove('lg-settle'), 650);
-    });
-  };
-  document.addEventListener('pointerdown', e => {
-    if (reduceM) return;
-    if (e.target.closest && e.target.closest('.gw-navdock')) return;
-    const g = e.target.closest && e.target.closest('.glass');
-    if (!g || g.classList.contains('gw-main') || g.classList.contains('gw-topbar')) return;
-    g.classList.add('lg-live');
-  });
-  window.addEventListener('pointerup', releaseGlass);
-  window.addEventListener('pointercancel', releaseGlass);
-  // First visit: a glass intro that stays until Continue, then the Welcome card.
-  const onboard = () => {
-    let seen = false;
-    try { seen = localStorage.getItem('myo.intro') === '1' && !/[?&]intro=1(?:&|$)/.test(location.search); } catch (e) {}
-    if (seen) return;
-    const overlay = document.createElement('div');
-    overlay.className = 'intro';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-labelledby', 'introTitle');
-    overlay.innerHTML = '<p class="onboard-line" id="introTitle">Hello. I’m Myo.</p><p>Your recovery, in one place.</p><button type="button" class="primary" id="introGo">Continue</button>';
-    document.body.appendChild(overlay);
-    document.body.classList.add('is-onboarding');
-    const panels = [...document.querySelectorAll('.glass')].filter(g => g.id !== 'welcome' && !g.classList.contains('gw-main') && !g.classList.contains('gw-topbar'));
-    if (!reduceM) {
-      panels.forEach((g, i) => { g.classList.add('lg-form'); g.style.setProperty('--lg-i', String(i)); });
-      const hello = document.getElementById('orbHello');
-      if (hello) hello.animate([{transform:'rotate(0deg)'},{transform:'rotate(-8deg) translateY(-6%)',offset:.3},{transform:'rotate(6deg) translateY(-2%)',offset:.6},{transform:'none'}], {duration:1100,easing:'cubic-bezier(.3,1.2,.4,1)'});
-      requestAnimationFrame(() => requestAnimationFrame(() => panels.forEach(g => g.classList.remove('lg-form'))));
-    }
-    const go = document.getElementById('introGo');
-    const close = () => {
-      try { localStorage.setItem('myo.intro', '1'); } catch (e) {}
-      overlay.remove();
-      document.body.classList.remove('is-onboarding');
-    };
-    go.addEventListener('click', close);
-    go.focus();
-  };
-  onboard();
   // Refraction is off in the glass workspace look: tiles are panels inside one frosted sheet, so there is
   // nothing sharp behind them to bend. Set REFRACT to true to bring the per-tile lens back.
   const REFRACT = false;

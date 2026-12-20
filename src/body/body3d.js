@@ -128,7 +128,8 @@ const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 function mount(host, opts = {}){
-  const state = {ready: {}, brain: null, nerves: null, cord: {}, sel: null, layers: {skin: true, muscles: true, cns: true}, ...opts};
+  const state = {ready: {}, brain: null, nerves: null, cord: {}, sel: null, ns: null, nsHover: null, layers: {skin: true, muscles: true, cns: true}, ...opts};
+  // opts.nsPick: the Today dashboard picks nervous-system regions (brain, cord segments, nerves) instead of muscles
   const name = id => (opts.names && opts.names[id]) || id;
   const status = v => opts.status ? opts.status(v) : '';
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
@@ -266,6 +267,7 @@ function mount(host, opts = {}){
     const pulseOnly = !dirty && !moved && animating();
     if ((dirty || moved || animating()) && !(pulseOnly && now - lastDraw < 33)) { if (state.layers.cns) renderGlow(); composer.render(); dirty = false; lastDraw = now; }
     if (moved) syncChrome();
+    if (moved && opts.onRender) opts.onRender();
     if (focus && moved) placeTipAt(focus);
     if (moved || tweening || tween || fade || animating()) raf = requestAnimationFrame(frame);
   }
@@ -335,7 +337,26 @@ function mount(host, opts = {}){
     return {ready: Object.fromEntries(Object.keys(shown.ready).map(id => [id, mix(f.ready[id], shown.ready[id])])), brain: mix(f.brain, shown.brain), nerves: mix(f.nerves, shown.nerves),
       cord: Object.fromEntries(Object.keys(shown.cord).map(s => [s, mix(f.cord[s], shown.cord[s])]))};
   }
+  // ---- nervous-system regions (Today dashboard): which cord segments and nerves each one lights ----
+  const NS_CORD = {brain: [], cervical: ['cervical'], thoracic: ['thoracic'], lumbar: ['lumbar', 'sacral'], peripheral: [], autonomic: ['cervical', 'thoracic', 'lumbar', 'sacral']};
+  const nervesOfSegs = segs => new Set(segs.flatMap(s => (MAP.CORD_REGIONS[s] || []).flatMap(r => MAP.nervesForRegion(r))));
+  const NS_NERVES = {brain: new Set(), cervical: nervesOfSegs(['cervical']), thoracic: new Set(['intercostal']), lumbar: nervesOfSegs(['lumbar', 'sacral']), peripheral: null, autonomic: new Set()};
+  function paintNS(){
+    const ns = state.ns || state.nsHover, pre = !state.ns && !!state.nsHover;   // hover previews more softly
+    const lit = ns ? NS_NERVES[ns] : undefined, segs = ns ? new Set(NS_CORD[ns]) : null, none = state.nerves == null;
+    for (const [n, mesh] of Object.entries(meshes.nerve)) {
+      const u = mesh.material.uniforms, on = !ns || lit === null || lit.has(n);
+      u.uAlpha.value = none ? .4 : on ? 1 : (pre ? .45 : .22);
+      u.uPulse.value = none || REDUCE ? 0 : on ? 1 : .15; u.uLit.value = ns && on ? 1 : 0;
+      u.uSpeed.value = .18 + .32 * ((state.nerves ?? 50) / 100);
+    }
+    for (const [seg, mesh] of Object.entries(meshes.cord)) (mesh.userData.holo || []).forEach(m => { m.uniforms.uBoost.value = !ns ? 1 : segs.has(seg) ? (pre ? 1.8 : 2.6) : (pre ? .8 : .45); });
+    const bOn = ns === 'brain' || ns === 'autonomic';
+    if (meshes.brain) (meshes.brain.userData.holo || []).forEach(m => { m.uniforms.uBoost.value = !ns ? 1 : bOn ? (pre ? 1.8 : 2.6) : (pre ? .8 : .45); });
+    invalidate();
+  }
   function paintNerves(){
+    if (opts.nsPick) { paintNS(); return; }
     // the selected region's nerves stay lit and pulsing; the rest dim
     const lit = state.sel ? new Set(MAP.nervesForRegion(state.sel)) : null, none = state.nerves == null;
     for (const [n, mesh] of Object.entries(meshes.nerve)) {
@@ -398,12 +419,45 @@ function mount(host, opts = {}){
     const hit = ray.intersectObjects([...Object.values(meshes.region), ...meshes.bone, ...meshes.tendon], false)[0];
     return hit && hit.object.userData.region || null;
   }
-  const tipText = id => { const v = state.ready[id]; return v == null ? `${name(id)}, No data` : `${name(id)}, ${Math.round(v)}%, ${status(v)}`; };
-  function showTip(id, x, y){ tip.textContent = tipText(id); tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.hidden = false; }
+  const NS_SEG = {cervical: 'cervical', thoracic: 'thoracic', lumbar: 'lumbar', sacral: 'lumbar'};
+  function nsOf(o){
+    if (o === meshes.brain) return 'brain';
+    for (const [seg, m] of Object.entries(meshes.cord)) if (m === o) return NS_SEG[seg] || null;
+    if (Object.values(meshes.nerve).includes(o)) return 'peripheral';
+    return null;
+  }
+  // nerves are thin, so look a few pixels around the pointer as well
+  const NS_PROBE = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [9, 0], [-9, 0], [0, 9], [0, -9]];
+  function nsAt(clientX, clientY){
+    if (!loaded) return null;
+    if (!state.layers.cns) { const m = regionAt(clientX, clientY); return m && opts.nsOfMuscle ? opts.nsOfMuscle(m) : null; }
+    const r = cv.getBoundingClientRect(), targets = [meshes.brain, ...Object.values(meshes.cord), ...Object.values(meshes.nerve)].filter(Boolean);
+    for (const [dx, dy] of NS_PROBE) {
+      ndc.set((clientX + dx - r.left) / r.width * 2 - 1, -((clientY + dy - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObjects(targets, false)[0];
+      if (hit) { const id = nsOf(hit.object); if (id) return id; }
+    }
+    return null;
+  }
+  const pickAt = (x, y) => opts.nsPick ? nsAt(x, y) : regionAt(x, y);
+  // where each nervous-system region sits on screen, in canvas pixels, for the page's labels
+  const nsCenter = {};
+  function anchors(kind){
+    const out = {}, w = cv.clientWidth, h = cv.clientHeight;
+    const src = kind === 'muscles' ? Object.fromEntries(Object.entries(regionCenter).map(([k, v]) => [k, v.center])) : nsCenter;
+    for (const [id, c] of Object.entries(src)) {
+      _v.copy(c).project(camera);
+      out[id] = {x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h, front: _v.z < 1};
+    }
+    return out;
+  }
+  const tipText = id => { const v = state.ready[id]; return v == null ? `${name(id)} · No data` : `${name(id)} · ${Math.round(v)}% · ${status(v)}`; };
+  function showTip(id, x, y){ tip.textContent = opts.nsPick && opts.nsTip ? opts.nsTip(id) : tipText(id); tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.hidden = false; }
   function hideTip(){ tip.hidden = true; }
   const _v = new THREE.Vector3();
   function placeTipAt(id){
-    const c = regionCenter[id]; if (!c) return;
+    const c = opts.nsPick ? (nsCenter[id] ? {center: nsCenter[id]} : null) : regionCenter[id]; if (!c) return;
     _v.copy(c.center).project(camera);
     showTip(id, (_v.x + 1) / 2 * cv.clientWidth, (1 - _v.y) / 2 * cv.clientHeight - 10);
   }
@@ -412,19 +466,19 @@ function mount(host, opts = {}){
     if (e.pointerType !== 'mouse' || e.buttons) return;
     lastMove = e; if (hoverRaf) return;
     hoverRaf = requestAnimationFrame(() => {
-      hoverRaf = 0; const ev = lastMove, id = regionAt(ev.clientX, ev.clientY), r = cv.getBoundingClientRect();
-      if (id !== hover) { hover = id; cv.style.cursor = id ? 'pointer' : ''; paint(); }
+      hoverRaf = 0; const ev = lastMove, id = pickAt(ev.clientX, ev.clientY), r = cv.getBoundingClientRect();
+      if (id !== hover) { hover = id; cv.style.cursor = id ? 'pointer' : ''; if (opts.nsPick) { state.nsHover = id; if (opts.onNSHover) opts.onNSHover(id); } paint(); }
       if (id) showTip(id, ev.clientX - r.left, ev.clientY - r.top); else if (!focus) hideTip();
     });
   });
-  cv.addEventListener('pointerleave', () => { if (hover) { hover = null; cv.style.cursor = ''; paint(); } if (!focus) hideTip(); });
+  cv.addEventListener('pointerleave', () => { if (hover) { hover = null; cv.style.cursor = ''; if (opts.nsPick) { state.nsHover = null; if (opts.onNSHover) opts.onNSHover(null); } paint(); } if (!focus) hideTip(); });
   let down = null;
   cv.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
   cv.addEventListener('pointerup', e => {
     if (!down) return;
     const tap = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && performance.now() - down.t < 500; down = null;
     if (!tap) return;
-    const id = regionAt(e.clientX, e.clientY);
+    const id = pickAt(e.clientX, e.clientY);
     if (id) { select(id); if (e.pointerType !== 'mouse') { const r = cv.getBoundingClientRect(); showTip(id, e.clientX - r.left, e.clientY - r.top); } }
   });
   // zoom: pinch on a trackpad, or ctrl / cmd + scroll; a plain wheel keeps scrolling the page
@@ -435,6 +489,7 @@ function mount(host, opts = {}){
 
   function select(id){
     cleared = null; focus = null;
+    if (opts.nsPick) { if (opts.onNSPick) opts.onNSPick(id); return; }
     if (opts.onPick) opts.onPick(id); else api.set({sel: id});
   }
   function clearSelection(){
@@ -449,7 +504,7 @@ function mount(host, opts = {}){
   // ---- keyboard (on the tile itself, not on its buttons) ----
   host.addEventListener('keydown', e => {
     if (e.target !== host || !loaded) return;
-    const order = MAP.REGIONS;
+    const order = opts.nsPick ? (opts.nsOrder || []) : MAP.REGIONS;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); const p = pose(); moveTo({az: (tween ? tween.from.az + tween.d : p.az) + (e.key === 'ArrowRight' ? TURN : -TURN)}, 350); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); e.stopPropagation();
@@ -457,15 +512,17 @@ function mount(host, opts = {}){
       const step = e.key === 'ArrowDown' ? 1 : -1;
       focus = order[i < 0 ? (step > 0 ? 0 : order.length - 1) : (i + step + order.length) % order.length];
       const p = pose(), want = BACK.has(focus) ? Math.PI : 0;
-      if (Math.abs(wrap(p.az - want)) > Math.PI / 2) moveTo({az: want}, 450);
-      paint(); placeTipAt(focus); say(describe(focus) + '. Enter to select.');
+      if (!opts.nsPick && Math.abs(wrap(p.az - want)) > Math.PI / 2) moveTo({az: want}, 450);
+      if (opts.nsPick) { state.nsHover = focus; if (opts.onNSHover) opts.onNSHover(focus); }
+      paint(); placeTipAt(focus); say((opts.nsPick && opts.nsTip ? opts.nsTip(focus) : describe(focus)) + '. Enter to select.');
     }
     else if (e.key === '+' || e.key === '=') { e.preventDefault(); e.stopPropagation(); moveTo({dist: pose().dist / ZOOM}, 250); }
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); e.stopPropagation(); moveTo({dist: pose().dist * ZOOM}, 250); }
     else if (e.key === 'Enter' && (focus || hover)) { e.preventDefault(); e.stopPropagation(); select(focus || hover); }
+    else if (e.key === 'Escape' && opts.nsPick && (state.ns || focus)) { e.preventDefault(); e.stopPropagation(); focus = null; state.nsHover = null; hideTip(); if (opts.onNSPick) opts.onNSPick(null); }
     else if (e.key === 'Escape' && (state.sel || focus)) { e.preventDefault(); e.stopPropagation(); clearSelection(); }
   });
-  host.addEventListener('blur', () => { if (focus) { focus = null; hideTip(); paint(); } });
+  host.addEventListener('blur', () => { if (focus) { focus = null; if (opts.nsPick) { state.nsHover = null; if (opts.onNSHover) opts.onNSHover(null); } hideTip(); paint(); } });
 
   Object.entries(viewBtns).forEach(([v, b]) => b.addEventListener('click', () => { setView(v); say(b.textContent + ' view'); }));
   Object.entries(layerBtns).forEach(([k, b]) => b.addEventListener('click', () => {
@@ -490,15 +547,25 @@ function mount(host, opts = {}){
       };
       if (n === 'skin') { holo('skin', HOLO_NEUTRAL); o.renderOrder = 11; o.raycast = () => {}; meshes.skin = o; }
       else if (n.startsWith('muscle_')) { holo('muscle'); meshes.region[n.slice(7)] = o; o.userData.region = n.slice(7); o.geometry.computeBoundsTree(); }
-      else if (n.startsWith('nerve_')) { o.material = nerveMaterial(); mats.nerve.push(o.material); meshes.nerve[n.slice(6)] = o; o.userData.glows = true; }
-      else if (n.startsWith('cns_cord_')) { holo('cord'); meshes.cord[n.slice(9)] = o; }
-      else if (n === 'cns_brain') { holo('brain'); meshes.brain = o; }
+      else if (n.startsWith('nerve_')) { o.material = nerveMaterial(); mats.nerve.push(o.material); meshes.nerve[n.slice(6)] = o; o.userData.glows = true; if (opts.nsPick) o.geometry.computeBoundsTree(); }
+      else if (n.startsWith('cns_cord_')) { holo('cord'); meshes.cord[n.slice(9)] = o; if (opts.nsPick) o.geometry.computeBoundsTree(); }
+      else if (n === 'cns_brain') { holo('brain'); meshes.brain = o; if (opts.nsPick) o.geometry.computeBoundsTree(); }
       else if (n.startsWith('bone_')) { holo('bone', HOLO_NEUTRAL); meshes.bone.push(o); o.geometry.computeBoundsTree(); }
       else if (n.startsWith('tendon_')) { holo('tendon', HOLO_NEUTRAL); meshes.tendon.push(o); o.geometry.computeBoundsTree(); }
     });
     g.scene.updateMatrixWorld(true);
     for (const [id, m] of Object.entries(meshes.region)) { const b = new THREE.Box3().setFromObject(m); regionCenter[id] = {center: b.getCenter(new THREE.Vector3()), size: b.getSize(new THREE.Vector3())}; }
     const bb = new THREE.Box3().setFromObject(g.scene); bb.getSize(BOX); bb.getCenter(TARGET);
+    { // anchor points for the nervous-system labels
+      const ctr = o => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+      if (meshes.brain) nsCenter.brain = ctr(meshes.brain);
+      if (meshes.cord.cervical) nsCenter.cervical = ctr(meshes.cord.cervical);
+      if (meshes.cord.thoracic) { nsCenter.thoracic = ctr(meshes.cord.thoracic); nsCenter.autonomic = nsCenter.thoracic.clone().add(new THREE.Vector3(BOX.x * .07, BOX.y * .03, BOX.z * .3)); }
+      const low = [meshes.cord.lumbar, meshes.cord.sacral].filter(Boolean);
+      if (low.length) { const b = new THREE.Box3(); low.forEach(o => b.expandByObject(o)); nsCenter.lumbar = b.getCenter(new THREE.Vector3()); }
+      const per = meshes.nerve.sciatic || meshes.nerve.femoral || meshes.nerve.radial || Object.values(meshes.nerve)[0];
+      if (per) nsCenter.peripheral = ctr(per);
+    }
     mats.holo.forEach(m => { m.uniforms.uY0.value = bb.min.y; m.uniforms.uY1.value = bb.max.y; });
     scene.add(g.scene); loaded = true; size(); place(0, fitDist, TARGET); controls.update(); syncChrome(); paint(); resolve();
   }, ev => {
@@ -520,6 +587,9 @@ function mount(host, opts = {}){
     },
     setView,
     resetView,
+    anchors,
+    /** Frame a nervous-system region: the head for the brain, the whole figure otherwise. */
+    frameNS(id){ if (!loaded) return; if (id === 'brain' && nsCenter.brain) moveTo({dist: fitDist * .42, target: nsCenter.brain.clone()}); else moveTo({dist: fitDist, target: TARGET.clone()}); },
     destroy(){ alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose(); composer.dispose(); bloomComposer.dispose(); renderer.dispose(); [cv, ui, resetBtn, tip, live, noData].forEach(n => n.remove()); }
   };
   return api;

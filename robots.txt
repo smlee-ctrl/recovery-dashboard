@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /src/
+Sitemap: https://recovery-dashboard-update.vercel.app/sitemap.xml
