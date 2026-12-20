@@ -2881,7 +2881,10 @@ body.desk-on .gw-main:not(.dk-paged) > #board{display:grid}
   .mp-span2,.mp-span3,.mp-span4,.mp-span6{grid-column:span 2}
 }
 .ah-home{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(280px,.82fr);gap:20px;align-items:start;max-width:none}
-.ah-home-side{display:grid;gap:12px;min-width:0}
+.ah-home-side{display:grid;gap:20px;min-width:0}
+.ah-home-side .ah-hero,.ah-home-side .ah-split{grid-template-columns:1fr}
+.ah-home-side .ah-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ah-home-side .ah-scale{flex-wrap:wrap}
 .ah-section,.ah-hero,.ah-metric,.ah-insight,.ah-check,.ah-chart{border:0.5px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.045);padding:20px}
 .ah-reveal{opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease}
 .ah-reveal.is-in{opacity:1;transform:none}
@@ -2896,7 +2899,7 @@ body.desk-on .gw-main:not(.dk-paged) > #board{display:grid}
 .ah-hero-copy,.ah-head,.ah-insight,.ah-check{display:grid;gap:8px}
 .ah-hero-copy h2,.ah-head h2,.ah-insight h3{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .ah-hero-copy p,.ah-head p,.ah-insight p,.ah-detail{font-size:15px;line-height:1.45;color:var(--muted);max-width:62ch}
-.ah-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ah-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ah-metric-val{display:flex;align-items:baseline;gap:6px}
 .ah-metric-val strong{font-size:22px;font-weight:600}
 .ah-metric-val span{font-size:12px;color:var(--muted)}
@@ -2915,7 +2918,6 @@ body.desk-on .gw-main:not(.dk-paged) > #board{display:grid}
 .ah-span .dk-r{display:none}
 .ah-chev{width:18px;height:18px;flex:none;transition:transform .28s ease}
 .ah-home{padding-bottom:28px}
-.ah-home-side .ah-hero,.ah-home-side .ah-split{grid-template-columns:1fr}
 .cns-explorer{display:grid;gap:12px;min-width:0;padding:16px;border:0.5px solid rgba(255,255,255,.16);border-radius:20px;background:rgba(255,255,255,.045)}
 .cns-explorer-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .cns-explorer-head h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
@@ -3057,17 +3059,6 @@ body.mb-on .ah-home,body.mb-on .ah-mount{padding-bottom:120px}
     <p class="signin-note">By signing in you agree to Myo’s <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
   </dialog>
 
-  <section class="glass dense welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
-    <h2 id="welcomeTitle">Welcome to Myo</h2>
-    <p class="muted">Bring in your data to fill in readiness, sleep, strain and muscle recovery.</p>
-    <ol class="welcome-steps">
-      <li id="welcomeSign"><b>Sign in</b> so what you add is saved to your account. <button type="button" class="pill" id="welcomeSignBtn">Sign in</button></li>
-      <li><b>Import your WHOOP export</b> (the ZIP WHOOP emails you when you request your data). <button type="button" class="pill" id="welcomeWhoop">Import WHOOP</button></li>
-      <li><b>Or import Apple Health</b>: export.zip from the Health app. <button type="button" class="pill" id="welcomeApple">Import Apple Health</button></li>
-    </ol>
-    <p class="welcome-demo"><button type="button" class="pill" id="welcomeDemo">Try with sample data</button> <span class="muted">See every screen filled with made-up values. Nothing is saved.</span></p>
-    <p class="note">Your data stays private to your account. See the <a href="privacy.html">privacy policy</a>.</p>
-  </section>
   <div class="board" id="board" data-view="overview">
     <section class="mob-tile" id="mobTile" aria-label="Today at a glance"><div class="mob-page" id="mobPage"></div></section>
     <section class="tile ns" id="nsDash" data-tile="ns" data-v="overview" data-name="Nervous system" aria-labelledby="nsTitle">
@@ -3604,7 +3595,7 @@ window.signInWithGoogle = async function signInWithGoogle(redirectTo){
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" integrity="sha384-su5kReKyYlIFrI62mbQRKXHzFobMa7BHp1cK6julLPbnYcCW9NIZKJiTODjLPeDh" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-<script>window.MyoOnboardImport = () => import("./src/onboard-react.js?v=14896f0153"); window.MyoDashboardImport = () => import("./src/dashboard-react.js?v=dd9f208b4a");</script>
+<script>window.MyoOnboardImport = () => import("./src/onboard-react.js?v=14896f0153"); window.MyoDashboardImport = () => import("./src/dashboard-react.js?v=32af316046");</script>
 <script>
 // ---------- Myo: the recovery companion ----------
 // The torchbearer: a soft ivory powerlifter with a laurel wreath, holding a Greek torch. He is the painted art from
@@ -6840,18 +6831,12 @@ function confirmButton(btn, label, action){
 }
 confirmButton($('whoopRemove'), 'Remove imported WHOOP data', () => removeSource('whoop'));
 confirmButton($('appleRemove'), 'Remove Apple Health data', () => removeSource('apple'));
-// the welcome card's buttons open the same file pickers, then show Connections, where progress and errors appear
-const welcomeImport = id => () => { $(id).click(); setView('trends'); requestAnimationFrame(() => $('connect').scrollIntoView({block: 'start'})); };
-$('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
-$('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
-$('welcomeSignBtn').addEventListener('click', () => sbSignIn());
 // sample data on or off: rebuilds every screen from the made-up days, or back from your own
 function setDemo(on){
   DEMO.on = !!on; try { if (on) localStorage.setItem('myo.demo', '1'); else localStorage.removeItem('myo.demo'); } catch (e) {}
   buildData(); S.sel = LASTW; renderAll(); renderPatterns(); renderConnections();
 }
 window.MyoDemo = {set: setDemo, get on(){ return DEMO.on; }};
-$('welcomeDemo').addEventListener('click', () => setDemo(true));
 $('demoOff').addEventListener('click', () => setDemo(false));
 $('youDemo').addEventListener('click', () => setDemo(!DEMO.on));
 $('whoopFile').addEventListener('change', async e => {
@@ -7948,12 +7933,9 @@ if (window.MyoFX) {
 $('room').addEventListener('error', () => $('room').remove()); // no photo: the warm background colour shows instead
 
 // ---------- render ----------
-// First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
 function renderWelcome(){
-  $('welcome').hidden = DEMO.on || WD.length > 0 || Object.keys(APPLE.days).length > 0;
   $('demoBar').hidden = !DEMO.on;
   const t = $('youDemo'); if (t) t.setAttribute('aria-checked', String(DEMO.on));
-  $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
 }
 
 // ---------- recovery companion ----------

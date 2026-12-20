@@ -252,4 +252,4 @@ export function mountDashboard(host, model) {
   root.render(<Home model={model} />);
 }
 
-if (typeof window !== 'undefined') window.MyoDashboard = {mountDashboard, ReadinessHero, MetricCard, Accordion, AccordionGroup, MentalCheckInCard, InsightCard, TrendChart, SectionHeader, DashboardSection, CNSExplorer};
+if (typeof window !== 'undefined') window.MyoDashboard = {mountDashboard, ReadinessHero, MetricCard, Accordion, AccordionGroup, MentalCheckInCard, InsightCard, TrendChart, SectionHeader, DashboardSection};

@@ -1,5 +1,8 @@
 .ah-home{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(280px,.82fr);gap:20px;align-items:start;max-width:none}
-.ah-home-side{display:grid;gap:12px;min-width:0}
+.ah-home-side{display:grid;gap:20px;min-width:0}
+.ah-home-side .ah-hero,.ah-home-side .ah-split{grid-template-columns:1fr}
+.ah-home-side .ah-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ah-home-side .ah-scale{flex-wrap:wrap}
 .ah-section,.ah-hero,.ah-metric,.ah-insight,.ah-check,.ah-chart{border:0.5px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.045);padding:20px}
 .ah-reveal{opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease}
 .ah-reveal.is-in{opacity:1;transform:none}
@@ -14,7 +17,7 @@
 .ah-hero-copy,.ah-head,.ah-insight,.ah-check{display:grid;gap:8px}
 .ah-hero-copy h2,.ah-head h2,.ah-insight h3{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .ah-hero-copy p,.ah-head p,.ah-insight p,.ah-detail{font-size:15px;line-height:1.45;color:var(--muted);max-width:62ch}
-.ah-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ah-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ah-metric-val{display:flex;align-items:baseline;gap:6px}
 .ah-metric-val strong{font-size:22px;font-weight:600}
 .ah-metric-val span{font-size:12px;color:var(--muted)}
@@ -33,7 +36,6 @@
 .ah-span .dk-r{display:none}
 .ah-chev{width:18px;height:18px;flex:none;transition:transform .28s ease}
 .ah-home{padding-bottom:28px}
-.ah-home-side .ah-hero,.ah-home-side .ah-split{grid-template-columns:1fr}
 .cns-explorer{display:grid;gap:12px;min-width:0;padding:16px;border:0.5px solid rgba(255,255,255,.16);border-radius:20px;background:rgba(255,255,255,.045)}
 .cns-explorer-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .cns-explorer-head h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
