@@ -10,6 +10,7 @@
 .mp-hero h2,.rr-hero h2,.pr-hero h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .mp-hero p,.rr-hero p,.pr-hero p,.mp-copy{font-size:15px;line-height:1.45;color:var(--muted);max-width:68ch}
 .mp-tabs,.rr-tabs,.mp-modtabs{display:flex;flex-wrap:wrap;gap:8px}
+.mp-modtabs button{white-space:normal;line-height:1.3;min-height:36px}
 .mp-tabs button,.rr-tabs button,.mp-modtabs button,.mp-scale button,.mp-chip{
   border:0.5px solid var(--edge);background:transparent;color:var(--text);
   border-radius:12px;padding:8px 12px;font:500 12px/1.2 var(--sans);cursor:pointer}

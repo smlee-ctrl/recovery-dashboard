@@ -106,6 +106,11 @@ function mbRecovery(){
     const open = hx('button', 'mb-link', 'Open trends'); open.type = 'button'; open.onclick = () => setView('trends');
     return [mbHead('Recovery and readiness'), tabs, mbCard('mb-nsprev', hx('h2', 'mb-h', '7-day recovery'), bars, hx('p', 'mb-hint', vals.filter(v => v != null).length ? 'Daily recovery for the last 7 days.' : 'No recovery scores in the last 7 days.'), open)];
   }
+  if (typeof mountRecoveryHome === 'function') {
+    const host = hx('div', 'ah-mount');
+    requestAnimationFrame(() => mountRecoveryHome(host));
+    return [mbHead('Recovery and readiness'), tabs, host];
+  }
   return [mbHead('Recovery and readiness'), tabs, hero, ready, ns, grid, strip];
 }
 

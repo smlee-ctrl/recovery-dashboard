@@ -2141,32 +2141,36 @@ body.desk-on .app{width:100%;max-width:none;padding:12px 12px 24px}
 body.desk-on .gw-topbar,body.desk-on .gw-navdock,body.desk-on .gw-foot{display:none}
 body.desk-on .gw-stage{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
 body.desk-on.dk-mini .gw-stage{grid-template-columns:64px minmax(0,1fr)}
-body.desk-on #dkSide{display:flex;flex-direction:column;position:sticky;top:12px;height:calc(100dvh - 24px);padding:0 12px 14px;border-radius:16px;border:1px solid #ffffff2e;
+body.desk-on #dkSide{display:flex;flex-direction:column;position:sticky;top:12px;height:calc(100dvh - 24px);padding:0 12px 14px;border-radius:16px;border:0.5px solid #ffffff2e;
   background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)),rgba(18,16,14,.46);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#f4f4ed;overflow:hidden;z-index:4}
 .dk-brand{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 8px 10px}
 .dk-logo{display:grid;gap:2px;text-decoration:none;color:inherit}
 .dk-logo b{font:500 20px/24px var(--serif);letter-spacing:-.01em}
-.dk-logo span{font-size:11px;color:#cfc8bdb8}
-.dk-toggle{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:6px;background:#ffffff0f;cursor:pointer;padding:0}
+.dk-logo span{font-size:12px;color:#cfc8bdb8}
+.dk-toggle{width:26px;height:26px;display:grid;place-items:center;border:0.5px solid #ffffff24;border-radius:8px;background:#ffffff0f;cursor:pointer;padding:0}
 .dk-toggle:hover{background:#ffffff1f}
-.dk-nav{display:flex;flex-direction:column;gap:4px}
-.dk-group{margin:10px 0 4px;padding:0 10px;font:600 11px/14px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#cfc8bdb3}
-.dk-item{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;border:1px solid transparent;background:none;color:#e6e0d6d1;font:500 13px/1 var(--sans);cursor:pointer;text-align:left;width:100%}
+.dk-nav{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;padding-right:2px}
+.dk-group{margin:14px 0 6px;padding:0 10px;font:500 12px/16px var(--sans);letter-spacing:0;text-transform:none;color:#cfc8bdb3}
+.dk-item{display:flex;align-items:center;gap:10px;min-height:36px;height:auto;padding:8px 10px;border-radius:10px;border:0.5px solid transparent;background:none;color:#e6e0d6d1;font:500 13px/1.25 var(--sans);cursor:pointer;text-align:left;width:100%}
+.dk-item.dk-mind{min-height:40px;margin:2px 0}
+.dk-item span:last-child{white-space:normal}
 .dk-item:hover{background:#ffffff14;color:#f4f4ed}
-.dk-item[aria-current]{background:#ffffff29;border-color:#ffffff38;color:#f4f4ed}
-.dk-item .dk-ico{width:15px;height:15px;opacity:.85}
+.dk-item[aria-current]{background:#ffffff24;border-color:#ffffff38;color:#f4f4ed}
+.dk-item[aria-current] .dk-sico{color:#91d5b0}
+.dk-item.dk-mind[aria-current] .dk-sico{color:#8eb4d8}
+.dk-item .dk-ico{width:16px;height:16px;opacity:.85}
 .dk-item[aria-current] .dk-ico{opacity:1}
-.dk-item .dk-sico{width:16px;height:16px;background:none;border:0}
-.dk-item .dk-sico svg{width:15px;height:15px}
+.dk-item .dk-sico{width:16px;height:16px;flex:none;background:none;border:0;color:#d0c9bf}
+.dk-item .dk-sico svg{width:16px;height:16px;display:block}
 .dk-ask{margin-top:6px}
 .dk-sp{flex:1}
-.dk-hr{border:0;border-top:1px solid #ffffff1a;margin:0 0 10px}
-.dk-prof{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid #ffffff1a;background:#ffffff0f;color:inherit;cursor:pointer;text-align:left;font:inherit;width:100%}
+.dk-hr{border:0;border-top:0.5px solid #ffffff1a;margin:0 0 10px}
+.dk-prof{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:0.5px solid #ffffff1a;background:#ffffff0f;color:inherit;cursor:pointer;text-align:left;font:inherit;width:100%}
 .dk-prof:hover,.dk-prof[aria-current]{background:#ffffff1f;border-color:#ffffff38}
-.dk-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#62edd02e;border:1px solid #62edd06b;color:#62edd0;font:500 14px/1 var(--sans)}
+.dk-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#62edd02e;border:0.5px solid #62edd06b;color:#62edd0;font:500 14px/1 var(--sans)}
 .dk-pt{display:grid;gap:2px;min-width:0}
 .dk-pt b{font:500 13px/16px var(--sans);color:#f4f4ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dk-pt span{font-size:11px;color:#62edd0eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-pt span{font-size:12px;color:#62edd0eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.dk-mini .dk-logo span,body.dk-mini .dk-group,body.dk-mini .dk-item span,body.dk-mini .dk-pt{display:none}
 body.dk-mini .dk-brand{flex-direction:column;align-items:center;gap:10px;padding:18px 0 10px}
 body.dk-mini .dk-item{justify-content:center;padding:0}
@@ -2810,6 +2814,7 @@ body:not(.desk-on) .coachfab .mc{--mc-size:55px !important;translate:0 2px}
 .mp-hero h2,.rr-hero h2,.pr-hero h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .mp-hero p,.rr-hero p,.pr-hero p,.mp-copy{font-size:15px;line-height:1.45;color:var(--muted);max-width:68ch}
 .mp-tabs,.rr-tabs,.mp-modtabs{display:flex;flex-wrap:wrap;gap:8px}
+.mp-modtabs button{white-space:normal;line-height:1.3;min-height:36px}
 .mp-tabs button,.rr-tabs button,.mp-modtabs button,.mp-scale button,.mp-chip{
   border:0.5px solid var(--edge);background:transparent;color:var(--text);
   border-radius:12px;padding:8px 12px;font:500 12px/1.2 var(--sans);cursor:pointer}
@@ -2866,6 +2871,57 @@ body.desk-on .gw-main:not(.dk-paged) > #board{display:grid}
   .mp-grid,.pr-pair{grid-template-columns:1fr}
   .mp-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mp-span2,.mp-span3,.mp-span4,.mp-span6{grid-column:span 2}
+}
+.ah-home{display:grid;gap:20px;max-width:1080px}
+.ah-section,.ah-hero,.ah-metric,.ah-insight,.ah-check,.ah-chart{border:0.5px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.045);padding:20px}
+.ah-reveal{opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s ease}
+.ah-reveal.is-in{opacity:1;transform:none}
+.ah-hero{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:center}
+.ah-ring{position:relative;width:160px;height:160px}
+.ah-ring svg{width:100%;height:100%}
+.ah-ring circle{fill:rgba(255,255,255,.18);transition:fill .35s ease,r .35s ease}
+.ah-ring circle.on{fill:#91d5b0}
+.ah-ring-num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ah-ring-num strong{font-size:22px;font-weight:600;letter-spacing:-.03em}
+.ah-ring-num span,.ah-kicker,.ah-source,.ah-status,.ah-trend,.ah-empty,.ah-hover{font-size:12px;color:var(--muted)}
+.ah-hero-copy,.ah-head,.ah-insight,.ah-check{display:grid;gap:8px}
+.ah-hero-copy h2,.ah-head h2,.ah-insight h3{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.ah-hero-copy p,.ah-head p,.ah-insight p,.ah-detail{font-size:15px;line-height:1.45;color:var(--muted);max-width:62ch}
+.ah-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ah-metric-val{display:flex;align-items:baseline;gap:6px}
+.ah-metric-val strong{font-size:22px;font-weight:600}
+.ah-metric-val span{font-size:12px;color:var(--muted)}
+.ah-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ah-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ah-primary,.ah-quiet,.ah-scale button{border:0.5px solid rgba(255,255,255,.16);border-radius:12px;min-height:40px;padding:8px 12px;font:500 15px/1.2 var(--sans);cursor:pointer}
+.ah-primary{background:#d8ebd7;color:#193320;border-color:transparent}
+.ah-quiet,.ah-scale button{background:transparent;color:var(--text)}
+.ah-scale{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:15px}
+.ah-scale div{display:flex;gap:6px}
+.ah-scale button{min-width:36px;padding:0}
+.ah-scale button[aria-pressed="true"]{background:#d8ebd7;color:#193320}
+.ah-acc{border-top:0.5px solid rgba(255,255,255,.12)}
+.ah-acc-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border:0;background:none;color:var(--text);font:500 15px/1.3 var(--sans);cursor:pointer;text-align:left}
+.ah-span{grid-template-columns:minmax(0,1fr) !important}
+.ah-span .dk-r{display:none}
+.ah-chev{width:18px;height:18px;flex:none;transition:transform .28s ease}
+.ah-home{padding-bottom:28px}
+body.mb-on .ah-home,body.mb-on .ah-mount{padding-bottom:120px}
+.ah-acc.is-open .ah-chev{transform:rotate(180deg)}
+.ah-acc-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s ease,opacity .28s ease}
+.ah-acc.is-open .ah-acc-panel{grid-template-rows:1fr;opacity:1}
+.ah-acc-inner{overflow:hidden}
+.ah-chart svg{width:100%;height:auto;display:block}
+.ah-axis{stroke:rgba(255,255,255,.16);stroke-width:1}
+.ah-line{fill:none;stroke:#91d5b0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:800;stroke-dashoffset:800;animation:ah-draw .8s ease forwards}
+.ah-dot{fill:#91d5b0}
+@keyframes ah-draw{to{stroke-dashoffset:0}}
+@media (max-width:900px){
+  .ah-hero,.ah-split,.ah-metrics{grid-template-columns:1fr}
+  .ah-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .ah-reveal,.ah-acc-panel,.ah-chev,.ah-ring circle,.ah-line{transition:none;animation:none;opacity:1;transform:none;stroke-dashoffset:0}
 }
 
 </style>
@@ -3481,7 +3537,7 @@ window.signInWithGoogle = async function signInWithGoogle(redirectTo){
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" integrity="sha384-su5kReKyYlIFrI62mbQRKXHzFobMa7BHp1cK6julLPbnYcCW9NIZKJiTODjLPeDh" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-<script>window.MyoOnboardImport = () => import("./src/onboard-react.js?v=14896f0153");</script>
+<script>window.MyoOnboardImport = () => import("./src/onboard-react.js?v=14896f0153"); window.MyoDashboardImport = () => import("./src/dashboard-react.js?v=8547bcd6db");</script>
 <script>
 // ---------- Myo: the recovery companion ----------
 // The torchbearer: a soft ivory powerlifter with a laurel wreath, holding a Greek torch. He is the painted art from
@@ -10978,12 +11034,23 @@ function deskShell(){
   side.querySelector('.dk-toggle').append(dkIco('sidebar'));
   side.querySelector('.dk-logo').href = '#'; side.querySelector('.dk-logo').onclick = e => { e.preventDefault(); setView('overview'); };
   const nav = el('nav', 'dk-nav'); nav.setAttribute('aria-label', 'Pages');
-  const item = (v, ico, label) => { const b = dkBtn('dk-item', null, () => setView(v)); b.dataset.dk = v; b.append(dkIco(ico), hx('span', null, label)); return b; };
-  nav.append(hx('p', 'dk-group', 'Dashboard'), item('overview', 'heart', 'Recovery and readiness'), item('mindset', 'sparkle', 'Mindset'), item('ready', 'chart', 'Performance readiness'), item('training', 'run', 'Plan'),
-    hx('p', 'dk-group', 'Plan and data'), item('plan', 'calendar', 'Plan and Session'), item('strength', 'dumbbell', 'Strength Workout'));
-  const ask = dkBtn('dk-item dk-ask', null, () => setView('coach')); ask.dataset.dk = 'coach'; ask.append(dkSico('chat'), hx('span', null, 'Ask Myo'));
-  const mem = dkBtn('dk-item', null, () => setView('memory')); mem.dataset.dk = 'memory'; mem.append(dkSico('memory'), hx('span', null, 'Coach’s memory'));
-  nav.append(ask, mem);
+  const line = paths => { const s = el('span', 'dk-sico'); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; return s; };
+  const item = (key, label, paths, go, mind) => { const b = dkBtn('dk-item' + (mind ? ' dk-mind' : ''), null, go); b.dataset.dk = key; b.append(line(paths), hx('span', null, label)); return b; };
+  const openMind = tab => () => { if (typeof MP !== 'undefined') { MP.tab = tab; MP.exercise = null; mpSave(); } setView('mindset'); };
+  nav.append(
+    hx('p', 'dk-group', 'Recovery'),
+    item('overview', 'Recovery & Readiness', '<path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20z"/>', () => setView('overview')),
+    item('ready', 'Performance Readiness', '<path d="M12 3 5 6v5c0 4.2 2.8 7.4 7 8.5 4.2-1.1 7-4.3 7-8.5V6z"/>', () => setView('ready')),
+    item('training', 'Plan', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>', () => setView('training')),
+    hx('p', 'dk-group', 'Mental psychology'),
+    item('mind-ready', 'Daily mental readiness', '<path d="M4 14c2-4 4-6 8-6s6 2 8 6"/><path d="M8 14v3M16 14v3"/>', openMind('ready'), true),
+    item('mind-compete', 'Competition preparation', '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h6"/>', openMind('compete'), true),
+    item('mind-library', 'Mental training library', '<path d="M5 5h6v14H5zM13 5h6v14h-6z"/>', openMind('library'), true),
+    item('mind-journal', 'Performance journal', '<path d="M5 19 16 8l3 3L8 22H5z"/><path d="M14 6l3 3"/>', openMind('journal'), true),
+    item('mind-insights', 'Psychological insights', '<path d="M4 16l5-5 3 3 7-8"/><path d="M15 6h4v4"/>', openMind('insights'), true),
+    hx('p', 'dk-group', 'Coaching'),
+    item('coach', 'Myo AI Coach', '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 17v3l4-3"/>', () => setView('coach'))
+  );
   const prof = dkBtn('dk-prof', null, () => setView('you')); prof.id = 'dkProf'; prof.dataset.dk = 'you';
   side.append(nav, el('div', 'dk-sp'), el('hr', 'dk-hr'), prof);
   document.querySelector('.gw-stage').prepend(side);
@@ -11013,7 +11080,7 @@ function deskProfile(){
   const p = $('dkProf'); if (!p) return;
   const signed = $('acct').textContent === 'Sign out', nm = meName();
   const name = nm || (!SB_CFG ? 'This device' : signed ? 'Your account' : 'Not signed in');
-  const sub = DEMO.on ? 'Sample data' : signed || !SB_CFG ? 'Free plan · ' + dkSource() : 'Sign in to save';
+  const sub = DEMO.on ? 'Sample data' : signed || !SB_CFG ? 'Free plan, ' + dkSource() : 'Sign in to save';
   p.replaceChildren(hx('span', 'dk-av', initialOf() || (signed ? '•' : '?')), hx('span', 'dk-pt', hx('b', null, name), hx('span', null, sub)));
   p.setAttribute('aria-label', name + '. You and integrations');
 }
@@ -11037,7 +11104,16 @@ function renderDesk(){
   if (!deskOn()) { if ($('desk')) $('desk').hidden = true; return; }
   const v = S.view || 'overview', main = document.querySelector('.gw-main'), page = DESK_PAGES.includes(v);
   main.classList.toggle('dk-paged', page);
-  document.querySelectorAll('#dkSide [data-dk]').forEach(b => { const cur = b.dataset.dk === v || (v === 'page' || v === 'apps') && b.dataset.dk === 'you' || v === 'session' && b.dataset.dk === 'plan' || v === 'detail' && b.dataset.dk === 'overview'; if (cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#dkSide [data-dk]').forEach(b => {
+    const key = b.dataset.dk, tab = typeof MP !== 'undefined' ? MP.tab : '';
+    const cur = key.indexOf('mind-') === 0 ? v === 'mindset' && tab === key.slice(5)
+      : key === 'overview' ? v === 'overview' || v === 'detail' || v === 'cns'
+      : key === 'training' ? v === 'training' || v === 'session' || v === 'plan' || v === 'strength'
+      : key === 'coach' ? v === 'coach' || v === 'memory'
+      : key === 'you' ? v === 'you' || v === 'page' || v === 'apps'
+      : key === v;
+    if (cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   deskProfile();
   const desk = $('desk'); desk.hidden = !page;
   clearInterval(DK.timer); DK.timer = null;
@@ -11112,6 +11188,16 @@ function dkRecovery(L, R){
   };
   if (recTab === 'history' && typeof dkTrends === 'function') { dkTrends(L, R); R.prepend(recTabs()); deskToolbar('Recovery and readiness', 'History', null); return; }
   if (recTab === 'nervous' && typeof dkCNS === 'function') { dkCNS(L, R); R.prepend(recTabs()); deskToolbar('Recovery and readiness', 'Nervous system', null); return; }
+  if (recTab === 'overview' && typeof mountRecoveryHome === 'function') {
+    dkRescue();
+    const host = el('div', 'ah-mount');
+    L.replaceChildren(recTabs(), host);
+    R.replaceChildren();
+    L.parentElement.classList.add('ah-span');
+    deskToolbar('Recovery & Readiness', dkDate(S.sel), null);
+    mountRecoveryHome(host);
+    return;
+  }
   dkExplorer(L, recTab === 'physical' ? 'muscles' : 'cns');
   const d = S.sel, r = BYDATE[d], C = NSX.ctx || nsCtx(), B = C.B, yd = dkPrevDay(d), ry = BYDATE[yd];
   deskToolbar('Recovery and readiness', dkDate(d) + ' · ' + dkSource(), [dkSource(), dkHave() ? 'g' : 'a']);
@@ -12215,6 +12301,11 @@ function mbRecovery(){
     const open = hx('button', 'mb-link', 'Open trends'); open.type = 'button'; open.onclick = () => setView('trends');
     return [mbHead('Recovery and readiness'), tabs, mbCard('mb-nsprev', hx('h2', 'mb-h', '7-day recovery'), bars, hx('p', 'mb-hint', vals.filter(v => v != null).length ? 'Daily recovery for the last 7 days.' : 'No recovery scores in the last 7 days.'), open)];
   }
+  if (typeof mountRecoveryHome === 'function') {
+    const host = hx('div', 'ah-mount');
+    requestAnimationFrame(() => mountRecoveryHome(host));
+    return [mbHead('Recovery and readiness'), tabs, host];
+  }
   return [mbHead('Recovery and readiness'), tabs, hero, ready, ns, grid, strip];
 }
 
@@ -12613,6 +12704,12 @@ function renderRecoveryShell(){
   });
   hero.append(tabs); host.append(hero);
 
+  if (MP.rec === 'overview' && typeof mountRecoveryHome === 'function') {
+    const mount = el('div', 'ah-mount');
+    host.append(mount);
+    mountRecoveryHome(mount);
+    return;
+  }
   if (MP.rec === 'overview') {
     const bento = el('div', 'mp-bento');
     const card = (cls, title, value, note) => { const c = el('article', 'mp-card ' + cls); c.append(el('h3', null, title), el('div', 'pr-score', value), el('p', 'mp-src', note)); return c; };
@@ -12663,12 +12760,12 @@ function renderMindset(){
   const host = $('mindPage'); if (!host) return;
   host.replaceChildren();
   const hero = el('div', 'mp-hero');
-  hero.append(el('h2', null, 'Mindset and performance'), el('p', null, 'Sport psychology tools for training and competition. User-reported, and not a diagnosis or treatment.'));
+  hero.append(el('h2', null, 'Mindset & Performance'), el('p', null, 'Sport psychology tools for training and competition. User-reported, and not a diagnosis or treatment.'));
   host.append(hero);
   const tabs = el('div', 'mp-modtabs');
   [['ready', 'Daily mental readiness'], ['compete', 'Competition preparation'], ['library', 'Mental training library'], ['journal', 'Performance journal'], ['insights', 'Psychological insights']].forEach(([id, label]) => {
     const b = el('button', null, label); b.type = 'button'; b.setAttribute('aria-pressed', String(MP.tab === id));
-    b.onclick = () => { MP.tab = id; MP.exercise = null; mpSave(); renderMindset(); }; tabs.appendChild(b);
+    b.onclick = () => { MP.tab = id; MP.exercise = null; mpSave(); renderMindset(); if (typeof renderDesk === 'function') renderDesk(); }; tabs.appendChild(b);
   });
   host.append(tabs);
   const msg = el('p', 'msgline'); msg.id = 'mpMsg'; msg.textContent = MP.msg || ''; host.append(msg);
@@ -12997,6 +13094,56 @@ COACH_STARTS.push(
 if (typeof msSync === 'function') {
   const _msSync = msSync;
   msSync = async function(){ await _msSync(); await mpSync(); };
+}
+
+function dashModel(){
+  const d = S.sel, r = BYDATE[d] || null, check = checkinOn(d), ment = mentalScore(check);
+  const cns = typeof brainScores === 'function' ? brainScores(d) : null;
+  const rec = r && r.recovery != null ? Math.round(r.recovery) : null;
+  const trend = [];
+  for (let i = 13; i >= 0; i--) { const day = addDays(d, -i), row = BYDATE[day]; trend.push({label: fmtShort(day), v: row && row.recovery != null ? row.recovery : null}); }
+  const status = rec == null ? 'No score yet' : rec >= 67 ? 'Ready to train' : rec >= 34 ? 'Train with care' : 'Recovery first';
+  const interpretation = rec == null
+    ? 'Import WHOOP or Apple Health to see today’s readiness. Nothing here is filled in without your data.'
+    : rec >= 67 ? 'Recovery is high enough for the planned session if the body feels ready.'
+    : rec >= 34 ? 'Recovery is moderate. Keep the session, and leave a little in reserve.'
+    : 'Recovery is low. An easier day is the clearer choice.';
+  const influence = r
+    ? [r.hrv != null ? 'HRV ' + r.hrv + ' ms' : null, r.rhr != null ? 'resting heart rate ' + r.rhr + ' bpm' : null, r.asleep != null ? hm(r.asleep) + ' asleep' : null].filter(Boolean).join(', ') || 'Wearable readings are incomplete for this day.'
+    : 'No wearable day is loaded, so Myo is not estimating a cause.';
+  return {
+    recovery: rec,
+    status,
+    interpretation,
+    actionLabel: rec != null && rec < 34 ? 'Open recovery plan' : 'Start session plan',
+    onAction: () => setView(rec != null && rec < 34 ? 'ready' : 'training'),
+    metrics: [
+      {title: 'Recovery', value: rec, unit: rec == null ? '' : '%', status: rec == null ? 'No data' : status, detail: 'Measured recovery from the wearable when a day is loaded.'},
+      {title: 'Sleep', value: r && r.asleep != null ? hm(r.asleep) : null, status: r && r.sleepPerf != null ? 'Sleep performance ' + r.sleepPerf + '%' : 'No sleep recorded', detail: 'Hours asleep from the wearable.'},
+      {title: 'HRV', value: r && r.hrv != null ? r.hrv : null, unit: r && r.hrv != null ? 'ms' : '', status: r && r.hrv30 != null ? '30-day average ' + Math.round(r.hrv30) + ' ms' : 'No HRV', detail: 'Nightly heart rate variability.'},
+      {title: 'Resting heart rate', value: r && r.rhr != null ? r.rhr : null, unit: r && r.rhr != null ? 'bpm' : '', status: r && r.rhr30 != null ? 'Usual ' + Math.round(r.rhr30) + ' bpm' : 'No resting heart rate', detail: 'Nightly resting heart rate.'}
+    ],
+    influence,
+    influenceSource: 'Measured wearable readings. Nervous system scores are estimates.',
+    checkin: check,
+    onCheckin: async draft => {
+      if (['motivation', 'confidence', 'focus', 'stress', 'mental_fatigue'].some(k => !draft[k])) return 'Rate all five items before saving.';
+      await mpUpsert('mental_checkins', {...draft, date: d, note: check && check.note || ''});
+      return DEMO.on ? 'Sample data is on, so this check-in was not saved.' : 'Check-in saved.';
+    },
+    trend,
+    cnsDetail: cns && cns.cog != null ? 'CNS estimate ' + Math.round(cns.cog) + '%. This is estimated from HRV, resting heart rate and sleep, not a brain measurement.' : 'No nervous system estimate for this day.',
+    nextDetail: readinessAdvice(rec, ment, check && check.stress),
+    mental: ment
+  };
+}
+async function mountRecoveryHome(host){
+  if (!host) return;
+  try {
+    const mod = await (window.MyoDashboardImport ? window.MyoDashboardImport() : Promise.resolve(window.MyoDashboard));
+    const api = mod && (mod.mountDashboard ? mod : window.MyoDashboard);
+    if (api && api.mountDashboard) api.mountDashboard(host, dashModel());
+  } catch (e) { host.textContent = 'The dashboard could not load. Reload the page.'; }
 }
 
 mpSync().catch(() => {});

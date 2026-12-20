@@ -21,7 +21,7 @@ PY2
 {
   cat src/meta.html src/head.html
   printf '\n<style>\n'
-  cat src/mindset.css
+  cat src/mindset.css src/dashboard.css
   printf '\n</style>\n'
   cat src/body.html
   printf '<script type="application/json" id="whoop">'
@@ -34,7 +34,7 @@ PY2
   printf '</script>\n'
   printf '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" integrity="sha384-su5kReKyYlIFrI62mbQRKXHzFobMa7BHp1cK6julLPbnYcCW9NIZKJiTODjLPeDh" crossorigin="anonymous"></script>\n'
   printf '<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>\n'
-  printf '<script>window.MyoOnboardImport = () => import("./src/onboard-react.js?v=%s");</script>\n' "$(hash10 src/onboard-react.js)"
+  printf '<script>window.MyoOnboardImport = () => import("./src/onboard-react.js?v=%s"); window.MyoDashboardImport = () => import("./src/dashboard-react.js?v=%s");</script>\n' "$(hash10 src/onboard-react.js)" "$(hash10 src/dashboard-react.js)"
   printf '<script>\n'
   cat src/companion.js
   printf '\n'

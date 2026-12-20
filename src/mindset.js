@@ -212,6 +212,12 @@ function renderRecoveryShell(){
   });
   hero.append(tabs); host.append(hero);
 
+  if (MP.rec === 'overview' && typeof mountRecoveryHome === 'function') {
+    const mount = el('div', 'ah-mount');
+    host.append(mount);
+    mountRecoveryHome(mount);
+    return;
+  }
   if (MP.rec === 'overview') {
     const bento = el('div', 'mp-bento');
     const card = (cls, title, value, note) => { const c = el('article', 'mp-card ' + cls); c.append(el('h3', null, title), el('div', 'pr-score', value), el('p', 'mp-src', note)); return c; };
@@ -262,12 +268,12 @@ function renderMindset(){
   const host = $('mindPage'); if (!host) return;
   host.replaceChildren();
   const hero = el('div', 'mp-hero');
-  hero.append(el('h2', null, 'Mindset and performance'), el('p', null, 'Sport psychology tools for training and competition. User-reported, and not a diagnosis or treatment.'));
+  hero.append(el('h2', null, 'Mindset & Performance'), el('p', null, 'Sport psychology tools for training and competition. User-reported, and not a diagnosis or treatment.'));
   host.append(hero);
   const tabs = el('div', 'mp-modtabs');
   [['ready', 'Daily mental readiness'], ['compete', 'Competition preparation'], ['library', 'Mental training library'], ['journal', 'Performance journal'], ['insights', 'Psychological insights']].forEach(([id, label]) => {
     const b = el('button', null, label); b.type = 'button'; b.setAttribute('aria-pressed', String(MP.tab === id));
-    b.onclick = () => { MP.tab = id; MP.exercise = null; mpSave(); renderMindset(); }; tabs.appendChild(b);
+    b.onclick = () => { MP.tab = id; MP.exercise = null; mpSave(); renderMindset(); if (typeof renderDesk === 'function') renderDesk(); }; tabs.appendChild(b);
   });
   host.append(tabs);
   const msg = el('p', 'msgline'); msg.id = 'mpMsg'; msg.textContent = MP.msg || ''; host.append(msg);
@@ -596,6 +602,56 @@ COACH_STARTS.push(
 if (typeof msSync === 'function') {
   const _msSync = msSync;
   msSync = async function(){ await _msSync(); await mpSync(); };
+}
+
+function dashModel(){
+  const d = S.sel, r = BYDATE[d] || null, check = checkinOn(d), ment = mentalScore(check);
+  const cns = typeof brainScores === 'function' ? brainScores(d) : null;
+  const rec = r && r.recovery != null ? Math.round(r.recovery) : null;
+  const trend = [];
+  for (let i = 13; i >= 0; i--) { const day = addDays(d, -i), row = BYDATE[day]; trend.push({label: fmtShort(day), v: row && row.recovery != null ? row.recovery : null}); }
+  const status = rec == null ? 'No score yet' : rec >= 67 ? 'Ready to train' : rec >= 34 ? 'Train with care' : 'Recovery first';
+  const interpretation = rec == null
+    ? 'Import WHOOP or Apple Health to see today’s readiness. Nothing here is filled in without your data.'
+    : rec >= 67 ? 'Recovery is high enough for the planned session if the body feels ready.'
+    : rec >= 34 ? 'Recovery is moderate. Keep the session, and leave a little in reserve.'
+    : 'Recovery is low. An easier day is the clearer choice.';
+  const influence = r
+    ? [r.hrv != null ? 'HRV ' + r.hrv + ' ms' : null, r.rhr != null ? 'resting heart rate ' + r.rhr + ' bpm' : null, r.asleep != null ? hm(r.asleep) + ' asleep' : null].filter(Boolean).join(', ') || 'Wearable readings are incomplete for this day.'
+    : 'No wearable day is loaded, so Myo is not estimating a cause.';
+  return {
+    recovery: rec,
+    status,
+    interpretation,
+    actionLabel: rec != null && rec < 34 ? 'Open recovery plan' : 'Start session plan',
+    onAction: () => setView(rec != null && rec < 34 ? 'ready' : 'training'),
+    metrics: [
+      {title: 'Recovery', value: rec, unit: rec == null ? '' : '%', status: rec == null ? 'No data' : status, detail: 'Measured recovery from the wearable when a day is loaded.'},
+      {title: 'Sleep', value: r && r.asleep != null ? hm(r.asleep) : null, status: r && r.sleepPerf != null ? 'Sleep performance ' + r.sleepPerf + '%' : 'No sleep recorded', detail: 'Hours asleep from the wearable.'},
+      {title: 'HRV', value: r && r.hrv != null ? r.hrv : null, unit: r && r.hrv != null ? 'ms' : '', status: r && r.hrv30 != null ? '30-day average ' + Math.round(r.hrv30) + ' ms' : 'No HRV', detail: 'Nightly heart rate variability.'},
+      {title: 'Resting heart rate', value: r && r.rhr != null ? r.rhr : null, unit: r && r.rhr != null ? 'bpm' : '', status: r && r.rhr30 != null ? 'Usual ' + Math.round(r.rhr30) + ' bpm' : 'No resting heart rate', detail: 'Nightly resting heart rate.'}
+    ],
+    influence,
+    influenceSource: 'Measured wearable readings. Nervous system scores are estimates.',
+    checkin: check,
+    onCheckin: async draft => {
+      if (['motivation', 'confidence', 'focus', 'stress', 'mental_fatigue'].some(k => !draft[k])) return 'Rate all five items before saving.';
+      await mpUpsert('mental_checkins', {...draft, date: d, note: check && check.note || ''});
+      return DEMO.on ? 'Sample data is on, so this check-in was not saved.' : 'Check-in saved.';
+    },
+    trend,
+    cnsDetail: cns && cns.cog != null ? 'CNS estimate ' + Math.round(cns.cog) + '%. This is estimated from HRV, resting heart rate and sleep, not a brain measurement.' : 'No nervous system estimate for this day.',
+    nextDetail: readinessAdvice(rec, ment, check && check.stress),
+    mental: ment
+  };
+}
+async function mountRecoveryHome(host){
+  if (!host) return;
+  try {
+    const mod = await (window.MyoDashboardImport ? window.MyoDashboardImport() : Promise.resolve(window.MyoDashboard));
+    const api = mod && (mod.mountDashboard ? mod : window.MyoDashboard);
+    if (api && api.mountDashboard) api.mountDashboard(host, dashModel());
+  } catch (e) { host.textContent = 'The dashboard could not load. Reload the page.'; }
 }
 
 mpSync().catch(() => {});

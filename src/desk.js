@@ -118,12 +118,23 @@ function deskShell(){
   side.querySelector('.dk-toggle').append(dkIco('sidebar'));
   side.querySelector('.dk-logo').href = '#'; side.querySelector('.dk-logo').onclick = e => { e.preventDefault(); setView('overview'); };
   const nav = el('nav', 'dk-nav'); nav.setAttribute('aria-label', 'Pages');
-  const item = (v, ico, label) => { const b = dkBtn('dk-item', null, () => setView(v)); b.dataset.dk = v; b.append(dkIco(ico), hx('span', null, label)); return b; };
-  nav.append(hx('p', 'dk-group', 'Dashboard'), item('overview', 'heart', 'Recovery and readiness'), item('mindset', 'sparkle', 'Mindset'), item('ready', 'chart', 'Performance readiness'), item('training', 'run', 'Plan'),
-    hx('p', 'dk-group', 'Plan and data'), item('plan', 'calendar', 'Plan and Session'), item('strength', 'dumbbell', 'Strength Workout'));
-  const ask = dkBtn('dk-item dk-ask', null, () => setView('coach')); ask.dataset.dk = 'coach'; ask.append(dkSico('chat'), hx('span', null, 'Ask Myo'));
-  const mem = dkBtn('dk-item', null, () => setView('memory')); mem.dataset.dk = 'memory'; mem.append(dkSico('memory'), hx('span', null, 'Coach’s memory'));
-  nav.append(ask, mem);
+  const line = paths => { const s = el('span', 'dk-sico'); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; return s; };
+  const item = (key, label, paths, go, mind) => { const b = dkBtn('dk-item' + (mind ? ' dk-mind' : ''), null, go); b.dataset.dk = key; b.append(line(paths), hx('span', null, label)); return b; };
+  const openMind = tab => () => { if (typeof MP !== 'undefined') { MP.tab = tab; MP.exercise = null; mpSave(); } setView('mindset'); };
+  nav.append(
+    hx('p', 'dk-group', 'Recovery'),
+    item('overview', 'Recovery & Readiness', '<path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20z"/>', () => setView('overview')),
+    item('ready', 'Performance Readiness', '<path d="M12 3 5 6v5c0 4.2 2.8 7.4 7 8.5 4.2-1.1 7-4.3 7-8.5V6z"/>', () => setView('ready')),
+    item('training', 'Plan', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>', () => setView('training')),
+    hx('p', 'dk-group', 'Mental psychology'),
+    item('mind-ready', 'Daily mental readiness', '<path d="M4 14c2-4 4-6 8-6s6 2 8 6"/><path d="M8 14v3M16 14v3"/>', openMind('ready'), true),
+    item('mind-compete', 'Competition preparation', '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h6"/>', openMind('compete'), true),
+    item('mind-library', 'Mental training library', '<path d="M5 5h6v14H5zM13 5h6v14h-6z"/>', openMind('library'), true),
+    item('mind-journal', 'Performance journal', '<path d="M5 19 16 8l3 3L8 22H5z"/><path d="M14 6l3 3"/>', openMind('journal'), true),
+    item('mind-insights', 'Psychological insights', '<path d="M4 16l5-5 3 3 7-8"/><path d="M15 6h4v4"/>', openMind('insights'), true),
+    hx('p', 'dk-group', 'Coaching'),
+    item('coach', 'Myo AI Coach', '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 17v3l4-3"/>', () => setView('coach'))
+  );
   const prof = dkBtn('dk-prof', null, () => setView('you')); prof.id = 'dkProf'; prof.dataset.dk = 'you';
   side.append(nav, el('div', 'dk-sp'), el('hr', 'dk-hr'), prof);
   document.querySelector('.gw-stage').prepend(side);
@@ -153,7 +164,7 @@ function deskProfile(){
   const p = $('dkProf'); if (!p) return;
   const signed = $('acct').textContent === 'Sign out', nm = meName();
   const name = nm || (!SB_CFG ? 'This device' : signed ? 'Your account' : 'Not signed in');
-  const sub = DEMO.on ? 'Sample data' : signed || !SB_CFG ? 'Free plan · ' + dkSource() : 'Sign in to save';
+  const sub = DEMO.on ? 'Sample data' : signed || !SB_CFG ? 'Free plan, ' + dkSource() : 'Sign in to save';
   p.replaceChildren(hx('span', 'dk-av', initialOf() || (signed ? '•' : '?')), hx('span', 'dk-pt', hx('b', null, name), hx('span', null, sub)));
   p.setAttribute('aria-label', name + '. You and integrations');
 }
@@ -177,7 +188,16 @@ function renderDesk(){
   if (!deskOn()) { if ($('desk')) $('desk').hidden = true; return; }
   const v = S.view || 'overview', main = document.querySelector('.gw-main'), page = DESK_PAGES.includes(v);
   main.classList.toggle('dk-paged', page);
-  document.querySelectorAll('#dkSide [data-dk]').forEach(b => { const cur = b.dataset.dk === v || (v === 'page' || v === 'apps') && b.dataset.dk === 'you' || v === 'session' && b.dataset.dk === 'plan' || v === 'detail' && b.dataset.dk === 'overview'; if (cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#dkSide [data-dk]').forEach(b => {
+    const key = b.dataset.dk, tab = typeof MP !== 'undefined' ? MP.tab : '';
+    const cur = key.indexOf('mind-') === 0 ? v === 'mindset' && tab === key.slice(5)
+      : key === 'overview' ? v === 'overview' || v === 'detail' || v === 'cns'
+      : key === 'training' ? v === 'training' || v === 'session' || v === 'plan' || v === 'strength'
+      : key === 'coach' ? v === 'coach' || v === 'memory'
+      : key === 'you' ? v === 'you' || v === 'page' || v === 'apps'
+      : key === v;
+    if (cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   deskProfile();
   const desk = $('desk'); desk.hidden = !page;
   clearInterval(DK.timer); DK.timer = null;
@@ -252,6 +272,16 @@ function dkRecovery(L, R){
   };
   if (recTab === 'history' && typeof dkTrends === 'function') { dkTrends(L, R); R.prepend(recTabs()); deskToolbar('Recovery and readiness', 'History', null); return; }
   if (recTab === 'nervous' && typeof dkCNS === 'function') { dkCNS(L, R); R.prepend(recTabs()); deskToolbar('Recovery and readiness', 'Nervous system', null); return; }
+  if (recTab === 'overview' && typeof mountRecoveryHome === 'function') {
+    dkRescue();
+    const host = el('div', 'ah-mount');
+    L.replaceChildren(recTabs(), host);
+    R.replaceChildren();
+    L.parentElement.classList.add('ah-span');
+    deskToolbar('Recovery & Readiness', dkDate(S.sel), null);
+    mountRecoveryHome(host);
+    return;
+  }
   dkExplorer(L, recTab === 'physical' ? 'muscles' : 'cns');
   const d = S.sel, r = BYDATE[d], C = NSX.ctx || nsCtx(), B = C.B, yd = dkPrevDay(d), ry = BYDATE[yd];
   deskToolbar('Recovery and readiness', dkDate(d) + ' · ' + dkSource(), [dkSource(), dkHave() ? 'g' : 'a']);
