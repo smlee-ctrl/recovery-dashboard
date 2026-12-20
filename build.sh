@@ -71,4 +71,9 @@ PY2
   printf '</body>\n</html>\n'
 } > index.html
 rm index.html.tmp
+rm -rf public
+mkdir -p public
+cp -a index.html config.js manifest.webmanifest privacy.html terms.html prd.html robots.txt sitemap.xml public/
+cp -a assets models src public/
+# Keep the lazy-loaded modules and onboarding bundle; the assembled page does not need the source fragments.
 echo "Built index.html"

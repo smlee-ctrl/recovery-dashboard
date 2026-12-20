@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
+  "outputDirectory": "public",
   "headers": [
     {
       "source": "/(.*)",
