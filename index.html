@@ -1201,9 +1201,10 @@ dd{margin:0;color:var(--muted)}
 .gw-room-shade{position:fixed;inset:0;background:var(--gw-shade);z-index:0}
 .gw-topbar{height:62px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-radius:20px;margin-bottom:20px;padding:0 20px}
 .gw-brand{display:flex;align-items:center;gap:12px;text-decoration:none;white-space:nowrap;color:inherit}
+.gw-mark{width:32px;height:32px;flex:none;display:block;object-fit:contain}
 .gw-logo{height:30px;width:auto;flex:none;overflow:visible}
 .gw-logo-yo{font-family:var(--serif);font-weight:400}
-.gw-brand strong{font-size:15px;letter-spacing:-.025em}
+.gw-brand strong{font:500 20px/24px var(--serif);letter-spacing:-.01em}
 .gw-brand-icon{display:grid;place-items:center;width:29px;height:29px;background:var(--gw-brand);color:var(--gw-brand-ink);border-radius:9px}
 .gw-brand-divider{height:16px;width:1px;background:var(--gw-line);margin:0 4px}
 .gw-personal{font-size:12px;color:var(--gw-muted)}
@@ -1283,8 +1284,9 @@ dd{margin:0;color:var(--muted)}
   .app{padding:12px 12px 24px}
   .gw-topbar{height:56px;padding:0 12px;border-radius:17px;margin-bottom:12px}
   .gw-brand{gap:8px}
+  .gw-mark{width:28px;height:28px}
   .gw-logo{height:26px}
-  .gw-brand strong{font-size:12px}
+  .gw-brand strong{font-size:17px}
   .gw-brand-icon{width:25px;height:25px}
   .gw-main{border-radius:20px;padding:24px 16px}
   .gw-view-heading{gap:12px;align-items:flex-start;margin-bottom:20px}
@@ -2143,10 +2145,12 @@ body.desk-on .gw-stage{display:grid;grid-template-columns:240px minmax(0,1fr);ga
 body.desk-on.dk-mini .gw-stage{grid-template-columns:64px minmax(0,1fr)}
 body.desk-on #dkSide{display:flex;flex-direction:column;position:sticky;top:12px;height:calc(100dvh - 24px);padding:0 12px 14px;border-radius:16px;border:0.5px solid #ffffff2e;
   background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)),rgba(18,16,14,.46);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#f4f4ed;overflow:hidden;z-index:4}
-.dk-brand{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 8px 10px}
-.dk-logo{display:grid;gap:2px;text-decoration:none;color:inherit}
-.dk-logo b{font:500 20px/24px var(--serif);letter-spacing:-.01em}
-.dk-logo span{font-size:12px;color:#cfc8bdb8}
+.dk-brand{display:flex;justify-content:space-between;align-items:center;padding:18px 8px 10px;gap:8px}
+.dk-logo{display:flex;align-items:center;gap:8px;min-width:0;text-decoration:none;color:inherit}
+.dk-mark{width:32px;height:32px;flex:none;display:block;object-fit:contain}
+.dk-word{display:grid;gap:2px;min-width:0}
+.dk-word b{font:500 20px/24px var(--serif);letter-spacing:-.01em}
+.dk-word span{font-size:12px;color:#cfc8bdb8}
 .dk-toggle{width:26px;height:26px;display:grid;place-items:center;border:0.5px solid #ffffff24;border-radius:8px;background:#ffffff0f;cursor:pointer;padding:0}
 .dk-toggle:hover{background:#ffffff1f}
 .dk-nav{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;padding-right:2px}
@@ -2171,9 +2175,11 @@ body.desk-on #dkSide{display:flex;flex-direction:column;position:sticky;top:12px
 .dk-pt{display:grid;gap:2px;min-width:0}
 .dk-pt b{font:500 13px/16px var(--sans);color:#f4f4ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-pt span{font-size:12px;color:#62edd0eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.dk-mini .dk-logo span,body.dk-mini .dk-group,body.dk-mini .dk-item > span:last-child,body.dk-mini .dk-pt{display:none}
+body.dk-mini .dk-word,body.dk-mini .dk-group,body.dk-mini .dk-item > span:last-child,body.dk-mini .dk-pt{display:none}
 body.dk-mini .dk-item .dk-sico{display:grid;width:16px;height:16px}
 body.dk-mini .dk-brand{flex-direction:column;align-items:center;gap:10px;padding:18px 0 10px}
+body.dk-mini .dk-logo{justify-content:center}
+body.dk-mini .dk-mark{width:32px;height:32px}
 body.dk-mini .dk-item{justify-content:center;padding:0}
 body.dk-mini .dk-prof{justify-content:center;padding:8px 0}
 /* main area: the desk pages drop the board's glass */
@@ -2830,7 +2836,7 @@ body:not(.desk-on) .coachfab .mc{--mc-size:55px !important;translate:0 2px}
 .mp-metric b{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .mp-note,.mp-src{font-size:12px;line-height:1.4;color:var(--muted)}
 .mp-card input::placeholder,.mp-card textarea::placeholder,.mp-page input::placeholder,.mp-page textarea::placeholder{color:var(--muted);opacity:1}
-.mp-card input,.mp-card textarea,.mp-card select,.mp-page input,.mp-page textarea,.mp-page select{
+.mp-card input:not([type=checkbox]):not([type=radio]),.mp-card textarea,.mp-card select,.mp-page input:not([type=checkbox]):not([type=radio]),.mp-page textarea,.mp-page select{
   width:100%;min-height:40px;border:0.5px solid var(--edge);border-radius:12px;background:var(--well);
   color:var(--text);font:15px/1.4 var(--sans);padding:8px 10px}
 .mp-page{padding-bottom:96px}
@@ -2849,7 +2855,8 @@ body:not(.desk-on) .coachfab .mc{--mc-size:55px !important;translate:0 2px}
 .mp-list li,.mp-item{display:grid;gap:4px;padding:12px;border:0.5px solid var(--edge);border-radius:12px}
 .mp-bars{display:flex;align-items:end;gap:4px;height:72px;width:100%}
 .mp-bars i{flex:1 1 0;min-width:8px;border-radius:4px 4px 2px 2px;background:var(--ok);min-height:4px}
-.mp-check{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.mp-check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
+.mp-check input[type=checkbox]{width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;flex:none;accent-color:var(--gw-accent)}
 .mp-steps{display:grid;gap:8px;counter-reset:step}
 .mp-steps li{padding:10px 12px;border:0.5px solid var(--edge);border-radius:12px;font-size:15px}
 .pr-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -2933,7 +2940,8 @@ body.mb-on .ah-home,body.mb-on .ah-mount{padding-bottom:120px}
 <div class="app gw-workspace">
   <header class="gw-topbar glass gw-shell">
     <a class="gw-brand" href="#" data-go="overview" data-brand>
-      <svg class="gw-logo" viewBox="0 0 330 100" role="img" aria-label="Myo"><g transform="translate(0 4) scale(.92)"><ellipse cx="50" cy="54" rx="38" ry="34" fill="#f6ecd8" stroke="#7a5f43" stroke-width="2.4"/>  <g fill="#6f8b3b"><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(30.7 26.4) rotate(4.0) scale(9.50 9.03)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(69.3 26.4) rotate(-4.0) scale(9.50 9.03)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(22.9 32.3) rotate(-12.0) scale(8.40 7.98)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(77.1 32.3) rotate(12.0) scale(8.40 7.98)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(17.2 39.8) rotate(-28.0) scale(7.30 6.93)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(82.8 39.8) rotate(28.0) scale(7.30 6.93)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(14.1 48.4) rotate(-44.0) scale(6.20 5.89)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(85.9 48.4) rotate(44.0) scale(6.20 5.89)"/></g>  <g fill="#2b2119"><ellipse cx="38.5" cy="58" rx="4" ry="6.4"/><ellipse cx="61.5" cy="58" rx="4" ry="6.4"/></g></g><path fill="currentColor" transform="translate(102 22) scale(.6)" d="M31.85 10L36.15 10L16.15 104L11.85 104ZM27.04 10L40.96 10L76.96 104L63.04 104ZM103.75 10L108.25 10L72.25 104L67.75 104ZM99.35 10L112.65 10L132.65 104L119.35 104ZM4 101H26V104H4ZM114 101H138V104H114ZM29 10H41V12.5H29ZM99 10H111V12.5H99Z"/><text x="186" y="80" fill="currentColor" font-size="78" class="gw-logo-yo">yo</text></svg>
+      <img class="gw-mark" src="assets/brand/myo-mascot-logo.png" alt="Myo" width="32" height="32" decoding="async">
+      <strong>Myo</strong>
       <span class="gw-brand-divider"></span>
       <span class="gw-personal">Recovery companion</span>
     </a>
@@ -11029,7 +11037,8 @@ function dkCorr(xs, ys){
 // ---------- shell ----------
 function deskShell(){
   if ($('dkSide')) return;
-  const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training')),
+  const mark = el('img', 'dk-mark'); mark.src = 'assets/brand/myo-mascot-logo.png'; mark.alt = 'Myo'; mark.width = 32; mark.height = 32; mark.decoding = 'async';
+  const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', mark, hx('span', 'dk-word', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training'))),
     dkBtn('dk-toggle', null, () => { document.body.classList.toggle('dk-mini'); const on = document.body.classList.contains('dk-mini'); const t = side.querySelector('.dk-toggle'); if (t) { t.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); t.setAttribute('aria-expanded', String(!on)); } try { localStorage.setItem('myo.dkmini', on ? '1' : ''); } catch (e) {} }, 'Collapse sidebar')));
   side.id = 'dkSide'; side.setAttribute('aria-label', 'Myo navigation');
   side.querySelector('.dk-toggle').append(dkIco('sidebar'));

@@ -112,7 +112,8 @@ function dkCorr(xs, ys){
 // ---------- shell ----------
 function deskShell(){
   if ($('dkSide')) return;
-  const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training')),
+  const mark = el('img', 'dk-mark'); mark.src = 'assets/brand/myo-mascot-logo.png'; mark.alt = 'Myo'; mark.width = 32; mark.height = 32; mark.decoding = 'async';
+  const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', mark, hx('span', 'dk-word', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training'))),
     dkBtn('dk-toggle', null, () => { document.body.classList.toggle('dk-mini'); const on = document.body.classList.contains('dk-mini'); const t = side.querySelector('.dk-toggle'); if (t) { t.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); t.setAttribute('aria-expanded', String(!on)); } try { localStorage.setItem('myo.dkmini', on ? '1' : ''); } catch (e) {} }, 'Collapse sidebar')));
   side.id = 'dkSide'; side.setAttribute('aria-label', 'Myo navigation');
   side.querySelector('.dk-toggle').append(dkIco('sidebar'));
