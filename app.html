@@ -1023,38 +1023,37 @@ body.sheet-open{overflow:hidden}
 .wk-arrow:disabled{opacity:.3;cursor:default}
 .wk-day:focus-visible,.wk-arrow:focus-visible{outline:2px solid var(--gw-accent);outline-offset:2px}
 
-/* ══ today's activities ═══ */
-.acts{display:grid;gap:12px}
-.act{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:16px;background:var(--well);border-radius:16px;padding:12px 16px 12px 12px}
-.act-badge{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:12px;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;color:#10170f}
-.act-badge svg{width:22px;height:22px}
-.act.sleep .act-badge{background:#8fa9c4}
-.act.lift .act-badge,.act.walk .act-badge{background:var(--gw-accent)}
-.act.plan .act-badge{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--gw-line)}
-.act.plan.done .act-badge{background:var(--gw-income-surface);color:var(--gw-accent);box-shadow:none}
-.act-title{display:grid;gap:4px;min-width:0}
-.act-title b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.act-title span{font-size:12px;color:var(--muted)}
-.act-right{display:grid;justify-items:end;gap:4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.act-right .ok{color:var(--gw-accent);font-weight:600}
-.act .primary{padding:8px 16px}
-.act-edit{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-.act-edit .field{max-width:110px}
-.actbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.actbtns .pill{padding:0 12px;font-size:15px;letter-spacing:0}
-.acts-card{display:grid;gap:12px}
-.acts-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.acts-metric{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:var(--well)}
-.acts-metric span,.acts-metric small{font-size:12px;color:var(--muted)}
-.acts-metric b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.act.plan{grid-template-columns:84px minmax(0,1fr) 44px}
-.act-check{width:44px;height:44px;border-radius:50%;border:1.5px solid color-mix(in srgb, var(--fg) 35%, transparent);background:var(--surface, #fff);color:var(--gw-accent);display:grid;place-items:center;padding:0}
-.act-check[aria-pressed="true"]{background:var(--gw-accent);border-color:transparent;color:#fff}
+/* ══ today's activities: same type, ink and surfaces as the recovery cards ═══ */
+.acts-card{display:grid;gap:14px}
+.acts-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.acts-card h2{margin:0;font:var(--ty-title,500 16px/22px var(--serif));letter-spacing:-.012em;color:var(--fg)}
+.acts-sum{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:2px 0 12px;border-bottom:1px solid var(--border)}
+.acts-metric{display:grid;gap:2px;min-width:0;padding:0;background:none;border-radius:0}
+.acts-metric span{font:var(--ty-label,500 12px/16px var(--sans));color:var(--fg-2)}
+.acts-metric b{font:var(--ty-stat,400 24px/28px var(--serif));letter-spacing:-.025em;color:var(--fg);font-variant-numeric:tabular-nums}
+.acts-metric small{font:var(--ty-meta,400 12px/17px var(--sans));color:var(--fg-2)}
+.acts{display:grid}
+.act{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--border);background:none;border-radius:0;cursor:pointer}
+.act:first-child{border-top:0}
+.act:hover{background:color-mix(in srgb,var(--fg) 3.5%,transparent)}
+.act-dose{display:grid;place-items:center;min-height:36px;border-radius:10px;background:var(--surface-2);color:var(--fg);font:500 13px/16px var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.act-title{display:grid;gap:1px;min-width:0}
+.act-title b{font:500 15px/20px var(--sans);letter-spacing:-.003em;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act.done .act-title b{color:var(--fg-2)}
+.act-title span{font:var(--ty-meta,400 12px/17px var(--sans));color:var(--fg-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-check{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:transparent;display:grid;place-items:center;padding:0;cursor:pointer}
+.act-check[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.act-check:disabled{opacity:.45;cursor:default}
 .act-check svg{width:18px;height:18px}
-.act-check:focus-visible{outline:2px solid var(--gw-accent);outline-offset:2px}
+.act-check:focus-visible,.actbtns .my-btn:focus-visible{outline:2px solid var(--primary-ink);outline-offset:2px}
+.actbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.actbtns .my-btn{min-height:44px;padding:0 16px;border-radius:999px}
+.actbtns .my-btn.primary{flex:1 1 180px}
 .acts-empty{display:grid;gap:10px;justify-items:start}
-.acts-empty p{margin:0;color:var(--muted)}
-@media (max-width:560px){.act{grid-template-columns:72px minmax(0,1fr) 44px;gap:12px}.act-right{grid-column:1 / -1;justify-items:start;grid-auto-flow:column;gap:12px}.act-badge{font-size:15px;height:44px}.acts-metric b{font-size:20px}}
+.acts-empty p{margin:0;max-width:42ch;color:var(--fg-2);font:var(--ty-body,400 13.5px/21px var(--sans))}
+.acts-card .msgline:empty{display:none}
+@media (max-width:560px){.act{grid-template-columns:56px minmax(0,1fr) 44px;gap:10px}.acts-metric b{font-size:22px;line-height:26px}}
+@media (prefers-reduced-motion:reduce){.act,.act-check,.actbtns .my-btn{transition:none}}
 
 /* ══ Session mode, meet mode, confidence (PRD section 6) ═══ */
 .sx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -4628,6 +4627,22 @@ body:not(#_) .pl-badge.done{color:color-mix(in srgb,var(--primary-ink) 70%,var(-
 body:not(#_) .you-signout{color:var(--fg-2)!important}
 body:not(#_) .dk-logo span,body:not(#_) .rx-hnone,body:not(#_) .dk-pt span,body:not(#_) .dk-pill:not([class*="t-"]){color:var(--fg-2)!important}
 body:not(#_) .dk-pill.t-b,body:not(#_) .dk-pill.t-v{color:color-mix(in srgb,var(--slate) 55%,var(--fg))!important}
+/* activities sit inside the recovery page, so they use that page's type, not an earlier scale */
+body:not(#_) .acts-card{background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:var(--shadow)!important;border-radius:16px!important;color:var(--fg)}
+body:not(#_) .acts-card h2{font:var(--ty-title)!important;letter-spacing:-.012em!important;color:var(--fg)!important;margin:0}
+body:not(#_) .acts-metric b{font:var(--ty-stat)!important;letter-spacing:-.025em!important;color:var(--fg)!important}
+body:not(#_) .acts-metric span{font:var(--ty-label)!important;color:var(--fg-2)!important}
+body:not(#_) .acts-metric small,body:not(#_) .act-title span{font:var(--ty-meta)!important;color:var(--fg-2)!important}
+body:not(#_) .acts-empty p{font:var(--ty-body)!important;color:var(--fg-2)!important}
+body:not(#_) .act-title b{font:500 15px/20px var(--sans)!important;letter-spacing:-.003em!important;color:var(--fg)!important}
+body:not(#_) .act.done .act-title b{color:var(--fg-2)!important}
+body:not(#_) .act-dose{font:500 13px/16px var(--serif)!important;color:var(--fg)!important;font-variant-numeric:tabular-nums}
+body:not(#_) .actbtns .my-btn{font:var(--ty-btn)!important}
+@media (max-width:420px){
+  body:not(.desk-on) .gw-navdock{padding-left:8px;padding-right:8px;gap:8px}
+  body:not(.desk-on) .nimbus-nav .nimbus-item{min-width:0;padding-left:6px;padding-right:6px}
+  body:not(.desk-on) .coachfab{width:48px;flex:none}
+}
 
 /* ===== Mood breakdown + training stress (redesign.js §11) ===== */
 :root{--mo-low:#C9735A;--mo-mixed:#DCCBA6;--mo-good:#9DB77A;--mo-great:#5F7A3D;--mo-easy:#A9C38C;--mo-mod:#E2B36B;--mo-hard:#C9735A;--mo-none:color-mix(in srgb,var(--fg) 9%,transparent)}
@@ -10473,14 +10488,6 @@ function renderWeek(){
 // Everything that happened on the day shown, in one list: sleep and lifting sessions from WHOOP, Apple Health
 // workouts, workouts logged here, and your coach's planned exercises from the sheet. A planned exercise is one
 // tap to log: it's saved as done with the coach's numbers, which you can adjust first.
-const AICON = {
-  sleep: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  walk: '<circle cx="13" cy="4" r="2"/><path d="m9 20 3-6 3 3v4"/><path d="m6 8 4-2 3 2 2 3 3 1"/><path d="m10 6-2 6 4 2"/>',
-  lift: '<path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3 9.5v5"/><path d="M21 9.5v5"/><path d="M6.5 12h11"/>',
-  plan: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'
-};
-const aico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AICON[k]}</svg>`;
-const hhmm = m => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0');
 const progKey = (d, x) => d + '|' + x.name + '|' + x.sets + 'x' + x.reps;
 const progLogged = (d, x) => S.logs.workouts.some(w => w.progKey === progKey(d, x));
 const progLog = (d, x) => S.logs.workouts.find(w => w.progKey === progKey(d, x));
@@ -10567,24 +10574,21 @@ function fillActs(card){
   const imported = SHEETS.list.some(s => (s.rows && s.rows.length) || s.url);
   const hidden = card.id === 'log' ? [...card.children].filter(n => n.hidden) : [];
   card.replaceChildren();
-  const top = el('div', 'top');
-  const title = el('div'); title.style.cssText = 'display:grid;gap:2px';
-  title.append(el('h2', null, 'Today’s activities'), el('span', 'muted', d === TODAY ? 'Today, ' + fmtDay(d) : fmtDay(d)));
-  top.append(title); card.append(top);
+  const top = el('div', 'acts-head'); top.append(el('h2', null, 'Today’s activities')); card.append(top);
 
   const strain = actsStrain(d), ready = actsReady();
   const sum = el('div', 'acts-sum');
   const metric = (label, value, note) => { const m = el('div', 'acts-metric'); m.append(el('span', null, label), el('b', null, value), el('small', null, note)); return m; };
   sum.append(
-    metric('Strain', strain ? strain.toFixed(1) : '0.0', r && r.strain != null ? 'WHOOP ' + r.strain.toFixed(1) : 'From checked lifts'),
-    metric('Readiness', ready == null ? '—' : Math.round(ready) + '%', r && r.recovery != null ? 'Morning score ' + r.recovery + '%' : 'Training estimate')
+    metric('Strain', strain ? strain.toFixed(1) : '—', r && r.strain != null ? 'WHOOP ' + r.strain.toFixed(1) : 'Logged sets'),
+    metric('Readiness', ready == null ? '—' : Math.round(ready) + '%', r && r.recovery != null ? 'Morning ' + r.recovery + '%' : 'Estimate')
   );
   card.append(sum);
 
   const list = el('div', 'acts');
   if (!imported) {
     const empty = el('div', 'acts-empty');
-    empty.append(el('p', null, 'Import a spreadsheet to see today’s exercises here.'), el('button', 'pill', 'Import spreadsheet'));
+    empty.append(el('p', null, 'Import a spreadsheet to check off today’s exercises.'), el('button', 'my-btn primary', 'Import spreadsheet'));
     empty.querySelector('button').type = 'button';
     empty.querySelector('button').onclick = actsOpenImport;
     list.append(empty);
@@ -10594,7 +10598,7 @@ function fillActs(card){
     plan.forEach((x, i) => {
       const done = actsDone(d, x), u = x.unit || 'kg', v = x.raw != null ? x.raw : x.load;
       const row = el('div', 'act plan' + (done ? ' done' : ''));
-      const badge = el('span', 'act-badge'); badge.innerHTML = aico('plan'); badge.append(el('span', null, (x.sets || 1) + '×' + (x.reps || x.repsText || '?')));
+      const dose = el('span', 'act-dose', (x.sets || 1) + '×' + (x.reps || x.repsText || '?'));
       const t = el('div', 'act-title'); t.append(el('b', null, x.name));
       t.append(el('span', null, [v ? v + ' ' + u : 'Bodyweight', x.rpe ? 'RPE ' + (Math.round(x.rpe * 2) / 2) : null].filter(Boolean).join(' · ') || 'From your sheet'));
       const check = el('button', 'act-check'); check.type = 'button';
@@ -10609,28 +10613,35 @@ function fillActs(card){
         try { await actsSet(d, x, !done); $('logMsg') && ($('logMsg').textContent = x.name + (done ? ' unchecked.' : ' logged.')); renderAll(); }
         catch (e) { check.disabled = false; const msg = card.querySelector('.msgline'); if (msg) msg.textContent = 'Couldn’t save that. Try again.'; }
       };
-      row.append(badge, t, check); list.append(row);
+      row.addEventListener('click', e => {
+        if (e.target.closest('button') || check.disabled) return;
+        const sel = window.getSelection();
+        if (sel && String(sel).length) return;
+        check.click();
+      });
+      row.append(dose, t, check); list.append(row);
     });
   }
   card.append(list);
 
   const left = plan.filter(x => !actsDone(d, x));
   const btns = el('div', 'actbtns');
-  const all = el('button', 'pill', left.length ? 'Log all planned (' + left.length + ')' : 'Log all planned'); all.type = 'button';
+  const all = el('button', 'my-btn primary', left.length ? 'Log all planned (' + left.length + ')' : 'Log all planned'); all.type = 'button';
   all.hidden = !imported || !left.length;
   all.onclick = async () => {
+    if (all.disabled) return;
     all.disabled = true;
     try { for (const x of left) await actsSet(d, x, true); renderAll(); }
     finally { all.disabled = false; }
   };
-  const add = el('button', 'pill', '+ Add activity'); add.type = 'button';
+  const add = el('button', 'my-btn', 'Add activity'); add.type = 'button';
   add.hidden = !imported;
   add.onclick = () => openSheet('workout', null, {kind: 'strength'});
   btns.append(all, add); card.append(btns);
   const msg = el('p', 'msgline'); msg.setAttribute('aria-live', 'polite'); card.append(msg);
   if (imported && plan.length) {
     const n = plan.filter(x => actsDone(d, x)).length;
-    msg.textContent = n === plan.length ? 'All planned exercises are logged.' : n ? n + ' of ' + plan.length + ' logged.' : plan.length + ' planned.';
+    msg.textContent = n && n < plan.length ? n + ' of ' + plan.length + ' logged' : n === plan.length ? 'All logged' : '';
   }
   hidden.forEach(n => card.append(n));
 }
@@ -10781,6 +10792,28 @@ function askMyo(q){
   requestAnimationFrame(() => { t.focus({preventScroll: true}); t.setSelectionRange(t.value.length, t.value.length); });
 }
 $('cmpAsk').addEventListener('click', () => askMyo());
+// The open page, the detail, and a day other than today live in the query string so a refresh
+// comes back to the same place. Written only after the first paint, so boot cannot wipe a deep link.
+let URL_LIVE = false;
+function applyUrlState(){
+  let q; try { q = new URLSearchParams(location.search); } catch (e) { return false; }
+  const day = q.get('day');
+  if (day && DAYS && DAYS.includes(day)) S.sel = day;
+  const v = q.get('view');
+  if (v && VIEWS[v]) { setView(v, q.get('detail') || undefined); return true; }
+  return false;
+}
+function syncUrl(){
+  if (!URL_LIVE) return;
+  try {
+    const u = new URL(location.href);
+    const set = (k, val) => { if (val) { if (u.searchParams.get(k) !== val) { u.searchParams.set(k, val); return true; } } else if (u.searchParams.has(k)) { u.searchParams.delete(k); return true; } return false; };
+    const view = S.view && S.view !== 'overview' ? S.view : null;
+    const changed = set('view', view) | set('detail', view === 'detail' && S.detail ? S.detail : null) | set('day', S.sel && S.sel !== TODAY ? S.sel : null);
+    if (changed) history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (e) {}
+}
+addEventListener('popstate', () => { URL_LIVE = false; const opened = applyUrlState(); if (!opened) renderAll(); URL_LIVE = true; });
 function renderAll(){
   viewHeading(); renderWelcome(); renderCompanion(); renderToday(); renderDetail(); renderYou();
   myoMood();
@@ -10795,6 +10828,7 @@ function renderAll(){
   if (typeof renderDesk === 'function') renderDesk();
   if (typeof mbRender === 'function') mbRender();
   renderActs();
+  syncUrl();
 }
 // ═══════════ Session mode and the rest of PRD section 6 (nervous system, mind and body) ═══════════
 // Inserted by build.sh inside app.js's closure (at the @@SESSION@@ marker), so it shares $, el, S, TODAY, workOn and the rest.
@@ -14675,7 +14709,7 @@ function dkYou(L, R){
       hx('p', 'dk-csub', (hasPlan() ? st.done + ' of ' + st.total + ' sessions done this week.' : 'Plan your week to track sessions.') + (goal && goal.date ? ' ' + nOf(Math.max(0, Math.ceil((pD(goal.date) - pD(TODAY)) / 864e5 / 7)), 'week') + ' to go.' : ''))));
   goalCard.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goalCard.click()}};
   goalCard.tabIndex = 0; goalCard.setAttribute('role', 'button'); goalCard.setAttribute('aria-label', 'Goals'); goalCard.onclick = () => openPage('goals');
-  const coach = dkCard('dk-coachcard', dkSico('chat', 'g'), hx('div', null, hx('span', 'dk-eyebrow', 'Coaching · Myo'), hx('h3', 'dk-ctitle', 'Ask your recovery coach'), hx('p', 'dk-csub', 'Questions about training load, sleep trends or today’s plan, answered from your data.')), dkBtn('dk-btn primary', 'Open coach', () => setView('coach')));
+  const coach = dkCard('dk-coachcard', dkSico('chat', 'g'), hx('div', null, hx('span', 'dk-eyebrow', 'Coaching · Myo'), hx('h3', 'dk-ctitle', 'Ask your recovery coach'), hx('p', 'dk-csub', 'Uses your training, sleep and plan.')), dkBtn('dk-btn primary', 'Open coach', () => setView('coach')));
   const src = (ico, title, sub, pill, fn) => { const b = dkBtn('dk-srcrow', null, fn); b.append(dkSico(ico, 'g'), hx('span', 'dk-wtext', hx('b', null, title), hx('span', null, sub)), pill); return b; };
   const sources = hx('div', 'dk-srcs',
     src('watch', 'Devices & data', [w || demo || BUILTIN.rows.length ? 'WHOOP' : null, a || Object.keys(APPLE.days).length ? 'Apple Health' : null, o ? 'Oura' : null, gm ? 'Garmin' : null].filter(Boolean).join(', ') || 'Nothing connected yet', dkPill(demo ? 'Sample' : devs ? devs + ' imported' : 'Connect', null), () => openPage('devices')),
@@ -19510,7 +19544,7 @@ if (typeof rxPage === 'function') {
       } else if (cls === 'rx-wlog') {
         kids.splice(Math.min(1, kids.length), 0, pxList('Warm-ups', 'Before your first work set', ['wsquat', 'wbench', 'wdead'].map(id => pxFromMove(PX_MOVES.find(m => m.id === id)))));
       } else if (cls === 'rx-mind') {
-        const items = pxDrillItems(), l = pxList('Mental training', 'Short drills, one from each skill. Open one to see the steps.', pxDrillPicks(items));
+        const items = pxDrillItems(), l = pxList('Mental training', '', pxDrillPicks(items));
         l.querySelectorAll('.px-row').forEach((b, k) => { const it = pxDrillPicks(items)[k]; b.onclick = () => pxDetail(items, it.id, b); });
         kids.splice(Math.min(2, kids.length), 0, l);
       } else if (cls === 'rx-lib' && !MD.ex) {
@@ -19916,14 +19950,16 @@ function tourRow(){
   return b;
 }
 const mtDkYou = dkYou;
-dkYou = function(L, R){ mtDkYou(L, R); R.prepend(rxCard('mt-card', hx('div', null, hx('h3', 'rx-title', 'Tour with Myo'), hx('p', 'rx-sub', 'Pick Myo’s look, then let him walk you through the four areas again')), MyoSprite.picker(), tourRow())); };
+dkYou = function(L, R){ mtDkYou(L, R); R.prepend(rxCard('mt-card', hx('div', null, hx('h3', 'rx-title', 'Tour with Myo'), hx('p', 'rx-sub', 'Replay the introduction.')), MyoSprite.picker(), tourRow())); };
 { const after = $('youTheme') || $('youDemo'); if (after && !$('youTour')) {
-  const row = hx('div', 'glass dense you-row mt-row', hx('span', 'you-text', hx('b', null, 'Tour with Myo'), hx('span', null, 'Walk through the four areas again')), tourRow()); row.id = 'youTour';
+  const row = hx('div', 'glass dense you-row mt-row', hx('span', 'you-text', hx('b', null, 'Tour with Myo'), hx('span', null, 'Replay the introduction')), tourRow()); row.id = 'youTour';
   const pick = hx('div', 'glass dense you-row mt-row mt-looks', hx('span', 'you-text', hx('b', null, 'Myo’s look'), hx('span', null, 'Choose how Myo appears')), MyoSprite.picker()); pick.id = 'youLook';
   after.after(row); row.after(pick); } }
 document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
-renderAll(); renderPatterns(); renderConnections(); syncWorkoutUI();
+if (!applyUrlState()) renderAll();
+URL_LIVE = true;
+renderPatterns(); renderConnections(); syncWorkoutUI();
 let pw = window.innerWidth; window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - pw) > 40) { pw = window.innerWidth; renderPatterns(); } });
 boot();
 // ---------- onboarding: Figma "myo-designs", Onboarding / 1 Meet Myo … 5 Stress, then Sign in ----------
