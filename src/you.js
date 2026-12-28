@@ -254,15 +254,16 @@ function hiddenPicker(id, accept, multiple, onfiles){
   inp.addEventListener('change', async () => { const fs = [...inp.files]; inp.value = ''; if (fs.length) await onfiles(fs); });
   return inp;
 }
-async function importWearable(kind, files){
+async function importWearable(kind, files, say){
   const label = kind === 'oura' ? 'Oura' : 'Garmin';
-  flash('pageMsg', 'Reading your ' + label + ' export…');
+  const fl = say || flash;
+  fl('pageMsg', 'Reading your ' + label + ' export…');
   try {
     const data = kind === 'oura' ? await readOura(files) : await readGarmin(files);
     IMPORT[kind] = data; dataChanged();
-    let saved = false; try { saved = await persistSource(kind, data); } catch (e) { flash('pageMsg', 'Imported, but couldn’t save it to your account. It will reset when you reload.', true); return; }
-    flash('pageMsg', 'Imported ' + (kind === 'oura' ? nOf(Object.keys(data.days).length, 'day') : nOf(data.workouts.length, 'activity').replace('activitys', 'activities')) + ' from ' + label + (saved ? ', saved to your account.' : '. Sign in to keep it.'));
-  } catch (err) { flash('pageMsg', (err && err.message) || 'Couldn’t read that file.', true); }
+    let saved = false; try { saved = await persistSource(kind, data); } catch (e) { fl('pageMsg', 'Imported, but couldn’t save it to your account. It will reset when you reload.', true); return; }
+    fl('pageMsg', 'Imported ' + (kind === 'oura' ? nOf(Object.keys(data.days).length, 'day') : nOf(data.workouts.length, 'activity').replace('activitys', 'activities')) + ' from ' + label + (saved ? ', saved to your account.' : '. Sign in to keep it.'));
+  } catch (err) { fl('pageMsg', (err && err.message) || 'Couldn’t read that file.', true); }
 }
 const ouraPick = () => hiddenPicker('ouraFile', '.zip,.csv,.json,application/zip,text/csv,application/json', true, fs => importWearable('oura', fs));
 const garminPick = () => hiddenPicker('garminFile', '.zip,.csv,.json,application/zip,text/csv,application/json', true, fs => importWearable('garmin', fs));
@@ -324,24 +325,19 @@ function pgDevices(box){
   const manage = () => { const b = el('button', 'my-btn secondary sm', 'Manage'); b.type = 'button'; b.onclick = () => setView('apps'); return b; };
   const connect = (fn, label) => { const b = el('button', 'my-btn primary sm', label || 'Connect'); b.type = 'button'; b.onclick = fn; return b; };
   const status = (on, sub) => [on ? sub : 'Not connected'];
-  box.append(group('Connected devices',
-    rowBtn('band', 'WHOOP', w ? thru(w.to) : demo ? 'Sample data' : BUILTIN.rows.length ? 'Built-in export' : 'Not connected', w || demo || BUILTIN.rows.length ? manage() : connect(() => $('whoopFile').click(), 'Import')),
-    rowBtn('watch', 'Apple Watch', a && a.workouts.length ? nOf(a.workouts.length, 'workout') + ' · ' + thru(a.to) : demo ? 'Sample data' : 'Through Apple Health', a || demo ? manage() : connect(() => $('appleFile').click(), 'Import')),
-    rowBtn('ring', 'Oura Ring', o ? thru(o.to) + ' · ' + nOf(Object.keys(o.days).length, 'day') : 'Import your Oura data export', connect(() => ouraPick().click(), o ? 'Update' : 'Connect')),
-    rowBtn('watch', 'Garmin', g ? nOf(g.workouts.length, 'activity').replace('activitys', 'activities') + ' · ' + thru(g.to) : 'Import Activities.csv from Garmin Connect', connect(() => garminPick().click(), g ? 'Update' : 'Connect'))
-  ));
+  const list = hx('ul', 'kx-list', ...kxRows()); list.setAttribute('aria-label', 'Wearables and health apps');
+  box.append(hx('section', 'kx-sec', hx('h3', 'kx-sh', 'Wearables and health apps'), list));
   const gs = plW().gsheet;
   const docBtn = el('button', 'my-btn ' + (gReady() ? 'primary' : 'secondary') + ' sm', gReady() ? 'Export' : 'Download'); docBtn.type = 'button';
   docBtn.onclick = async () => { docBtn.disabled = true; try { const r = await exportSummary(); flash('pageMsg', r.link ? 'Weekly summary saved to your Google Drive.' : 'Weekly summary downloaded as a Word file.'); if (r.link) window.open(r.link, '_blank', 'noopener'); } catch (e) { flash('pageMsg', e.message, true); } docBtn.disabled = false; };
   box.append(group('Connected apps',
-    rowBtn('heart', 'Apple Health', a ? thru(a.to) : demo ? 'Sample data' : 'Not connected', a || demo ? manage() : connect(() => $('appleFile').click(), 'Import')),
     rowBtn('sheet', 'Google Sheets', gs ? 'Two-way' : 'Training log', null, () => openPage('gsheets')),
     SB_CFG && !DEMO.on ? rowBtn('cal', 'Google Calendar & Sheets sync', 'Read-only, synced by Myo’s server', null, () => openPage('apps')) : null,
     rowBtn('doc', 'Google Docs', gReady() ? 'Weekly summary export' : 'Weekly summary as a Word file', docBtn)
   ));
   const add = el('button', 'my-btn primary', 'Connect a device'); add.type = 'button'; add.setAttribute('aria-haspopup', 'menu');
-  add.onclick = () => openMenu(add, [{label: 'WHOOP export (ZIP or CSV)', run: () => $('whoopFile').click()}, {label: 'Apple Health export (ZIP)', run: () => $('appleFile').click()},
-    {label: 'Oura data export', run: () => ouraPick().click()}, {label: 'Garmin Activities.csv', run: () => garminPick().click()}], 'Connect a device');
+  add.onclick = () => openMenu(add, [{label: 'WHOOP', run: () => kxOpenId('whoop')}, {label: 'Apple Health', run: () => kxOpenId('apple')},
+    {label: 'Oura', run: () => kxOpenId('oura')}, {label: 'Garmin', run: () => kxOpenId('garmin')}], 'Connect a device');
   box.append(add, el('p', 'pg-foot', 'Myo only reads what each source shares. Disconnecting stops new data; anything already synced stays until you delete it in Privacy.'));
   if (o || g) {
     const rm = el('div', 'pg-rm');

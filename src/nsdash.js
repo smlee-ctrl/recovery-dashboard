@@ -95,6 +95,7 @@ function nsEmpty(card, text, action){
 const NS_IMPORT = ['Import WHOOP or Apple Health', () => setView('apps')];
 const NS_LOG = ['Log a lift', () => openSheet('workout', null, {kind: 'strength'})];
 const NSVG = 'http://www.w3.org/2000/svg';
+const chCol = (x, y, w, h, r) => h <= 0 ? '' : r > 0 ? `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z` : `M${x},${y}h${w}v${h}h${-w}Z`;
 const sv = (tag, attrs) => { const e = document.createElementNS(NSVG, tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
 // hover readout shared by every chart: nearest point, exact value and date
 function nsHover(wrap, svg, pts, fmt){
@@ -133,7 +134,7 @@ function nsBars(series, dates, o){
   series.forEach((v, i) => {
     const parts = Array.isArray(v) ? v : [v]; let acc = 0; const x = i * (bw + gap);
     parts.forEach((pv, j) => { if (pv == null) return; const bh = Math.max(pv > 0 ? 2 : 0, pv / hi * (H - 2)); const col = typeof o.color === 'function' ? o.color(i, j, pv) : (o.colors ? o.colors[j] : o.color);
-      svg.appendChild(sv('rect', {x, y: H - acc - bh, width: bw, height: bh, rx: Math.min(4, bw / 3), style: `fill:${col};opacity:${o.dim && o.dim(i) ? .45 : 1}`})); acc += bh; });
+      const cw = Math.min(bw, 24), cx = x + (bw - cw) / 2; svg.appendChild(sv('path', {d: chCol(cx, H - acc - bh, cw, bh, j === parts.length - 1 || parts.slice(j + 1).every(q => q == null) ? Math.min(4, cw / 3, bh) : 0), class: 'ch-col', style: `fill:${col};opacity:${o.dim && o.dim(i) ? .45 : 1}`})); acc += bh; });
     if (v == null) svg.appendChild(sv('rect', {x, y: H - 2, width: bw, height: 2, rx: 1, class: 'ns-nobar'}));
     pts.push({x: x + bw / 2, y: H - acc, dot: false, i});
   });
@@ -149,7 +150,7 @@ function nsRing(v, size, col){
   return svg;
 }
 const nsDelta = (a, b, unit, good) => { if (a == null || b == null) return null; const d = Math.round(a - b); if (!d) return ['No change since yesterday', '']; return [(d > 0 ? '↑ ' : '↓ ') + Math.abs(d) + (unit || '') + ' since yesterday', (d > 0) === (good !== false) ? 'up' : 'down']; };
-const nsCol = v => v == null ? 'rgba(255,255,255,.3)' : heatColor(v);
+const nsCol = v => v == null ? 'rgba(132,132,124,0.41)' : heatColor(v);
 const NSDOW = d => pD(d).toLocaleDateString('en-US', {weekday: 'narrow', timeZone: 'UTC'});
 
 // ---------- cards ----------
@@ -290,7 +291,7 @@ const NS_CARDS = {
     }
     const byDay = {}; sets.forEach(x => (byDay[x.date] = byDay[x.date] || []).push(x));
     const ul = el('ul', 'ns-sess'); Object.keys(byDay).sort().reverse().slice(0, 4).forEach(d => {
-      const xs = byDay[d], top = Math.max(...xs.map(x => +x.rpe || 0)), li = el('li'), dot = el('span', 'ns-sdot'); dot.style.background = top ? (top >= 9 ? 'var(--bad)' : top >= 8 ? 'var(--warn)' : 'var(--ok)') : 'rgba(255,255,255,.3)';
+      const xs = byDay[d], top = Math.max(...xs.map(x => +x.rpe || 0)), li = el('li'), dot = el('span', 'ns-sdot'); dot.style.background = top ? (top >= 9 ? 'var(--bad)' : top >= 8 ? 'var(--warn)' : 'var(--ok)') : 'rgba(132,132,124,0.41)';
       li.append(dot, el('span', 'ns-sdate', fmtShort(d)), el('span', null, xs.slice(0, 2).map(x => EXNAME[x.ex] + ' ' + (x.sets > 1 ? x.sets + '×' : '') + x.reps + ' @ ' + x.load + ' kg').join(' · ')), el('b', null, top ? 'RPE ' + top : ''));
       ul.appendChild(li);
     });

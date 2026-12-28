@@ -20,7 +20,7 @@
   const LOOK_KEY = 'myo.look';
   let current = 'strong';
   try { const saved = localStorage.getItem(LOOK_KEY); if (LOOKS[saved]) current = saved; } catch (e) {}
-  const srcOf = look => ({dir: `assets/mascots/${LOOKS[look].file}-directions.webp`, face: `assets/mascots/${LOOKS[look].file}-reactions.webp`});
+  const srcOf = look => ({dir: `assets/mascots/${LOOKS[look].file}-directions.webp?v=20261226`, face: `assets/mascots/${LOOKS[look].file}-reactions.webp?v=20261226`});
   const FACES = ['idle', 'happy', 'excited', 'curious', 'surprised', 'sleepy', 'encouraging', 'celebrating', 'determined'];
   const STATES = ['idle', 'greeting', 'coaching', 'recovery', 'celebration', 'rest'];
   const MOOD = {happy: 'idle', calm: 'recovery', rest: 'rest', thinking: 'coaching'};   // older callers

@@ -12,8 +12,8 @@ function usualOf(d, f){ return meanOf(priorOf(d, x => BYDATE[x] ? f(BYDATE[x]) :
 const pctl = (a, q) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
 // usual range: the middle half of the last 30 days
 function rangeOf(d, f){ const v = priorOf(d, f); return v.length >= 5 ? [Math.round(pctl(v, .25)), Math.round(pctl(v, .75)), meanOf(v)] : null; }
-const SIG = {sleep: '#7c8cff', readiness: '#3de0b5', clarity: '#ff5e8a', stress: '#b07cff', activity: '#ffb547'};
-const TONE = {good: '#91d5b0', caution: '#e1c383', bad: '#ff8a7a'};
+const SIG = {sleep: '#8C9BAA', readiness: '#A6B89A', clarity: '#C47F72', stress: '#96663A', activity: '#D8A477'};
+const TONE = {good: '#91d5b0', caution: '#D8A477', bad: '#C47F72'};
 // mental clarity: the brain page's cognitive score (sleep timing and debt, REM and deep, stress, body clock)
 const clarityOn = d => { const b = BYDATE[d] ? brainScores(d) : null; return b && b.cog != null ? Math.round(b.cog) : null; };
 const stressOn = d => { const s = stressOf(d); return s ? Math.round(s.value / 3 * 100) : null; };
@@ -322,7 +322,7 @@ function renderDetail(){
     items.push(['Last synced', lastSync()]);
     box.append(card('Details', rows(items)));
     if (r.deep != null) {
-      const st = [['Awake', r.awake, '#e1c383'], ['REM', r.rem, '#b07cff'], ['Light', r.light, '#7c8cff'], ['Deep', r.deep, '#3de0b5']].filter(x => x[1] != null);
+      const st = [['Awake', r.awake, '#D8A477'], ['REM', r.rem, '#A6B89A'], ['Light', r.light, '#8C9BAA'], ['Deep', r.deep, '#283E2E']].filter(x => x[1] != null);
       const tot = st.reduce((a, x) => a + x[1], 0) || 1, bar = el('div', 'my-stages'), leg = el('div', 'my-legend');
       st.forEach(([n, m, c]) => { const i = el('i'); i.style.cssText = 'flex:' + (m / tot) + ' 1 0;background:' + c; bar.append(i); const l = el('div'); const sw = el('i'); sw.style.background = c; l.append(sw, el('span', null, n), el('b', null, hm(m).replace(/^0h /, ''))); leg.append(l); });
       bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', st.map(([n, m]) => n + ' ' + hm(m)).join(', '));
@@ -349,15 +349,15 @@ function renderDetail(){
   if (k === 'heart') {
     if (r.rhr == null) { box.append(card(null, el('p', 'my-stext', 'No resting heart rate for this day.'))); return; }
     const dd = r.rhr30 != null ? r.rhr - r.rhr30 : null;
-    box.append(summary(sigRing(clamp(r.rhr / 100, 0, 1), String(r.rhr), 'bpm', '#ff8a7a', sz), 'Resting heart rate ' + r.rhr,
+    box.append(summary(sigRing(clamp(r.rhr / 100, 0, 1), String(r.rhr), 'bpm', '#C47F72', sz), 'Resting heart rate ' + r.rhr,
       r.rhr30 != null ? 'Usual ' + Math.round(r.rhr30) + ' bpm' : '', dd != null ? signed(dd) + ' vs usual' : '', dd != null && dd >= 3 ? 'caution' : 'good',
       dd == null ? '' : Math.abs(dd) < 1 ? 'Right at your 30-day average.' : Math.abs(Math.round(dd)) + ' bpm ' + (dd > 0 ? 'above' : 'below') + ' your 30-day average.'));
-    const items = [['Resting heart rate', r.rhr + ' bpm', '#ff8a7a']];
+    const items = [['Resting heart rate', r.rhr + ' bpm', '#C47F72']];
     if (r.hrv != null) items.push(['HRV', r.hrv + ' ms']);
     if (r.resp != null) items.push(['Respiratory rate', r.resp.toFixed(1) + ' rpm']);
     items.push(['Last synced', lastSync()]);
     box.append(card('Details', rows(items)));
-    box.append(headCard('Last 7 days', 'Avg ' + Math.round(avgOf(days, x => x.rhr)), bars(days, x => x.rhr, v => String(v), '#ff8a7a')));
+    box.append(headCard('Last 7 days', 'Avg ' + Math.round(avgOf(days, x => x.rhr)), bars(days, x => x.rhr, v => String(v), '#C47F72')));
   }
 }
 

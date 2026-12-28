@@ -107,7 +107,7 @@ function zonesFor(max){
   const b = [.63, .765, .842, .916].map(f => Math.round(max * f));
   return [{z: 1, lo: null, hi: b[0]}, {z: 2, lo: b[0], hi: b[1]}, {z: 3, lo: b[1] + 1, hi: b[2]}, {z: 4, lo: b[2] + 1, hi: b[3]}, {z: 5, lo: b[3] + 1, hi: null}];
 }
-const ZCOL = {1: '#7c8cff', 2: '#3de0b5', 3: '#e1c383', 4: '#ff9f6b', 5: '#ff5e8a'};
+const ZCOL = {1: '#8C9BAA', 2: '#A6B89A', 3: '#D8A477', 4: '#96663A', 5: '#C47F72'};
 const zRange = z => z.lo == null ? '< ' + z.hi : z.hi == null ? z.lo + '+' : z.lo + '–' + z.hi;
 const zBpm = z => z.lo == null ? '< ' + z.hi + ' bpm' : z.hi == null ? z.lo + '+ bpm' : z.lo + ' – ' + z.hi + ' bpm';
 const r5 = m => Math.max(10, Math.round(m / 5) * 5);

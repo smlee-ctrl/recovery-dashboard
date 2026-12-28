@@ -39,6 +39,11 @@ function demoData(){
       eff: Math.round(88 + R() * 7), bed, alcohol: wk ? false : alc, caffeine: null, lateMeal: null, dairy: null});
     if (R() < .45) sessions.push({date, strain: +(10 + R() * 6).toFixed(1), minutes: Math.round(40 + R() * 40)});
     days[date] = {steps: Math.round(6000 + R() * 6000)};
+    if (i < 14) { // sample overnight heart rate, deterministic so the other sample values don't shift
+      const t0 = Date.parse(date + 'T00:00:00') + bed * 3600000, N = Math.round(asleep / 5), v = [];
+      for (let j = 0; j < N; j++) { const t = j / (N - 1), base = t < .62 ? rhr - 1 + 11 * Math.pow(1 - t / .62, 1.5) : rhr - 1 + 9 * Math.pow((t - .62) / .38, 1.3); v.push(Math.round(base + Math.sin(j * 1.7 + i) * .8)); }
+      days[date].hrNight = {t0, step: 5, v};
+    }
   }
   // stress through today, 08:00 to 18:00 every 30 minutes, for the clarity page
   const stressDay = []; for (let m = 0; m <= 600; m += 30) { const t = m / 600; stressDay.push({min: 480 + m, v: Math.round(clamp(52 - 30 * Math.sin(t * Math.PI * .9) + (t > .65 ? (t - .65) * 70 : 0) + (R() - .5) * 4, 0, 100))}); }
@@ -122,6 +127,19 @@ const S = {
    Set videos go to a private Storage bucket, read back through short-lived signed links. */
 const SB_CFG = window.RD_CONFIG && window.RD_CONFIG.supabaseUrl && !(window.claude && window.claude.use) ? window.RD_CONFIG : null;
 let SB = null;
+// Supabase returns at most 1,000 rows per request, without saying more were left out. allRows asks again page
+// by page, in a fixed order (the table's key) so no row is skipped or repeated, until a short page comes back.
+// build() makes a fresh query each time, because a query can only be sent once.
+async function allRows(build, order){
+  const PAGE = 1000, out = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = build(); for (const k of [].concat(order)) q = q.order(k);
+    const {data, error} = await q.range(from, from + PAGE - 1);
+    if (error) return {data: null, error};
+    out.push(...data);
+    if (data.length < PAGE) return {data: out, error: null};
+  }
+}
 function sbClient(){ if (!SB && SB_CFG) SB = window.supabaseClient || (window.supabase ? window.supabase.createClient(SB_CFG.supabaseUrl, SB_CFG.supabaseKey) : null); return SB; }   // src/supabaseClient.js makes the shared client
 function sbStore(uid){
   const T = () => SB.from('rd_docs'), listeners = new Map();
@@ -138,7 +156,7 @@ function sbStore(uid){
     doc: id => ref(c + '/' + id),
     add: async d => { const id = crypto.randomUUID(); await ref(c + '/' + id).set(d); return {id}; },
     get: async () => {
-      const {data, error} = await T().select('path,data').eq('user_id', uid).like('path', c + '/%'); if (error) throw error;
+      const {data, error} = await allRows(() => T().select('path,data').eq('user_id', uid).like('path', c + '/%'), 'path'); if (error) throw error;
       const docs = data.filter(r => !r.path.slice(c.length + 1).includes('/')).map(r => ({id: r.path.slice(c.length + 1), data: () => r.data}));
       return {empty: !docs.length, docs};
     },
@@ -199,7 +217,7 @@ async function sbSignIn(){
   const p = await sbProviders();
   g.disabled = !p.google; note.hidden = !!p.google;
   note.textContent = p.google ? '' : 'Google sign-in isn’t switched on for this dashboard yet. Use an email link for now.';
-  (p.google ? g : $('signinAddr')).focus();
+  $('signinAddr').focus();   // email comes first in the dialog; Google sits below it
 }
 // Shared by the sign-in dialog and the last onboarding screen.
 async function sbGoogleGo(msg){
@@ -218,15 +236,25 @@ async function sbEmailGo(input, btn, msg){
   msg.textContent = error ? 'Couldn’t send the link: ' + error.message : 'Check your inbox for a sign-in link. Open it on this device.';
 }
 $('signinGoogle').addEventListener('click', () => sbGoogleGo($('signinMsg')));
+// A direct Google sign-in that came back with a problem reopens the dialog with the reason (src/supabaseClient.js).
+if (window.googleSignInDone) window.googleSignInDone.then(async r => { if (r && r.error && SB_CFG) { await sbSignIn(); $('signinMsg').textContent = r.error.message; } });
 // Email and password: one form for both, switched by the Sign in / Create account control.
 let SIGN_MODE = 'in';
 function signMode(m, keepOk){
+  const changed = SIGN_MODE !== m, d = $('signin'), h0 = d.open ? d.getBoundingClientRect().height : 0;
   SIGN_MODE = m; $('signinMsg').textContent = '';
   if (!keepOk) $('signinOk').hidden = true;
+  $('signinMode').dataset.mode = m;   // moves the pill (CSS transition)
   document.querySelectorAll('#signinMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   $('signinTitle').textContent = m === 'up' ? 'Create your Myo account' : 'Sign in to Myo';
   $('signinPassBtn').textContent = m === 'up' ? 'Create account' : 'Sign in';
   $('signinPass').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  // the words that changed fade in, and the dialog eases to its new height; nothing moves with reduced motion
+  if (!changed || !d.open || matchMedia('(prefers-reduced-motion: reduce)').matches || !d.animate) return;
+  const fade = [{opacity: 0, transform: 'translateY(3px)'}, {opacity: 1, transform: 'none'}], ease = 'cubic-bezier(.2,.8,.2,1)';
+  [$('signinTitle'), $('signinPassBtn')].forEach(e => e.animate(fade, {duration: 220, easing: ease}));
+  const h1 = d.getBoundingClientRect().height;
+  if (Math.abs(h1 - h0) > 1) d.animate([{height: h0 + 'px'}, {height: h1 + 'px'}], {duration: 240, easing: ease});
 }
 async function sbPasswordGo(){
   const c = sbClient(), addr = $('signinAddr'), pw = $('signinPass'), btn = $('signinPassBtn'), msg = $('signinMsg');
@@ -257,11 +285,37 @@ async function sbPasswordGo(){
     return;
   }
   if (!data.session) { msg.textContent = 'Check your email and confirm your account before logging in.'; return; }
-  location.assign(location.origin + '/');   // only with a real session; the page connects the account when it loads
+  location.assign(location.origin + location.pathname);   // only with a real session; the page connects the account when it loads
 }
 document.querySelectorAll('#signinMode button').forEach(b => b.addEventListener('click', () => signMode(b.dataset.mode)));
 $('signinEmail').addEventListener('submit', e => { e.preventDefault(); sbPasswordGo(); });
 $('signinSend').addEventListener('click', () => sbEmailGo($('signinAddr'), $('signinSend'), $('signinMsg')));
+// Little Myo guides the sign-in: one short line that follows what's happening, and a matching pose.
+const SIGN_MYO = {fig: null};
+function signSay(text, state){
+  const say = $('signinSay'); if (!say) return;
+  if (say.textContent !== text) { say.textContent = text; if (say.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) say.animate([{opacity: 0, transform: 'translateY(3px)'}, {opacity: 1, transform: 'none'}], {duration: 200, easing: 'cubic-bezier(.23,1,.32,1)'}); }
+  if (SIGN_MYO.fig && state) try { SIGN_MYO.fig.setState(state); } catch (e) {}
+}
+const signIdle = () => SIGN_MODE === 'up' ? signSay('Let’s make your account. A password of 6 or more characters is enough.', 'greeting') : signSay('Hi, I’m Myo. Sign in and I’ll pick up where you left off.', 'greeting');
+(function(){
+  const host = $('signinMyo'), d = $('signin'); if (!host || !d) return;
+  const mount = () => { if (!SIGN_MYO.fig && window.MyoCompanion) try { SIGN_MYO.fig = MyoCompanion.create(host, {size: 64, state: 'greeting', label: 'Myo'}); host.setAttribute('aria-hidden', 'true'); } catch (e) {} };
+  new MutationObserver(() => { if (d.open) { mount(); signIdle(); } }).observe(d, {attributes: true, attributeFilter: ['open']});
+  $('signinAddr').addEventListener('focus', () => signSay('Use the email you signed up with.', 'coaching'));
+  $('signinPass').addEventListener('focus', () => signSay(SIGN_MODE === 'up' ? 'Pick something you’ll remember. I won’t peek.' : 'I’ll look away while you type.', 'rest'));
+  [$('signinAddr'), $('signinPass')].forEach(i => i.addEventListener('blur', () => setTimeout(() => { if (!d.contains(document.activeElement) || !document.activeElement.matches('input')) { if (!$('signinMsg').textContent) signIdle(); } }, 0)));
+  document.querySelectorAll('#signinMode button').forEach(b => b.addEventListener('click', () => setTimeout(signIdle, 0)));
+  // the status lines the dialog already writes decide what Myo says next
+  new MutationObserver(() => {
+    const t = $('signinMsg').textContent;
+    if (!t) return;
+    if (/…$/.test(t)) signSay('One moment…', 'coaching');
+    else if (/inbox|link/i.test(t) && !/Couldn/.test(t)) signSay('Check your inbox. The link signs you in on this device.', 'celebration');
+    else signSay('Hmm, that didn’t work. ' + (/confirm/i.test(t) ? 'Confirm your email first, then try again.' : 'Check the details and try again.'), 'recovery');
+  }).observe($('signinMsg'), {childList: true, characterData: true, subtree: true});
+  new MutationObserver(() => { if (!$('signinOk').hidden) signSay('Account made! Verify your email, then sign in right here.', 'celebration'); }).observe($('signinOk'), {attributes: true, attributeFilter: ['hidden']});
+})();
 // ---------- your data: download a copy, or delete everything (privacy policy, "Your choices") ----------
 async function myAccount(){
   const c = sbClient(); if (!c) return null;
@@ -279,12 +333,11 @@ $('dataDownload').addEventListener('click', async () => {
   const msg = $('dataMsg'), me = await myAccount(); if (!me) { msg.textContent = 'Sign in first.'; return; }
   msg.textContent = 'Gathering your data…';
   try {
-    const {data, error} = await me.c.from('rd_docs').select('path,data,updated_at').eq('user_id', me.uid); if (error) throw error;
+    const {data, error} = await allRows(() => me.c.from('rd_docs').select('path,data,updated_at').eq('user_id', me.uid), 'path'); if (error) throw error;
     const videos = await myVideos(me.c, me.uid);
-    const notes = (await me.c.from('notes').select('id,body,created_at,updated_at').eq('user_id', me.uid)).data || [];
-    const session = {}; for (const t of MS_TABLES) { const r = await me.c.from(t).select('*').eq('user_id', me.uid); session[t] = r.error ? MS.rows[t] : r.data; }
-    const mindset = {}; if (typeof MP_TABLES !== 'undefined') for (const t of MP_TABLES) { const r = await me.c.from(t).select('*').eq('user_id', me.uid); mindset[t] = r.error ? MP.rows[t] : r.data; }
-    const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), account: {email: me.email}, documents: data, notes, session, mindset, setVideos: videos}, null, 2)], {type: 'application/json'});
+    const notes = (await allRows(() => me.c.from('notes').select('id,body,created_at,updated_at').eq('user_id', me.uid), 'id')).data || [];
+    const session = {}; for (const t of MS_TABLES) { const r = await allRows(() => me.c.from(t).select('*').eq('user_id', me.uid), msOrder(t)); session[t] = r.error ? MS.rows[t] : r.data; }
+    const blob = new Blob([JSON.stringify({exportedAt: new Date().toISOString(), account: {email: me.email}, documents: data, notes, session, setVideos: videos}, null, 2)], {type: 'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'myo-data-' + TODAY + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     msg.textContent = 'Downloaded ' + data.length + ' saved items' + (videos.length ? ' and a list of ' + videos.length + ' set videos' : '') + '.';
   } catch (e) { msg.textContent = 'Couldn’t gather your data: ' + (e.message || 'try again') + '.'; }
@@ -297,7 +350,6 @@ $('dataDelete').addEventListener('click', async () => {
     const videos = await myVideos(me.c, me.uid);
     await removeFiles(me.c, videos);
     for (const t of ['meet_checkins'].concat(MS_TABLES.filter(t => t !== 'meet_checkins'))) await me.c.from(t).delete().eq('user_id', me.uid);   // tables not created yet just return an error
-    if (typeof MP_TABLES !== 'undefined') for (const t of MP_TABLES) await me.c.from(t).delete().eq('user_id', me.uid);
     { const {error} = await me.c.from('notes').delete().eq('user_id', me.uid); if (error) throw error; }
     const {error} = await me.c.from('rd_docs').delete().eq('user_id', me.uid); if (error) throw error;
     try { localStorage.removeItem(MS_KEY); } catch (e) {}
@@ -374,7 +426,8 @@ async function connect(){
     col.onSnapshot(snap => { S.logs[k] = snap.docs.map(d => ({id: d.id, ...d.data()})); renderAll(); },
       e => { setStatus('off', 'Lost connection to your log'); });
   });
-  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.plan && typeof plRestore === 'function') plRestore(pd.plan); if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
+  try { const p = await S.prefsRef.get(); if (S.prefsDirty) { S.prefsDirty = false; savePrefs(); } else if (p.exists) { const pd = p.data(); if (pd.goals) { S.goals = pd.goals; renderLog(); } if (pd.plan && typeof plRestore === 'function') plRestore(pd.plan); if (pd.setup && typeof suRestore === 'function') suRestore(pd.setup); if (pd.modes) { Object.keys(S.modes).forEach(k => { if (pd.modes[k] === 'import' || pd.modes[k] === 'connect') S.modes[k] = pd.modes[k]; }); syncModes(); CAL.ver++; CAL.memo.clear(); renderAll(); renderConnections(); } if (Array.isArray(pd.sheets) && pd.sheets.length && !SHEETS.list.length) sheetsRestore(pd.sheets); if (pd.layout) { S.layout = normLayout(pd.layout); applyLayout(); renderWidgets(); renderWhy(); scheduleCharts(); } } } catch (e) {}
+  if (SB_CFG && typeof suMaybe === 'function') suMaybe();   // first sign-in: set up goals and a check-in reminder (src/setup.js)
   if (!SB_CFG) claude.use('assets').then(a => { S.assets = a; });
   const src = db.doc('data/users/' + uid + '/sources');
   S.srcCols = {whoop: src.collection('whoop'), apple: src.collection('apple'), calendar: src.collection('calendar')};
@@ -421,7 +474,7 @@ function savePrefs(){
   if (S.lazy && !S.base) { S.prefsDirty = true; ensureDb().then(ok => { if (ok) savePrefs(); }); return; }
   if (!S.prefsRef) return;
   clearTimeout(prefTimer);
-  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null})), plan: typeof plPrefs === 'function' ? plPrefs() : null}).catch(() => {}); }, 600);
+  prefTimer = setTimeout(() => { S.prefsRef.set({layout: JSON.parse(JSON.stringify(S.layout)), goals: {...S.goals}, modes: {...S.modes}, sheets: SHEETS.list.map(s => ({url: s.url, kind: s.kind, unit: s.unit || 'lb', auth: s.auth || null})), plan: typeof plPrefs === 'function' ? plPrefs() : null, setup: typeof suPrefs === 'function' ? suPrefs() : null}).catch(() => {}); }, 600);
 }
 async function addLog(kind, data, id){   // id: optional, when files were already stored under it
   data.createdAt = new Date().toISOString(); await ensureDb();
@@ -501,7 +554,7 @@ function gauge(frac, number, label, color, crown){
   const p = clamp(frac || 0, 0, 1) * SWEEP;
   const wrap = el('div', 'gauge');
   wrap.innerHTML = `<svg viewBox="0 0 300 228" role="img">
-    <path d="${arcPath(150, 150, 118, A0, SWEEP)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9" stroke-linecap="round"/>
+    <path d="${arcPath(150, 150, 118, A0, SWEEP)}" fill="none" stroke="rgba(132,132,124,0.3)" stroke-width="9" stroke-linecap="round"/>
     ${p > 0.5 ? `<path class="arc" d="${arcPath(150, 150, 118, A0, p)}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/>` : ''}
     ${crown ? '<path d="M136,74 l7,-10 l7,6 l7,-6 l7,10 z" fill="#fff"/>' : ''}
     <text x="150" y="168" text-anchor="middle" font-size="88" font-weight="300" fill="#fff" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text>
@@ -536,7 +589,7 @@ function dotGauge(frac, number, unit, label, color, o){
   });
   const wrap = el('div', 'gauge dgauge');
   wrap.innerHTML = `<svg viewBox="0 0 300 300" role="img"><defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <g class="dg-off" style="fill:#fff">${off}</g><g class="dg-on" style="fill:${color}" filter="url(#${id})">${on}</g>
+    <g class="dg-off" style="fill:var(--fg)">${off}</g><g class="dg-on" style="fill:${color}" filter="url(#${id})">${on}</g>
     <text class="dg-num" x="150" y="148" text-anchor="middle"></text><text class="dg-lab" x="150" y="202" text-anchor="middle"></text></svg>`;
   const t = wrap.querySelectorAll('text'); t[0].textContent = number;
   if (unit) { const u = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); u.setAttribute('class', 'dg-unit'); u.textContent = unit; t[0].appendChild(u); }
@@ -556,7 +609,7 @@ function kv(pairs){ const d = el('div', 'kv'); pairs.forEach(([k, v]) => { const
 function spark(values, colorFn, maxV, curIdx, labels){
   const box = el('div'); box.style.display = 'grid'; box.style.gap = '4px';
   const s = el('div', 'spark');
-  values.forEach((v, i) => { const b = el('i'); b.style.height = v == null ? '3px' : Math.max(4, 100 * v / maxV) + '%'; b.style.background = v == null ? 'rgba(255,255,255,.12)' : colorFn(v); if (i === curIdx) b.classList.add('cur'); b.title = labels[i] + ': ' + (v == null ? 'no data' : (Math.round(v * 10) / 10)); s.appendChild(b); });
+  values.forEach((v, i) => { const b = el('i'); b.style.height = v == null ? '3px' : Math.max(4, 100 * v / maxV) + '%'; b.style.background = v == null ? 'rgba(132,132,124,0.16)' : colorFn(v); if (i === curIdx) b.classList.add('cur'); b.title = labels[i] + ': ' + (v == null ? 'no data' : (Math.round(v * 10) / 10)); s.appendChild(b); });
   const lab = el('div', 'sparklab'); lab.append(el('span', null, labels[0]), el('span', null, labels[labels.length - 1]));
   box.append(s, lab); return box;
 }
@@ -588,7 +641,7 @@ function renderWidgets(){
   document.querySelectorAll('.w').forEach(w => {
     const k = w.dataset.w, span = effSpan(k), size = span >= 4 ? 'L' : span >= 2 ? 'M' : 'S';
     w.dataset.size = size;
-    const body = w.querySelector('.wbody'); body.replaceChildren();
+    const body = w.querySelector('.wbody'); if (!body) return; body.replaceChildren();
     const r = BYDATE[S.sel];
     const days7 = last7(), labs = days7.map(fmtShort), ci = days7.length - 1;
     if (k === 'stress') { renderStressWidget(body, size); return; }
@@ -994,7 +1047,7 @@ function pointAt(r, d){
   for (let i = 0; i < r.seg.length; i++) { if (d <= r.seg[i]) { const t = d / r.seg[i], a = r.P[i], b = r.P[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; } d -= r.seg[i]; }
   return r.P[r.P.length - 1];
 }
-function rgba(c, a){ const k = d3.color(c); return k ? `rgba(${k.r},${k.g},${k.b},${a})` : `rgba(255,255,255,${a})`; }
+function rgba(c, a){ const k = d3.color(c); return k ? `rgba(${k.r},${k.g},${k.b},${a})` : `rgba(23,26,33,${a})`; }
 function synSetup(fig, svg, nodes){
   let cv = fig.querySelector('canvas'); if (!cv) { cv = document.createElement('canvas'); cv.className = 'syn'; cv.setAttribute('aria-hidden', 'true'); fig.querySelector('.figwrap').appendChild(cv); }
   return {cv, svg, nodes};
@@ -1012,7 +1065,7 @@ function synDraw(now){
     g.lineWidth = 0.6; g.lineCap = 'round'; g.lineJoin = 'round';
     g.strokeStyle = 'rgba(190,220,255,0.10)';
     g.beginPath(); g.moveTo(100, 40); g.lineTo(100, 236); g.stroke();
-    f.nodes.forEach(n => { g.strokeStyle = n.sel ? 'rgba(255,255,255,0.32)' : rgba(n.color, 0.10 + 0.22 * n.fat); g.beginPath(); n.r.P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); });
+    f.nodes.forEach(n => { g.strokeStyle = n.sel ? 'rgba(132,132,124,0.43)' : rgba(n.color, 0.10 + 0.22 * n.fat); g.beginPath(); n.r.P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); });
     // brain node
     g.globalCompositeOperation = 'lighter';
     const bg = g.createRadialGradient(100, 40, 0, 100, 40, 9); bg.addColorStop(0, 'rgba(220,235,255,0.55)'); bg.addColorStop(1, 'rgba(220,235,255,0)'); g.fillStyle = bg; g.beginPath(); g.arc(100, 40, 9, 0, Math.PI * 2); g.fill();
@@ -1032,7 +1085,7 @@ function synDraw(now){
       const R = 2.2 + 3.8 * n.fat + pulse * 1.2 + (n.sel ? 2 : 0);
       const ng = g.createRadialGradient(n.x, n.y, 0, n.x, n.y, R * 2.4); ng.addColorStop(0, rgba(n.sel ? '#ffffff' : n.color, 0.75)); ng.addColorStop(0.35, rgba(n.color, 0.35)); ng.addColorStop(1, rgba(n.color, 0));
       g.fillStyle = ng; g.beginPath(); g.arc(n.x, n.y, R * 2.4, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(n.x, n.y, 0.9 + (n.sel ? 0.6 : 0), 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(132,132,124,1)'; g.beginPath(); g.arc(n.x, n.y, 0.9 + (n.sel ? 0.6 : 0), 0, Math.PI * 2); g.fill();
     });
     SYN.flashes = SYN.flashes.filter(fl => {
       if (fl.fi !== fi) return true; fl.t += dt; if (fl.t > 0.6) return false;
@@ -1386,7 +1439,7 @@ function renderBrain(){
   REGIONS.forEach(rg => {
     const sc = B ? B.s[rg.id] : null, e = document.createElementNS(SV, rg.shape.tag);
     Object.entries(rg.shape).forEach(([k, v]) => { if (k !== 'tag') e.setAttribute(k, v); });
-    e.setAttribute('class', 'breg' + (rg.id === S.region ? ' sel' : '')); e.setAttribute('fill', sc == null ? 'rgba(255,255,255,.14)' : heatColor(sc)); e.setAttribute('fill-opacity', '0.85');
+    e.setAttribute('class', 'breg' + (rg.id === S.region ? ' sel' : '')); e.setAttribute('fill', sc == null ? 'rgba(132,132,124,0.19)' : heatColor(sc)); e.setAttribute('fill-opacity', '0.85');
     e.setAttribute('tabindex', '0'); e.setAttribute('role', 'button'); e.setAttribute('aria-label', rg.name + ' (' + rg.area + ')' + (sc == null ? ', no data' : ', ' + Math.round(sc) + ' out of 100'));
     const tt = document.createElementNS(SV, 'title'); tt.textContent = rg.area + ', ' + rg.name + (sc == null ? '' : ', ' + Math.round(sc)); e.appendChild(tt);
     e.addEventListener('click', () => pick(rg.id)); e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(rg.id); } });
@@ -1406,7 +1459,7 @@ function renderBrain(){
   if (!B) { cog.append(el('b', null, '—'), el('span', null, 'No WHOOP data for this day')); det.appendChild(el('p', null, 'Brain estimates need that morning’s WHOOP data. They’ll fill in when you import a newer export.')); bStart(); return; }
   cog.append(el('b', null, B.cog == null ? '—' : Math.round(B.cog)), el('span', null, 'Cognitive readiness'));
   const rg = REGIONS.find(x => x.id === S.region), sc = B.s[rg.id];
-  const top = el('div', 'top'), tag = el('span', 'tag', sc == null ? 'No data' : Math.round(sc) + ', ' + (sc >= 67 ? 'Ready' : sc >= 34 ? 'Under some load' : 'Strained')); tag.style.background = sc == null ? 'rgba(255,255,255,.3)' : heatColor(sc);
+  const top = el('div', 'top'), tag = el('span', 'tag', sc == null ? 'No data' : Math.round(sc) + ', ' + (sc >= 67 ? 'Ready' : sc >= 34 ? 'Under some load' : 'Strained')); tag.style.background = sc == null ? 'rgba(132,132,124,0.41)' : heatColor(sc);
   top.append(el('h3', null, rg.name + ', ' + rg.area), tag);
   det.append(top, el('p', null, 'Handles ' + rg.fn + '.'), el('p', null, B.why[rg.id]), el('p', null, 'Try: ' + TIPS[rg.id]));
   bStart();
@@ -1419,8 +1472,8 @@ function chartStress(){
   const x = d3.scaleBand(rows.map(r => r.date), [L, W - 6]), y = d3.scaleLinear([0, 3], [T + H, T]), cx = r => x(r.date) + x.bandwidth() / 2;
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H + T + 22}`);
   [[2, 3, css('--bad')], [1, 2, css('--warn')], [0, 1, css('--ok')]].forEach(([a, b, c]) => svg.append('rect').attr('x', L).attr('width', W - L - 6).attr('y', y(b)).attr('height', y(a) - y(b)).attr('fill', c).attr('opacity', 0.07));
-  [0, 1, 2, 3].forEach(v => { svg.append('line').attr('x1', L).attr('x2', W - 6).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.08)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(v); });
-  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r.v))(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.75)').attr('stroke-width', 1.8).attr('stroke-linejoin', 'round');
+  [0, 1, 2, 3].forEach(v => { svg.append('line').attr('x1', L).attr('x2', W - 6).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(132,132,124,0.11)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(v); });
+  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r.v))(rows)).attr('fill', 'none').attr('stroke', 'rgba(132,132,124,1)').attr('stroke-width', 1.8).attr('stroke-linejoin', 'round');
   svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', cx).attr('cy', r => y(r.v)).attr('r', r => r.date === S.sel ? 5 : 3).attr('fill', r => stressColor(r.v)).attr('stroke', r => r.date === S.sel ? '#fff' : 'none').attr('stroke-width', 1.5).style('cursor', 'pointer')
     .on('click', (e, r) => { S.sel = r.date; renderAll(); });
   const t = tip(box);
@@ -1630,7 +1683,7 @@ const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M
 function donut(segs, center, sub){
   const tot = segs.reduce((a, s) => a + s.v, 0), R = 52, C = 2 * Math.PI * R; let off = 0;
   const arcs = tot > 0 ? segs.filter(s => s.v > 0).map(s => { const len = C * s.v / tot, gap = segs.filter(x => x.v > 0).length > 1 ? 3 : 0; const a = `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${s.c}" stroke-width="11" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 66 66)" stroke-linecap="butt"/>`; off += len; return a; }).join('') : '';
-  const wrap = el('div'); wrap.innerHTML = `<svg viewBox="0 0 132 132" role="img"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/>${arcs}<text x="66" y="68" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text><text x="66" y="88" text-anchor="middle" font-size="13" fill="rgba(235,240,247,.7)" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text></svg>`;
+  const wrap = el('div'); wrap.innerHTML = `<svg viewBox="0 0 132 132" role="img"><circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(132,132,124,0.16)" stroke-width="11"/>${arcs}<text x="66" y="68" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text><text x="66" y="88" text-anchor="middle" font-size="13" fill="rgba(235,240,247,.7)" font-family="Kanchenjunga, Segoe UI, Arial, sans-serif"></text></svg>`;
   const t = wrap.querySelectorAll('text'); t[0].textContent = center; t[1].textContent = sub; wrap.querySelector('svg').setAttribute('aria-label', center + ' ' + sub);
   return wrap;
 }
@@ -1754,9 +1807,10 @@ function renderWorkout(v){
 // ---------- sleep view ----------
 function nightData(d){
   const r = BYDATE[d], a = appleDay(d) && appleDay(d).sleep, sl = sleepOn(d);
-  if (r && r.asleep) return {src: 'WHOOP', asleep: r.asleep, need: r.need, deep: r.deep, rem: r.rem, light: r.light, bed: r.bed};
-  if (a && a.asleep) return {src: 'Apple Health', asleep: a.asleep, need: avg(WD.slice(-30), 'need') || 480, deep: a.deep, rem: a.rem, light: a.core, bed: a.bed};
-  if (sl && sl.bed && sl.wake) { let b = hhmmToH(sl.bed), w = hhmmToH(sl.wake); if (w < 12 && w < b) w += 24; let mins = (w - b) * 60; if (mins < 0) mins += 1440; return {src: 'Your log', asleep: mins, need: avg(WD.slice(-30), 'need') || 480, bed: b}; }
+  const hr = appleDay(d) && appleDay(d).hrNight || null;
+  if (r && r.asleep) { const oura = r.src === 'oura'; return {src: oura ? 'Oura' : 'WHOOP', kind: oura ? 'oura' : 'whoop', asleep: r.asleep, need: r.need, deep: r.deep, rem: r.rem, light: r.light, awake: r.awake, bed: r.bed, hr}; }
+  if (a && a.asleep) return {src: 'Apple Health', kind: 'apple', asleep: a.asleep, need: avg(WD.slice(-30), 'need') || 480, deep: a.deep, rem: a.rem, light: a.core, awake: a.awake, bed: a.bed, hr};
+  if (sl && sl.bed && sl.wake) { let b = hhmmToH(sl.bed), w = hhmmToH(sl.wake); if (w < 12 && w < b) w += 24; let mins = (w - b) * 60; if (mins < 0) mins += 1440; return {src: 'Your log', kind: 'log', asleep: mins, need: avg(WD.slice(-30), 'need') || 480, bed: b}; }
   return null;
 }
 const typical = k => avg(WD.slice(-30), k);
@@ -1767,7 +1821,7 @@ function renderSleep(v){
   big.append(lb, el('span', 'left', !n ? 'No sleep recorded' : n.need && n.asleep < n.need ? hm(n.need - n.asleep) + ' short' : 'Need met'));
   c1.append(el('span', 'lab', 'Sleep' + (n ? ', ' + n.src : '')), big, pbar(n && n.need ? n.asleep / n.need : 0, 'var(--deep)'));
   const c2 = el('div', 'sumcard'), tri = el('div', 'tri');
-  [['deep', 'Deep', 'var(--deep)'], ['rem', 'REM', 'var(--rem)'], ['light', 'Light', 'rgba(255,255,255,.55)']].forEach(([k, name, col]) => {
+  [['deep', 'Deep', 'var(--deep)'], ['rem', 'REM', 'var(--rem)'], ['light', 'Light', 'rgba(132,132,124,0.74)']].forEach(([k, name, col]) => {
     const val = n && n[k] != null ? n[k] : null, ty = typical(k), x = el('div', 't'), vv = el('div', 'v');
     vv.append(document.createTextNode(val != null ? hm(val) : '—')); if (ty) vv.appendChild(el('span', null, ' / ' + hm(ty)));
     x.append(el('span', 'n', name), vv, pbar(val != null && ty ? val / ty : 0, col)); tri.appendChild(x);
@@ -2006,10 +2060,10 @@ function syncSleep(){
   if ($('s-bed').value && $('s-wake').value && (!n || n.src === 'Your log')) { let b = hhmmToH($('s-bed').value), w = hhmmToH($('s-wake').value); let mins = (w - b) * 60; if (mins < 0) mins += 1440; asleep = mins; src = 'from your times'; }
   const box = $('s-donut'); box.replaceChildren();
   const deep = n && n.deep || 0, rem = n && n.rem || 0, light = n && n.light || 0, tot = deep + rem + light;
-  box.append(donut([{v: deep, c: css('--deep')}, {v: rem, c: css('--rem')}, {v: light, c: 'rgba(255,255,255,.55)'}].map(s => tot ? s : {v: 0, c: s.c}).concat(tot ? [] : [{v: asleep ? 1 : 0, c: css('--deep')}]), asleep ? (asleep / 60).toFixed(1) : '—', asleep ? 'hours, ' + (src || '') : 'hours asleep'),
+  box.append(donut([{v: deep, c: css('--deep')}, {v: rem, c: css('--rem')}, {v: light, c: 'rgba(132,132,124,0.74)'}].map(s => tot ? s : {v: 0, c: s.c}).concat(tot ? [] : [{v: asleep ? 1 : 0, c: css('--deep')}]), asleep ? (asleep / 60).toFixed(1) : '—', asleep ? 'hours, ' + (src || '') : 'hours asleep'),
     mcol(tot ? Math.round(100 * deep / tot) + '%' : '—', deep ? hm(deep) : '—', 'Deep', css('--deep')),
     mcol(tot ? Math.round(100 * rem / tot) + '%' : '—', rem ? hm(rem) : '—', 'REM', css('--rem')),
-    mcol(tot ? Math.round(100 * light / tot) + '%' : '—', light ? hm(light) : '—', 'Light', 'rgba(255,255,255,.75)'));
+    mcol(tot ? Math.round(100 * light / tot) + '%' : '—', light ? hm(light) : '—', 'Light', 'rgba(132,132,124,1)'));
   $('s-save').disabled = !(d && (S.rested || $('s-bed').value || document.querySelector('#s-tags input:checked') || $('s-note').value.trim()));
 }
 document.querySelectorAll('#p-sleep input, #p-sleep textarea').forEach(i => i.addEventListener('input', syncSleep));
@@ -2036,7 +2090,7 @@ $('p-goals').addEventListener('submit', e => {
 function windowDays(){ const w = S.range ? WD.slice(-S.range) : WD; return w; }
 function tip(box){ let t = box.querySelector('.tt'); if (!t) { t = el('div', 'tt'); t.hidden = true; box.appendChild(t); } return t; }
 function showTip(box, t, lines, x, y){ t.replaceChildren(...lines.map(([s, c]) => el('div', c || null, s))); t.hidden = false; const W = box.clientWidth, w = t.offsetWidth; t.style.left = clamp(x - w / 2, 0, Math.max(0, W - w)) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 10) + 'px'; }
-function gridY(svg, y, vals, L, R, f){ vals.forEach(v => { svg.append('line').attr('x1', L).attr('x2', R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(255,255,255,.08)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(f ? f(v) : v); }); }
+function gridY(svg, y, vals, L, R, f){ vals.forEach(v => { svg.append('line').attr('x1', L).attr('x2', R).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', 'rgba(132,132,124,0.11)'); svg.append('text').attr('x', L - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(f ? f(v) : v); }); }
 function axisX(svg, x, H, rows){ rows.forEach((r, i) => { if (S.range === 30 ? i % 7 === 0 : r.date.endsWith('-01')) svg.append('text').attr('x', x(r.date) + x.bandwidth() / 2).attr('y', H + 16).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(S.range === 30 ? fmtShort(r.date) : pD(r.date).toLocaleDateString('en-US', {month: 'short', timeZone: 'UTC'})); }); }
 function chartRec(){
   const box = $('c-rec'), rows = windowDays(); box.replaceChildren();
@@ -2062,10 +2116,10 @@ function chartLine(id, k, color, unit){
   const gid = 'g' + id; svg.append('defs').html(`<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${[[0, .3], [.25, .18], [.5, .09], [.75, .03], [1, 0]].map(([o, a]) => `<stop offset="${o}" style="stop-color:${color};stop-opacity:${a}"/>`).join('')}</linearGradient>`);
   const pts = rows.filter(r => r[k] != null);
   svg.append('path').attr('d', d3.area().x(cx).y0(T + H).y1(r => y(r[k]))(pts)).attr('fill', `url(#${gid})`);
-  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[base])).defined(r => r[base] != null)(rows)).attr('fill', 'none').attr('stroke', 'rgba(255,255,255,.5)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 4');
+  svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[base])).defined(r => r[base] != null)(rows)).attr('fill', 'none').attr('stroke', 'rgba(132,132,124,0.68)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 4');
   svg.append('path').attr('d', d3.line().x(cx).y(r => y(r[k]))(pts)).attr('fill', 'none').attr('stroke', color).attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
   const cur = rows.find(r => r.date === S.sel);
-  if (cur && cur[k] != null) { svg.append('line').attr('x1', cx(cur)).attr('x2', cx(cur)).attr('y1', T).attr('y2', T + H).attr('stroke', 'rgba(255,255,255,.3)').attr('stroke-dasharray', '2 3'); svg.append('circle').attr('cx', cx(cur)).attr('cy', y(cur[k])).attr('r', 4.5).attr('fill', color).attr('stroke', '#12151C').attr('stroke-width', 2); }
+  if (cur && cur[k] != null) { svg.append('line').attr('x1', cx(cur)).attr('x2', cx(cur)).attr('y1', T).attr('y2', T + H).attr('stroke', 'rgba(132,132,124,0.41)').attr('stroke-dasharray', '2 3'); svg.append('circle').attr('cx', cx(cur)).attr('cy', y(cur[k])).attr('r', 4.5).attr('fill', color).attr('stroke', '#12151C').attr('stroke-width', 2); }
   const t = tip(box), at = e => { const b = box.getBoundingClientRect(); return rows[clamp(Math.floor(((e.clientX - b.left) * W / b.width - L) / x.step()), 0, rows.length - 1)]; };
   svg.append('rect').attr('x', L).attr('y', T).attr('width', W - L - 6).attr('height', H).attr('fill', 'transparent').style('cursor', 'pointer')
     .on('mousemove', e => { const r = at(e), b = box.getBoundingClientRect(); showTip(box, t, [[fmtDay(r.date), 'd'], [(r[k] ?? '—') + unit], [r[base] != null ? '30-day avg ' + Math.round(r[base]) + unit : '', 'd']], cx(r) * b.width / W, (r[k] != null ? y(r[k]) : T) * b.width / W); })
@@ -2079,7 +2133,7 @@ function chartSleep(){
   const x = d3.scaleBand(rows.map(r => r.date), [L, W - 4]).padding(rows.length > 60 ? .2 : .3);
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H + T + 22}`);
   gridY(svg, y, y.ticks(4), L, W - 4, v => v + 'h');
-  const keys = [['deep', css('--deep')], ['rem', css('--rem')], ['light', 'rgba(255,255,255,.22)']], t = tip(box);
+  const keys = [['deep', css('--deep')], ['rem', css('--rem')], ['light', 'rgba(132,132,124,0.3)']], t = tip(box);
   rows.forEach(r => {
     let acc = 0; const g = svg.append('g').style('cursor', 'pointer').attr('opacity', r.date === S.sel ? 1 : .85);
     keys.forEach(([k, c]) => { const v = (r[k] || 0) / 60; g.append('rect').attr('x', x(r.date)).attr('width', x.bandwidth()).attr('y', y(acc + v)).attr('height', Math.max(0, y(acc) - y(acc + v))).attr('fill', c); acc += v; });
@@ -2104,7 +2158,7 @@ function hbars(id, buckets){
   const worst = d3.min(buckets.filter(b => b.v != null), b => b.v);
   buckets.forEach((b, i) => { const yy = 4 + i * rowH;
     svg.append('text').attr('x', 0).attr('y', yy + 20).attr('font-size', 12).attr('fill', '#fff').text(b.label);
-    svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', Math.max(0, x(100) - lab)).attr('height', 14).attr('rx', 7).attr('fill', 'rgba(255,255,255,.1)');
+    svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', Math.max(0, x(100) - lab)).attr('height', 14).attr('rx', 7).attr('fill', 'rgba(132,132,124,0.14)');
     if (b.v != null) svg.append('rect').attr('x', lab).attr('y', yy + 9).attr('width', Math.max(4, x(b.v) - lab)).attr('height', 14).attr('rx', 7).attr('fill', b.v === worst ? css('--bad') : css('--ok'));
     svg.append('text').attr('x', W - right + 8).attr('y', yy + 20).attr('font-size', 12).attr('font-weight', 600).attr('fill', '#fff').text(b.v == null ? '—' : Math.round(b.v) + '%');
     svg.append('text').attr('x', W).attr('y', yy + 20).attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'rgba(235,240,247,.6)').text(b.n + ' nights');
@@ -2552,7 +2606,7 @@ async function readApple(file, onProgress){
   const WANT = {HKQuantityTypeIdentifierStepCount: 'steps', HKQuantityTypeIdentifierActiveEnergyBurned: 'activeKcal', HKQuantityTypeIdentifierDietaryEnergyConsumed: 'kcal', HKQuantityTypeIdentifierDietaryProtein: 'protein', HKQuantityTypeIdentifierDietaryCarbohydrates: 'carbs', HKQuantityTypeIdentifierDietaryFatTotal: 'fat', HKQuantityTypeIdentifierDietaryFiber: 'fiber', HKQuantityTypeIdentifierDietarySodium: 'sodium', HKQuantityTypeIdentifierDietaryWater: 'water', HKQuantityTypeIdentifierDietaryCaffeine: 'caffeine', HKQuantityTypeIdentifierNumberOfAlcoholicBeverages: 'alcohol'};
   const FOOD = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'sodium', 'water', 'caffeine', 'alcohol'];
   const cutoff = addDays(TODAY, -400);
-  const qty = {}, rhr = {}, hrv = {}, sleep = {}, cafLate = {}, workouts = [];
+  const qty = {}, rhr = {}, hrv = {}, sleep = {}, cafLate = {}, workouts = [], hrS = [], hrCut = addDays(TODAY, -21);
   const attr = (tag, name) => { const i = tag.indexOf(' ' + name + '="'); if (i < 0) return null; const st = i + name.length + 3; return tag.slice(st, tag.indexOf('"', st)); };
   const conv = (metric, v, unit) => { if (!unit) return v;
     if ((metric === 'kcal' || metric === 'activeKcal') && unit === 'kJ') return v / 4.184;
@@ -2572,20 +2626,21 @@ async function readApple(file, onProgress){
     }
     if (!tag.startsWith('<Record ')) return;
     const type = attr(tag, 'type'); if (!type) return;
-    const metric = WANT[type], isSleep = type === 'HKCategoryTypeIdentifierSleepAnalysis', isRhr = type === 'HKQuantityTypeIdentifierRestingHeartRate', isHrv = type === 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN';
-    if (!metric && !isSleep && !isRhr && !isHrv) return;
+    const metric = WANT[type], isSleep = type === 'HKCategoryTypeIdentifierSleepAnalysis', isRhr = type === 'HKQuantityTypeIdentifierRestingHeartRate', isHrv = type === 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN', isHr = type === 'HKQuantityTypeIdentifierHeartRate';
+    if (!metric && !isSleep && !isRhr && !isHrv && !isHr) return;
     const srcN = attr(tag, 'sourceName') || '?'; if (/whoop/i.test(srcN)) return;
     const sd = attr(tag, 'startDate'), ed = attr(tag, 'endDate'); if (!sd || !ed) return;
     const date = (isSleep ? ed : sd).slice(0, 10); if (date < cutoff) return;
     if (isSleep) {
       const v = attr(tag, 'value') || '', mins = (Date.parse(hkISO(ed)) - Date.parse(hkISO(sd))) / 60000; if (!(mins > 0) || mins > 1000) return;
       const st = /AsleepDeep/.test(v) ? 'deep' : /AsleepREM/.test(v) ? 'rem' : /Asleep/.test(v) ? 'core' : /Awake/.test(v) ? 'awake' : 'inbed';
-      const o = ((sleep[date] = sleep[date] || {})[srcN] = sleep[date][srcN] || {deep: 0, rem: 0, core: 0, awake: 0, inbed: 0, bed: null, bedTs: Infinity});
+      const o = ((sleep[date] = sleep[date] || {})[srcN] = sleep[date][srcN] || {deep: 0, rem: 0, core: 0, awake: 0, inbed: 0, bed: null, bedTs: Infinity, wakeTs: -Infinity});
       o[st] += mins;
-      if (st !== 'awake' && st !== 'inbed') { const ts = Date.parse(hkISO(sd)); if (ts < o.bedTs) { o.bedTs = ts; o.bed = hkHour(sd); } }
+      if (st !== 'awake' && st !== 'inbed') { const ts = Date.parse(hkISO(sd)), te = Date.parse(hkISO(ed)); if (ts < o.bedTs) { o.bedTs = ts; o.bed = hkHour(sd); } if (te > o.wakeTs) o.wakeTs = te; }
       return;
     }
     let v = Number(attr(tag, 'value')); if (!isFinite(v)) return;
+    if (isHr) { const h = Number(sd.slice(11, 13)); if (date >= hrCut && (h >= 18 || h < 12)) hrS.push([Date.parse(hkISO(sd)), v]); return; }
     if (isRhr) { (rhr[date] = rhr[date] || []).push(v); return; }
     if (isHrv) { (hrv[date] = hrv[date] || []).push(v); return; }
     v = conv(metric, v, attr(tag, 'unit'));
@@ -2631,6 +2686,18 @@ async function readApple(file, onProgress){
     const asleep = best.deep + best.rem + best.core; if (asleep < 60) return;
     put(d, 'sleep', {asleep: Math.round(asleep), deep: Math.round(best.deep), rem: Math.round(best.rem), core: Math.round(best.core), awake: Math.round(best.awake), bed: best.bed == null ? null : Math.round(best.bed * 1000) / 1000});
   });
+  // overnight heart rate: the samples between falling asleep and waking, averaged into 5-minute steps
+  if (hrS.length) {
+    hrS.sort((x, y) => x[0] - y[0]);
+    Object.entries(sleep).forEach(([d, bySrc]) => {
+      const best = Object.values(bySrc).sort((a, b) => (b.deep + b.rem + b.core) - (a.deep + a.rem + a.core))[0];
+      if (!days[d] || !days[d].sleep || !isFinite(best.bedTs) || !isFinite(best.wakeTs) || best.wakeTs <= best.bedTs) return;
+      const step = 300000, n = Math.ceil((best.wakeTs - best.bedTs) / step), sum = new Array(n).fill(0), cnt = new Array(n).fill(0);
+      hrS.forEach(([t, v]) => { if (t < best.bedTs || t >= best.wakeTs) return; const i = Math.floor((t - best.bedTs) / step); sum[i] += v; cnt[i]++; });
+      const v = sum.map((x, i) => cnt[i] ? Math.round(x / cnt[i]) : null);
+      if (v.filter(x => x != null).length >= 12) put(d, 'hrNight', {t0: best.bedTs, step: 5, v});
+    });
+  }
   const kindOf = t => /StrengthTraining|CrossTraining|CoreTraining/.test(t) ? 'strength' : /Running|Cycling|Walking|Rowing|Elliptical|Swimming|Hiking|StairClimbing|HighIntensity|MixedCardio|JumpRope/.test(t) ? 'cardio' : /Soccer|Basketball|Tennis|Badminton|Volleyball|Football|Rugby|Hockey|Baseball|Squash|Boxing|MartialArts|Climbing|Golf|Pickleball|TableTennis/.test(t) ? 'sport' : 'other';
   const wo = workouts.filter(w => w.minutes > 0).map(w => ({date: w.date, kind: kindOf(w.type), name: w.type.replace(/([a-z])([A-Z])/g, '$1 $2') || 'Workout', minutes: w.minutes, effort: 5, source: 'apple'}));
   const dates = Object.keys(days).concat(wo.map(w => w.date)).sort();
@@ -2679,6 +2746,7 @@ function renderConnections(){
   as.className = 'cstate' + (a ? ' on' : ''); as.querySelector('span').textContent = a ? 'Imported, ' + fmtShort(a.from) + ' – ' + fmtShort(a.to) + ', ' + nOf(Object.keys(a.days).length, 'day') + ', ' + nOf(a.workouts.length, 'workout') : 'Not connected';
   $('appleRemove').hidden = !a;
   if (window.obSync) window.obSync();
+  if (typeof kxRender === 'function') kxRender();
 }
 function confirmButton(btn, label, action){
   let armed = false;
@@ -2687,12 +2755,18 @@ function confirmButton(btn, label, action){
 }
 confirmButton($('whoopRemove'), 'Remove imported WHOOP data', () => removeSource('whoop'));
 confirmButton($('appleRemove'), 'Remove Apple Health data', () => removeSource('apple'));
+// the welcome card's buttons open the same file pickers, then show Connections, where progress and errors appear
+const welcomeImport = id => () => { if (typeof kxOpenId === 'function') return kxOpenId(id === 'whoopFile' ? 'whoop' : 'apple'); $(id).click(); setView('trends'); requestAnimationFrame(() => $('connect').scrollIntoView({block: 'start'})); };
+$('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
+$('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
+$('welcomeSignBtn').addEventListener('click', () => sbSignIn());
 // sample data on or off: rebuilds every screen from the made-up days, or back from your own
 function setDemo(on){
   DEMO.on = !!on; try { if (on) localStorage.setItem('myo.demo', '1'); else localStorage.removeItem('myo.demo'); } catch (e) {}
   buildData(); S.sel = LASTW; renderAll(); renderPatterns(); renderConnections();
 }
 window.MyoDemo = {set: setDemo, get on(){ return DEMO.on; }};
+$('welcomeDemo').addEventListener('click', () => setDemo(true));
 $('demoOff').addEventListener('click', () => setDemo(false));
 $('youDemo').addEventListener('click', () => setDemo(!DEMO.on));
 $('whoopFile').addEventListener('change', async e => {
@@ -3014,7 +3088,7 @@ function renderPlan(){
   daysEl.replaceChildren(...opts.map(([d, lab]) => { const b = el('button', 'pill', lab); b.type = 'button'; b.setAttribute('aria-pressed', String(d === S.planDay)); b.onclick = () => { S.planDay = d; renderPlan(); }; return b; }));
   const rd = latestReadiness(), ses = rd ? SESSIONS.find(s => rd.v >= s.min) : SESSIONS[1];
   sessEl.replaceChildren();
-  const chip = el('span', 'tag', rd ? Math.round(rd.v) + '% Readiness' : 'No Readiness yet'); chip.style.background = rd ? heatColor(rd.v) : 'rgba(255,255,255,.3)';
+  const chip = el('span', 'tag', rd ? Math.round(rd.v) + '% Readiness' : 'No Readiness yet'); chip.style.background = rd ? heatColor(rd.v) : 'rgba(132,132,124,0.41)';
   const txt = el('div'); txt.append(el('b', null, ses.name + ', ' + ses.mins + ' min'), el('span', 'muted', ses.note + (rd && rd.d !== TODAY ? ' Based on your latest Readiness, ' + fmtShort(rd.d) + '.' : '')));
   sessEl.append(chip, txt);
   const prog = SHEETS.plan[S.planDay];
@@ -3062,7 +3136,7 @@ const COACH = {msgs: [], busy: false, file: null, last: null};
 const COACH_KEEP = 100;
 function coachSave(){
   if (!S.coachRef) { if (S.lazy && !S.base) ensureDb().then(ok => { if (ok && S.coachRef) coachSave(); }); return; }
-  const msgs = COACH.msgs.filter(m => !m.pending).slice(-COACH_KEEP).map(m => ({role: m.role, text: m.text || null, fileName: m.fileName || null, id: m.id || null, videoPath: m.videoPath || null, res: m.res || null, error: m.error || null, vote: m.vote || 0, at: m.at || null}));
+  const msgs = COACH.msgs.filter(m => !m.pending).slice(-COACH_KEEP).map(m => ({role: m.role, text: m.text || null, fileName: m.fileName || null, id: m.id || null, videoPath: m.videoPath || null, res: m.res || null, error: m.error || null, vote: m.vote || 0, at: m.at || null, steps: m.steps ? m.steps.slice(-40) : null, took: m.took || null, stopped: m.stopped || null}));
   S.coachRef.set({msgs, updated: new Date().toISOString()}).catch(() => {});
 }
 const CICON = {
@@ -3136,66 +3210,176 @@ function coachAvatar(role){
 function coachText(m){
   if (m.role === 'user') return m.text || '';
   if (m.error) return m.error;
+  if (m.stopped) return 'Response stopped.';
   const r = m.res || {};
-  return [r.reply, r.checkIn, ...(r.findings || []).map(f => '• ' + (f.kind === 'cns' ? CNSNAME[f.target] : MNAME[f.target]) + ' (' + f.confidence + '): ' + f.evidence), ...(r.advice || []).map(x => '– ' + x)].filter(Boolean).join('\n');
+  return cxPlain([r.reply, r.checkIn, ...(r.findings || []).map(f => '• ' + (f.kind === 'cns' ? CNSNAME[f.target] : MNAME[f.target]) + ' (' + f.confidence + '): ' + f.evidence), ...(r.advice || []).map(x => '– ' + x)].filter(Boolean).join('\n'));
 }
 function coachFocus(f){
   if (f.kind === 'muscle' && MNAME[f.target]) { S.muscle = f.target; setView('training'); synBurst(f.target); requestAnimationFrame(() => $('muscles').scrollIntoView({block: 'start'})); }
   else if (f.kind === 'cns' && CNSNAME[f.target]) { setView('training'); requestAnimationFrame(() => $('muscles').scrollIntoView({block: 'start'})); }
 }
+// ---------- the chat: composer, message thread, reasoning timeline and sources ----------
+// After the chat-composer, chat-reasoning and citations references, rebuilt in plain JS. Myo's answer streams
+// in as steps (what it read, its thinking summary, each lookup), then the reply with numbered source markers.
+const CX = {depth: (() => { try { return localStorage.getItem('myo.coachDepth') || 'balanced'; } catch (e) { return 'balanced'; } })(), ctl: null};
+const CX_DEPTHS = [['quick', 'Quick', 'Short answers for simple questions', 1], ['balanced', 'Balanced', 'Careful answers at a good pace', 2], ['deep', 'Deep', 'Thinks longer and looks further back', 3]];
+const CXI = {
+  arrow: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  go: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  film: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.4 2.4M15.3 15.3l2.4 2.4M6.3 17.7l2.4-2.4M15.3 8.7l2.4-2.4"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  note: '<path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M15 3v5h5"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
+};
+const cxi = (k, cls) => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CXI[k]}</svg>`;
+const cxKindIcon = kind => /Measured/.test(kind) ? 'pulse' : /Estimate/.test(kind) ? 'spark' : /Self/.test(kind) ? 'person' : /notes/i.test(kind) ? 'note' : /Video/.test(kind) ? 'film' : /Connected/.test(kind) ? 'link' : 'list';
+const cxSourceView = id => ({wearable: 'overview', recovery: 'overview', muscles: 'training', sets: 'training', log: 'training', plan: 'training', cns: 'cns', mind: 'mind', memory: 'memory', connected: 'apps'})[String(id).split(':')[0]] || null;
+const cxSize = b => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const cxPlain = t => String(t || '').replace(/\s?\[\d+\]/g, '');
+// reply text with its [n] markers turned into small source links; a fresh answer fades in word by word
+function cxRich(text, m, idx, reveal){
+  const frag = document.createDocumentFragment(), src = (m.res && m.res.sources) || [];
+  String(text || '').split(/(\[\d+\])/g).forEach(part => {
+    const c = part.match(/^\[(\d+)\]$/);
+    if (c) {
+      const k = +c[1]; if (k < 1 || k > src.length) return;
+      const a = el('a', 'cx-cite', String(k)); a.href = '#cxsrc-' + idx + '-' + k;
+      a.setAttribute('aria-label', 'Source ' + k + ': ' + src[k - 1].title); a.title = src[k - 1].title;
+      a.onclick = e => { e.preventDefault(); cxShowSource(idx, k); };
+      frag.append(a); return;
+    }
+    if (!part) return;
+    if (!reveal) { frag.append(document.createTextNode(part)); return; }
+    part.split(/(\s+)/).forEach(w => {
+      if (!w) return;
+      if (/^\s+$/.test(w)) { frag.append(document.createTextNode(w)); return; }
+      const s = el('span', 'cx-w', w); s.style.animationDelay = Math.min(reveal.n++ * 22, 1100) + 'ms'; frag.append(s);
+    });
+  });
+  return frag;
+}
+// "Reasoning…" while Myo works (open, growing), "Done reasoning." after (collapsed): what it read, its thinking, each lookup
+function cxReasoning(m){
+  const steps = m.steps || []; if (!steps.length) return null;
+  const live = !!m.pending, open = m.rsOpen != null ? m.rsOpen : live;
+  const box = el('div', 'cx-rs' + (open ? ' open' : '') + (live ? ' live' : '')), id = 'cxrs-' + (m.id || Math.random().toString(36).slice(2));
+  const btn = el('button', 'cx-rshead'); btn.type = 'button'; btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-controls', id);
+  const secs = m.took ? Math.max(1, Math.round(m.took / 1000)) : null;
+  btn.append(el('span', 'cx-rslab', live ? 'Reasoning…' : 'Done reasoning.'), el('span', 'cx-rsmeta', live ? '' : steps.length + ' step' + (steps.length === 1 ? '' : 's') + (secs ? ' · ' + secs + ' s' : '')));
+  btn.insertAdjacentHTML('beforeend', cxi('chev', 'cx-chev'));
+  btn.onclick = () => { const now = !box.classList.contains('open'); box.classList.toggle('open', now); btn.setAttribute('aria-expanded', String(now)); m.rsOpen = now; };
+  const body = el('div', 'cx-rsbody'), inner = el('div', 'cx-rsin'); body.id = id; body.setAttribute('role', 'region'); body.setAttribute('aria-label', 'How Myo reached this answer');
+  steps.forEach(s => {
+    const row = el('div', 'cx-step ' + (s.kind || 'tool')), rail = el('span', 'cx-rail'), txt = el('div', 'cx-stxt');
+    rail.append(el('i', 'cx-dot'), el('i', 'cx-line'));
+    if (s.kind === 'thought') txt.append(el('p', null, s.text));
+    else { txt.insertAdjacentHTML('beforeend', cxi(s.ok === false ? 'x' : 'check', 'cx-ok' + (s.ok === false ? ' bad' : ''))); txt.append(el('span', null, s.label)); if (s.note) txt.append(el('em', null, s.note)); }
+    row.append(rail, txt); inner.append(row);
+  });
+  body.append(inner); box.append(btn, body);
+  return box;
+}
+// numbered list of what the answer rests on; each row opens the page that holds that data
+function cxSources(m, idx){
+  const src = (m.res && m.res.sources) || []; if (!src.length) return null;
+  const open = !!m.srcOpen, box = el('div', 'cx-src' + (open ? ' open' : '')), id = 'cxsl-' + idx;
+  const btn = el('button', 'cx-srchead'); btn.type = 'button'; btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-controls', id);
+  btn.innerHTML = cxi('book', 'cx-book');
+  const stack = el('span', 'cx-stack'); src.slice(0, 3).forEach(x => stack.insertAdjacentHTML('beforeend', `<span class="cx-sico">${cxi(cxKindIcon(x.kind))}</span>`));
+  btn.append(el('span', 'cx-srclab', 'Sources'), el('b', 'cx-srcn', String(src.length)), stack);
+  btn.insertAdjacentHTML('beforeend', cxi('chev', 'cx-chev'));
+  btn.onclick = () => { const now = !box.classList.contains('open'); box.classList.toggle('open', now); btn.setAttribute('aria-expanded', String(now)); m.srcOpen = now; };
+  const body = el('div', 'cx-srcbody'), list = el('div', 'cx-srclist'); body.id = id;
+  src.forEach((x, i) => {
+    const k = i + 1, v = cxSourceView(x.id), row = el(v ? 'button' : 'div', 'cx-srow');
+    row.id = 'cxsrc-' + idx + '-' + k; row.style.setProperty('--i', i);
+    if (v) { row.type = 'button'; row.setAttribute('aria-label', x.title + ', ' + x.kind + '. Open'); row.onclick = () => setView(v); }
+    row.innerHTML = `<span class="cx-sico">${cxi(cxKindIcon(x.kind))}</span>`;
+    const t = el('span', 'cx-stx'); t.append(el('b', null, x.title), el('small', null, x.kind)); row.append(t);
+    const end = el('span', 'cx-srend'); end.append(el('i', 'cx-sn', String(k))); if (v) end.insertAdjacentHTML('beforeend', cxi('go', 'cx-sgo'));
+    row.append(end); list.append(row);
+  });
+  body.append(list); box.append(btn, body);
+  return box;
+}
+function cxShowSource(idx, k){
+  const m = COACH.msgs[idx]; if (!m) return; m.srcOpen = true;
+  const row = document.getElementById('cxsrc-' + idx + '-' + k); if (!row) return;
+  const box = row.closest('.cx-src'); box.classList.add('open'); box.querySelector('.cx-srchead').setAttribute('aria-expanded', 'true');
+  row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+  setTimeout(() => row.scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}), 60);
+}
 function renderCoach(){
+  if (typeof rxSideMeta === 'function') rxSideMeta();
   const log = $('coachLog'); if (!log) return; log.replaceChildren();
   $('coachClear').hidden = !COACH.msgs.length || COACH.busy;
   renderCoachStarts();
   if (!COACH.msgs.length) return;
   COACH.msgs.forEach((m, idx) => {
-    const row = el('div', 'cmsg ' + m.role), bub = el('div', 'cbubble');
-    row.appendChild(coachAvatar(m.role));
+    if (!m.id) m.id = 'm' + idx;
+    const fresh = !m.seen; m.seen = true;
+    const row = el('div', 'cmsg ' + m.role + (fresh ? ' fresh' : '')); row.dataset.mid = m.id;
     if (m.role === 'user') {
-      if (m.thumbs && m.thumbs.length) { const t = el('div', 'cthumbs'); m.thumbs.forEach(src => { const i = document.createElement('img'); i.alt = ''; i.src = src; t.appendChild(i); }); bub.appendChild(t); }
-      if (m.text) bub.appendChild(el('span', null, m.text));
-      if (m.fileName) bub.appendChild(m.videoPath ? fileLink(m.videoPath, m.fileName) : el('span', 'note', m.fileName));
-    } else if (m.pending) {
-      const t = el('span', 'ctyping'); t.setAttribute('aria-label', 'The coach is looking at your set'); t.append(el('i'), el('i'), el('i')); bub.appendChild(t);
-    } else if (m.error) bub.appendChild(el('span', null, m.error));
+      if (m.fileName) { const f = el('span', 'cx-filechip'); f.innerHTML = cxi('film'); f.append(m.videoPath ? fileLink(m.videoPath, m.fileName) : el('span', null, m.fileName)); row.appendChild(f); }
+      if (m.thumbs && m.thumbs.length) { const t = el('div', 'cthumbs'); m.thumbs.forEach(src => { const i = document.createElement('img'); i.alt = ''; i.src = src; t.appendChild(i); }); row.appendChild(t); }
+      if (m.text) row.appendChild(el('div', 'cbubble', m.text));
+      log.appendChild(row); return;
+    }
+    row.appendChild(coachAvatar('assistant'));
+    const col = el('div', 'cx-col'), rs = cxReasoning(m); if (rs) col.appendChild(rs);
+    const bub = el('div', 'cbubble');
+    if (m.pending) { const t = el('span', 'ctyping'); t.setAttribute('aria-label', 'Myo is thinking'); t.append(el('i'), el('i'), el('i')); bub.classList.add('cx-typing'); bub.appendChild(t); }
+    else if (m.stopped) { bub.classList.add('cx-stopped'); bub.textContent = 'Response stopped.'; }
+    else if (m.error) bub.appendChild(el('span', null, m.error));
     else {
-      const r = m.res;
-      bub.appendChild(el('span', null, r.reply));
-      if (r.why) { const w = el('p', 'cwhy'); w.append(el('b', null, 'Why'), document.createTextNode(r.why)); bub.appendChild(w); }
+      const r = m.res, rv = m.reveal ? {n: 0} : null; m.reveal = false;
+      const p = el('p', 'cx-reply'); p.append(cxRich(r.reply, m, idx, rv)); bub.appendChild(p);
+      if (r.why) { const w = el('p', 'cwhy'); w.append(el('b', null, 'Why'), cxRich(r.why, m, idx, rv)); bub.appendChild(w); }
       if (r.findings && r.findings.length) {
         const chips = el('div', 'cfind');
         r.findings.forEach(f => {
           const isM = f.kind === 'muscle', name = isM ? MNAME[f.target] : (REGIONS.find(x => x.id === f.target) || {}).name; if (!name) return;
           const c = el('button', 'cchip'); c.type = 'button';
-          c.style.background = isM ? heatColor(model().ready[f.target]) : '#c9b8ff';
+          c.style.background = isM ? heatColor(model().ready[f.target]) : 'var(--slate-soft)';
           c.append(document.createTextNode(name), el('i', null, f.confidence));
           c.setAttribute('aria-label', (isM ? 'Show ' : 'Show brain area ') + name + ', ' + f.confidence + ' confidence');
           c.onclick = () => coachFocus(f); chips.appendChild(c);
         });
         bub.appendChild(chips);
         const ev = el('ul', 'cev');
-        r.findings.forEach(f => { const li = el('li'); li.append(el('b', null, (f.kind === 'cns' ? (REGIONS.find(x => x.id === f.target) || {}).name : MNAME[f.target]) + ': ')); li.append(document.createTextNode(f.evidence)); ev.appendChild(li); });
+        r.findings.forEach(f => { const li = el('li'); li.append(el('b', null, (f.kind === 'cns' ? (REGIONS.find(x => x.id === f.target) || {}).name : MNAME[f.target]) + ': ')); li.append(cxRich(f.evidence, m, idx, null)); ev.appendChild(li); });
         bub.appendChild(ev);
       }
-      if (r.advice && r.advice.length) { const ul = el('ul', 'cadv'); r.advice.forEach(x => ul.appendChild(el('li', null, x))); bub.appendChild(ul); }
+      if (r.advice && r.advice.length) { const ul = el('ul', 'cadv'); r.advice.forEach(x => { const li = el('li'); li.append(cxRich(x, m, idx, null)); ul.appendChild(li); }); bub.appendChild(ul); }
       if (r.checkIn) bub.appendChild(el('p', 'ccheck', r.checkIn));
       (r.proposals || []).forEach(p => bub.appendChild(coachProposal(m, p)));
     }
-    row.appendChild(bub);
-    if (m.role === 'assistant' && !m.pending) {
+    col.appendChild(bub);
+    if (!m.pending && !m.error && !m.stopped) { const sr = cxSources(m, idx); if (sr) col.appendChild(sr); }
+    if (!m.pending) {
       const acts = el('div', 'cactions');
       const act = (k, label, fn) => { const b = el('button', 'cact'); b.type = 'button'; b.innerHTML = cicon(k); b.setAttribute('aria-label', label); b.title = label; b.onclick = () => fn(b); acts.appendChild(b); return b; };
       act('retry', 'Retry', () => coachRetry(idx));
-      if (!m.error) {
+      if (!m.error && !m.stopped) {
         const like = act('like', 'Like', () => { m.vote = m.vote === 1 ? 0 : 1; renderCoach(); coachSave(); }), dis = act('dislike', 'Dislike', () => { m.vote = m.vote === -1 ? 0 : -1; renderCoach(); coachSave(); });
         like.setAttribute('aria-pressed', String(m.vote === 1)); dis.setAttribute('aria-pressed', String(m.vote === -1));
         act('copy', 'Copy', async b => { try { await navigator.clipboard.writeText(coachText(m)); b.title = 'Copied'; b.setAttribute('aria-label', 'Copied'); } catch (e) {} });
         act('share', 'Share', async () => { const text = 'Myo coach: ' + coachText(m); try { if (navigator.share) await navigator.share({title: 'Myo coach', text}); else await navigator.clipboard.writeText(text); } catch (e) {} });
       }
-      row.appendChild(acts);
+      col.appendChild(acts);
     }
+    row.appendChild(col);
     log.appendChild(row);
   });
+  coachRateStrip(log);
   log.scrollTop = log.scrollHeight;
 }
 // A workout Myo drafted from what the athlete said: saved only when they tap Apply.
@@ -3248,7 +3432,7 @@ function coachContext(){
     recentSets: sets.slice(-12),
     coachProgram: SHEETS.plan[S.sel] || SHEETS.plan[TODAY] || null,
     memory: memForCoach(),
-    mindset: typeof mindsetForCoach === 'function' ? mindsetForCoach() : null
+    mind: typeof mdCoachContext === 'function' ? mdCoachContext() : null
   };
 }
 // What Myo's lookup tools can read: the 28 days up to the selected day, muscle readiness for 14 of them,
@@ -3270,7 +3454,7 @@ function coachData(){
     date: w.date, name: w.name || null, source: w.source || 'log', minutes: w.minutes ?? null, effort: w.effort ?? null,
     sets: (w.entries || []).map(x => ({lift: EXNAME[x.ex] || x.ex, loadKg: x.load, reps: x.reps, sets: x.sets, rpe: x.rpe, repSlowdown: x.loss ?? null}))}));
   for (let i = 0; i <= 14; i++) { const d = addDays(d0, i); if (SHEETS.plan[d] && SHEETS.plan[d].length) program.push({date: d, sessions: SHEETS.plan[d]}); }
-  return {selected: d0, recovery, muscles, workouts: workouts.slice(-60), program, mindset: typeof mindsetForCoach === 'function' ? mindsetForCoach() : null};
+  return {selected: d0, recovery, muscles, workouts: workouts.slice(-60), program};
 }
 async function coachSend(note, file){
   if (COACH.busy) return;
@@ -3279,28 +3463,54 @@ async function coachSend(note, file){
   const user = {id: crypto.randomUUID(), role: 'user', text: note, fileName: file ? file.name : null, thumbs: [], at: new Date().toISOString()};
   let upload = null;   // the set video, kept at <user id>/coach/<message id>/<uuid>.<ext> in app-files
   COACH.msgs.push(user);
-  const ans = {role: 'assistant', pending: true}; COACH.msgs.push(ans);
-  COACH.busy = true; $('coachSend').disabled = true; [CMP.coach, CMP.fab].forEach(c => c && c.setState('coaching')); renderCoach();
+  const ans = {id: crypto.randomUUID(), role: 'assistant', pending: true, steps: []}, t0 = Date.now(); COACH.msgs.push(ans);
+  const ctl = new AbortController(); CX.ctl = ctl;
+  COACH.busy = true; cxBusy(true); [CMP.coach, CMP.fab].forEach(c => c && c.setState('coaching')); renderCoach();
   try {
     if (!SB_CFG) throw new Error('The coach runs on the Myo website, where it can reach Claude. Open recovery-dashboard-beta.vercel.app and sign in to use it.');
     if (!sess) throw new Error('Sign in (top right) to use the coach. Your videos and data stay tied to your account.');
     let frames = [], duration = null;
     if (file && S.assets) upload = S.assets.upload(file, {feature: 'coach', itemId: user.id}).then(r => { user.videoPath = r.id; }).catch(e => console.warn('Myo: the set video wasn’t saved', e));
     if (file) { const got = await coachFrames(file, 6); frames = got.frames; duration = got.duration; user.thumbs = frames.map(f => f.url); renderCoach(); }
-    const history = COACH.msgs.slice(0, -2).filter(m => !m.pending && !m.error).slice(-6).map(m => ({role: m.role, text: coachText(m).slice(0, 1500)}));
-    const resp = await fetch('/api/coach', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + sess.access_token},
+    const history = COACH.msgs.slice(0, -2).filter(m => !m.pending && !m.error && !m.stopped).slice(-6).map(m => ({role: m.role, text: coachText(m).slice(0, 1500)}));
+    const resp = await fetch('/api/coach', {method: 'POST', signal: ctl.signal, headers: {'content-type': 'application/json', authorization: 'Bearer ' + sess.access_token},
       body: JSON.stringify({note, duration, frames: frames.map(f => ({t: f.t, data: f.url.split(',')[1]})), context: coachContext(), data: coachData(), history,
-        mode: !history.length ? 'first_message' : file ? 'analysis' : 'follow_up'})});
-    const out = await resp.json().catch(() => ({error: 'The coach sent back something unreadable. Try again.'}));
-    if (!resp.ok || out.error) throw new Error(out.error || 'The coach is unavailable right now (' + resp.status + ').');
+        mode: !history.length ? 'first_message' : file ? 'analysis' : 'follow_up', depth: CX.depth, stream: true})});
+    let out = null;
+    if (resp.ok && /ndjson/.test(resp.headers.get('content-type') || '') && resp.body) {
+      // one JSON object per line: sources, each step as Myo works, then the answer
+      const rd = resp.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const {value, done} = await rd.read(); if (done) break;
+        buf += dec.decode(value, {stream: true});
+        let nl;
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1); if (!line) continue;
+          let ev; try { ev = JSON.parse(line); } catch (e) { continue; }
+          if (ev.type === 'step' && ev.step) { ans.steps.push(ev.step); renderCoach(); }
+          else if (ev.type === 'answer') out = ev.answer;
+          else if (ev.type === 'error') throw new Error(ev.error || 'Something went wrong. Try again.');
+        }
+      }
+      if (!out) throw new Error('The coach stopped before answering. Try again.');
+    } else {
+      out = await resp.json().catch(() => ({error: 'The coach sent back something unreadable. Try again.'}));
+      if (!resp.ok || out.error) throw new Error(out.error || 'The coach is unavailable right now (' + resp.status + ').');
+    }
     ans.res = {reply: String(out.reply || ''), why: String(out.why || ''), findings: (out.findings || []).filter(f => (f.kind === 'muscle' && MNAME[f.target]) || (f.kind === 'cns' && CNSNAME[f.target])), advice: out.advice || [],
       checkIn: out.check_in || null, avatar: out.avatar || 'neutral', actions: (out.actions || []).filter(a => a.type === 'highlight' && MNAME[a.muscle]),
-      proposals: (out.proposals || []).filter(p => p.type === 'log_workout' && Array.isArray(p.sets))};
+      proposals: (out.proposals || []).filter(p => p.type === 'log_workout' && Array.isArray(p.sets)),
+      sources: (Array.isArray(out.sources) ? out.sources : []).slice(0, 24).map(x => ({id: String(x.id || ''), title: String(x.title || ''), kind: String(x.kind || '')}))};
+    if (Array.isArray(out.steps) && out.steps.length > ans.steps.length) ans.steps = out.steps;
+    ans.reveal = true;
     // the muscle Myo pointed at (or its first muscle finding) is selected on the 3D body
     const pick = (ans.res.actions[0] || {}).muscle || (ans.res.findings.find(f => f.kind === 'muscle') || {}).target;
     if (pick) { S.muscle = pick; renderMuscles(); synBurst(pick); }
-  } catch (e) { ans.error = e && e.message ? e.message : 'Something went wrong. Try again.'; }
-  finally { ans.pending = false; ans.at = new Date().toISOString(); COACH.busy = false; $('coachSend').disabled = false; companionMood(); coachTone(ans); renderCoach(); if (upload) { await upload; renderCoach(); } coachSave(); }
+  } catch (e) {
+    if (e && e.name === 'AbortError') ans.stopped = true;
+    else ans.error = e && e.message ? e.message : 'Something went wrong. Try again.';
+  }
+  finally { ans.pending = false; ans.took = Date.now() - t0; ans.at = new Date().toISOString(); COACH.busy = false; CX.ctl = null; cxBusy(false); companionMood(); coachTone(ans); renderCoach(); if (upload) { await upload; renderCoach(); } coachSave(); }
 }
 // The character answers with its body: a celebration for good news, a calmer pose when the reply is cautious.
 function coachTone(ans){
@@ -3318,6 +3528,22 @@ const COACH_STARTS = [
   ['mobility', 'Mobility ideas for today'],
   ['load', 'How was my training load this week?']
 ];
+// after a couple of replies, one quiet question about the whole chat (kept on this device, keyed by the chat's first message)
+function coachRateStrip(log){
+  const done = COACH.msgs.filter(m => m.role === 'assistant' && m.res && !m.pending).length;
+  if (done < 2 || COACH.busy) return;
+  const key = 'myo.chatRate.' + (COACH.msgs[0] && COACH.msgs[0].id || 'x');
+  let v = null; try { v = localStorage.getItem(key); } catch (e) {}
+  const strip = el('div', 'cx-rate'); strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Chat feedback');
+  if (v) { strip.appendChild(el('span', null, 'Thanks. That helps Myo learn what’s useful.')); log.appendChild(strip); return; }
+  strip.appendChild(el('span', null, 'Was this chat helpful?'));
+  const btns = el('span', 'cx-rate-b');
+  [['like', 'Yes, helpful', 'up'], ['dislike', 'Not helpful', 'down']].forEach(([ic, label, val]) => {
+    const b = el('button', 'cx-rate-btn'); b.type = 'button'; b.innerHTML = cicon(ic); b.setAttribute('aria-label', label);
+    b.onclick = () => { try { localStorage.setItem(key, val); } catch (e) {} renderCoach(); }; btns.appendChild(b);
+  });
+  strip.appendChild(btns); log.appendChild(strip);
+}
 function renderCoachStarts(){
   const box = $('coachStarts'); if (!box) return;
   const r = BYDATE[S.sel];
@@ -3335,7 +3561,7 @@ function coachExplainReadiness(){
   const r = BYDATE[S.sel]; if (!r || r.recovery == null || COACH.busy) return;
   const v = r.recovery, z = v >= 67 ? 'green' : v >= 34 ? 'yellow' : 'red', list = causes(S.sel), top = list[0];
   const day = S.sel === TODAY ? 'today' : 'on ' + fmtDay(S.sel);
-  let reply = 'Your readiness is ' + v + '% ' + day + ', in the ' + z + ' zone. ';
+  let reply = 'Your readiness is ' + v + '% ' + day + ' [1], in the ' + z + ' zone. ';
   reply += top ? 'The biggest thing holding it back is ' + top.t.charAt(0).toLowerCase() + top.t.slice(1) + '. ' + top.now
     : 'Nothing in your data stands out as holding it back.';
   const why = [];
@@ -3344,7 +3570,12 @@ function coachExplainReadiness(){
   if (r.asleep != null) why.push(hm(r.asleep) + ' asleep' + (r.need ? ' of ' + hm(r.need) + ' needed' : ''));
   const advice = top && top.fix ? [top.fix] : [];
   COACH.msgs.push({role: 'user', text: 'Explain my readiness', at: new Date().toISOString()});
-  const ans = {role: 'assistant', at: new Date().toISOString(), res: {reply, why: why.length ? why.join(', ') + '.' : '', findings: [], advice, checkIn: null, avatar: v >= 67 ? 'encouraging' : v < 34 ? 'concerned' : 'neutral', actions: [], proposals: []}};
+  // worked out here from the day's own numbers, so the steps say what was read and compared, not model thinking
+  const steps = [{kind: 'read', label: 'Read wearable data, ' + S.sel, note: 'Measured', ok: true},
+    {kind: 'tool', label: 'Compared HRV, resting heart rate and sleep with your 30-day averages', ok: true},
+    {kind: 'tool', label: top ? 'Ranked what held readiness back most' : 'Found nothing that stood out', ok: true}];
+  const ans = {id: crypto.randomUUID(), role: 'assistant', at: new Date().toISOString(), steps, reveal: true, res: {reply, why: why.length ? why.join(', ') + ' [1].' : '', findings: [], advice, checkIn: null, avatar: v >= 67 ? 'encouraging' : v < 34 ? 'concerned' : 'neutral', actions: [], proposals: [],
+    sources: [{id: 'wearable', title: 'Wearable data, ' + S.sel, kind: 'Measured'}]}};
   COACH.msgs.push(ans); coachTone(ans); renderCoach(); coachSave();
 }
 function coachRetry(idx){
@@ -3354,17 +3585,66 @@ function coachRetry(idx){
   if (u.text === 'Explain my readiness' && !u.fileName) { coachExplainReadiness(); return; }
   coachSend(u.text, u.role === 'user' && COACH.last && COACH.last.note === u.text ? COACH.last.file : null);
 }
-$('coachFile').addEventListener('change', e => { COACH.file = e.target.files[0] || null; $('coachVidLab').textContent = COACH.file ? COACH.file.name : 'Add set video'; });
-$('coachText').addEventListener('input', e => { const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; });
-$('coachText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('coachForm').requestSubmit(); } });
+// ---------- composer controls: attachment chip, depth picker, counter, send and stop ----------
+function cxAtt(){
+  const box = $('coachAtt'), f = COACH.file; box.hidden = !f; box.replaceChildren(); if (!f) return;
+  const c = el('span', 'cx-chip'); c.innerHTML = `<span class="cx-chipico">${cxi('film')}</span>`;
+  c.append(el('b', null, f.name), el('small', null, cxSize(f.size)));
+  const x = el('button', 'cx-chipx'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + f.name); x.innerHTML = cxi('x');
+  x.onclick = () => { COACH.file = null; $('coachFile').value = ''; cxAtt(); cxSync(); $('coachText').focus(); };
+  c.append(x); box.append(c);
+}
+function cxSync(){
+  const t = $('coachText'), n = t.value.length, max = +t.maxLength || 600, c = $('coachCount');
+  c.textContent = n + '/' + max; c.classList.toggle('near', n > max * 0.9); c.setAttribute('aria-label', n + ' of ' + max + ' characters');
+  const b = $('coachSend'); if (!COACH.busy) b.disabled = !t.value.trim() && !COACH.file;
+}
+function cxBusy(on){
+  const b = $('coachSend'), st = $('coachStatus');
+  b.classList.toggle('busy', on); b.disabled = false;
+  b.setAttribute('aria-label', on ? 'Stop generating' : 'Send message');
+  b.innerHTML = on ? '<span class="cx-ring" aria-hidden="true"></span>' + cxi('stop') + '<span class="cx-sl">Stop</span>' : '<span class="cx-sl">Send</span>' + cxi('arrow');
+  if (st) { st.classList.toggle('busy', on); st.lastChild.textContent = on ? 'Thinking' : 'Ready'; }
+  $('coachClear').hidden = !COACH.msgs.length || on;
+  if (!on) cxSync();
+}
+const cxBars = lv => '<span class="cx-bars" aria-hidden="true">' + [1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('') + '</span>';
+function cxDepthRender(){
+  const d = CX_DEPTHS.find(x => x[0] === CX.depth) || CX_DEPTHS[1], b = $('coachDepth'), pop = $('coachDepthPop');
+  b.innerHTML = cxBars(d[3]) + '<span>' + d[1] + '</span>' + cxi('chev', 'cx-chev'); b.setAttribute('aria-label', 'How long Myo thinks: ' + d[1]);
+  pop.replaceChildren(...CX_DEPTHS.map(([k, name, desc, lv]) => {
+    const o = el('button', 'cx-opt'); o.type = 'button'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(k === CX.depth));
+    o.innerHTML = cxBars(lv); const t = el('span', 'cx-optt'); t.append(el('b', null, name), el('small', null, desc)); o.append(t);
+    if (k === CX.depth) o.insertAdjacentHTML('beforeend', cxi('check', 'cx-optck'));
+    o.onclick = () => { CX.depth = k; try { localStorage.setItem('myo.coachDepth', k); } catch (e) {} cxPop(false); cxDepthRender(); $('coachText').focus(); };
+    return o;
+  }));
+}
+function cxPop(open){
+  const pop = $('coachDepthPop'), b = $('coachDepth'); pop.hidden = !open; b.setAttribute('aria-expanded', String(open));
+  if (open) (pop.querySelector('[aria-selected="true"]') || pop.firstElementChild).focus();
+}
+$('coachDepth').addEventListener('click', () => cxPop($('coachDepthPop').hidden));
+$('coachDepthPop').addEventListener('keydown', e => {
+  const opts = [...$('coachDepthPop').children], i = opts.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length].focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); cxPop(false); $('coachDepth').focus(); }
+  else if (e.key === 'Tab') cxPop(false);
+});
+document.addEventListener('mousedown', e => { if (!$('coachDepthPop').hidden && !$('coachDepthBox').contains(e.target)) cxPop(false); });
+$('coachFile').addEventListener('change', e => { COACH.file = e.target.files[0] || null; cxAtt(); cxSync(); });
+$('coachText').addEventListener('input', e => { const t = e.target; t.style.height = '0px'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; cxSync(); });
+$('coachText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!COACH.busy) $('coachForm').requestSubmit(); } });
 $('coachForm').addEventListener('submit', e => {
   e.preventDefault();
+  if (COACH.busy) { if (CX.ctl) CX.ctl.abort(); $('coachText').focus(); return; }   // the send button is Stop while Myo works
   const note = $('coachText').value.trim(), file = COACH.file;
   if (!note && !file) { $('coachText').focus(); return; }
-  $('coachText').value = ''; $('coachText').style.height = ''; $('coachFile').value = ''; COACH.file = null; $('coachVidLab').textContent = 'Add set video';
+  $('coachText').value = ''; $('coachText').style.height = ''; $('coachFile').value = ''; COACH.file = null; cxAtt();
   coachSend(note, file);
 });
 $('coachClear').addEventListener('click', () => { if (COACH.busy) return; dropFiles(COACH.msgs.map(m => m.videoPath).filter(Boolean)); COACH.msgs = []; COACH.last = null; renderCoach(); coachSave(); $('coachText').focus(); });
+cxDepthRender(); cxBusy(false);
 coachWho().then(renderCoach).catch(() => renderCoach());
 renderCoach();
 
@@ -3619,7 +3899,7 @@ function renderWeek(){
   for (let i = 0; i < 7; i++) {
     const d = addDays(mon, i), r = BYDATE[d], b = el('button', 'wk-day'); b.type = 'button';
     b.disabled = !DAYS.includes(d); b.setAttribute('aria-pressed', String(d === S.sel)); if (d === TODAY) b.classList.add('today');
-    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? (r.recovery >= 67 ? '#3de0b5' : r.recovery >= 34 ? '#e1c383' : '#ff8a7a') : 'rgba(208,201,191,.28)';
+    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? (r.recovery >= 67 ? '#A6B89A' : r.recovery >= 34 ? '#D8A477' : '#C47F72') : 'rgba(208,201,191,.28)';
     b.append(el('span', 'wk-dn', DN[i]), dot);
     b.setAttribute('aria-label', fmtDay(d) + (r && r.recovery != null ? ', readiness ' + r.recovery : ''));
     b.onclick = () => { S.sel = d; renderAll(); };
@@ -3706,8 +3986,6 @@ const VIEWS = {
   training: ['Plan', ''],
   trends: ['Insights', ''],
   coach: ['Ask Myo', ''],
-  mindset: ['Mindset and performance', ''],
-  ready: ['Performance readiness', ''],
   memory: ['Coach’s memory', ''],
   you: ['You', ''],
   apps: ['Connected apps and devices', ''],
@@ -3715,7 +3993,7 @@ const VIEWS = {
   session: ['Session', ''],
   page: ['', '']
 };
-const VIEW_IDS = ['overview', 'mindset', 'training'];   // the nav bar's tabs; the coach has its own button beside it
+const VIEW_IDS = ['overview', 'training', 'mind'];   // the nav bar's tabs; the coach has its own button beside it
 const VIEW_BACK = {you: 'overview', memory: 'coach', apps: 'you', detail: 'overview', session: 'training', page: 'you'};   // screens reached from another screen get a back button
 const DETAIL_NAME = {sleep: 'Sleep', readiness: 'Readiness', clarity: 'Mental clarity', heart: 'Heart rate'};
 function greeting(){ const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
@@ -3723,7 +4001,7 @@ function viewHeading(){
   const v = VIEWS[S.view] ? S.view : 'overview';
   const sh = v === 'session' && typeof sessHeading === 'function' ? sessHeading() : null;
   const pg = v === 'page' && typeof pageHeading === 'function' ? pageHeading() : null;
-  $('viewTitle').textContent = v === 'overview' ? 'Recovery and readiness' : v === 'detail' ? DETAIL_NAME[S.detail] : sh ? sh[0] : pg ? pg : v === 'training' ? 'This week' : VIEWS[v][0];
+  $('viewTitle').textContent = v === 'overview' ? greeting() : v === 'detail' ? DETAIL_NAME[S.detail] : sh ? sh[0] : pg ? pg : v === 'training' ? 'This week' : VIEWS[v][0];
   $('viewSub').textContent = v === 'overview' ? new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'})
     : v === 'detail' ? (S.sel === TODAY ? '' : fmtDay(S.sel)) : sh ? sh[1] : v === 'training' && typeof planSubText === 'function' ? planSubText() : '';
   $('viewMore').hidden = !(sh && sh[2]);
@@ -3733,6 +4011,8 @@ function viewHeading(){
 function setView(v, detail){
   if (v === 'log') v = 'training';
   if (typeof deskSync === 'function') { deskSync(); if (!deskOn() && DESK_ONLY[v]) v = DESK_ONLY[v]; }
+  if (v === 'training' && typeof deskOn === 'function' && deskOn()) v = 'wlog';   // desktop has no Today’s training page: its links open Plan & Session
+  let toNS = false; if (v === 'cns') { v = 'overview'; toNS = true; }   // the nervous system lives on Today: go there and scroll to the explorer
   if (!VIEWS[v]) v = 'overview';
   if (v === 'detail') { S.detail = DETAIL_NAME[detail] ? detail : (S.detail || 'readiness'); }
   if (v === 'memory' && S.view !== 'memory') MEM.play = true;
@@ -3742,7 +4022,7 @@ function setView(v, detail){
   $('viewBack').hidden = !VIEW_BACK[v]; $('viewYou').hidden = !['overview', 'trends', 'training'].includes(v);
   if (typeof closeMenu === 'function') closeMenu();
   if (typeof sessTick === 'function') sessTick();
-  const tab = v === 'detail' || (v === 'cns' && !(typeof deskOn === 'function' && deskOn())) ? 'overview' : v === 'session' ? 'training' : v === 'page' ? 'you' : v;   // a detail page belongs to Today
+  const tab = v === 'detail' || v === 'physical' || v === 'perf' || ((v === 'cns' || v === 'trends') && !(typeof deskOn === 'function' && deskOn())) ? 'overview' : v === 'session' ? 'training' : v === 'page' ? 'you' : v;   // a detail page belongs to Today
   document.querySelectorAll('[data-go]:not([data-brand])').forEach(b => { if (b.dataset.go === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (v === 'coach') { $('coachFab').setAttribute('aria-current', 'page'); myoWave(); } else $('coachFab').removeAttribute('aria-current');
   window.scrollTo({top: 0});
@@ -3750,6 +4030,7 @@ function setView(v, detail){
   if (v === 'memory' && !deskOn()) memRender($('memPage'));
   if (v === 'coach') { renderCoach(); requestAnimationFrame(() => { const l = $('coachLog'); l.scrollTop = l.scrollHeight; if (matchMedia('(pointer:fine)').matches) $('coachText').focus({preventScroll: true}); }); }
   if (VIEW_BACK[v]) requestAnimationFrame(() => $('viewBack').focus({preventScroll: true}));
+  if (toNS) requestAnimationFrame(() => { const x = document.querySelector('.cnsx'); if (x) x.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
 }
 $('viewBack').addEventListener('click', () => setView(VIEW_BACK[S.view] || 'overview'));
 $('viewYou').addEventListener('click', () => setView('you'));
@@ -3789,9 +4070,12 @@ if (window.MyoFX) {
 $('room').addEventListener('error', () => $('room').remove()); // no photo: the warm background colour shows instead
 
 // ---------- render ----------
+// First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
 function renderWelcome(){
+  $('welcome').hidden = DEMO.on || WD.length > 0 || Object.keys(APPLE.days).length > 0;
   $('demoBar').hidden = !DEMO.on;
   const t = $('youDemo'); if (t) t.setAttribute('aria-checked', String(DEMO.on));
+  $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
 }
 
 // ---------- recovery companion ----------
@@ -3840,7 +4124,18 @@ function renderAll(){
 /*@@DESK@@*/
 /*@@MEMORY@@*/
 /*@@MOBILE@@*/
+/*@@CNSXSHAPES@@*/
+/*@@CNSX@@*/
+/*@@CNSXBODY@@*/
 /*@@MINDSET@@*/
+/*@@REDESIGN@@*/
+/*@@FOUR@@*/
+/*@@ANALYSIS@@*/
+/*@@CONNECT@@*/
+/*@@SETUP@@*/
+/*@@MOOD@@*/
+/*@@PLAY@@*/
+/*@@TOUR@@*/
 document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
 renderAll(); renderPatterns(); renderConnections(); syncWorkoutUI();

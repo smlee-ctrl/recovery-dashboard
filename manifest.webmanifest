@@ -2,7 +2,7 @@
   "name": "Myo — Recovery dashboard",
   "short_name": "Myo",
   "description": "How hard can you train today, and what's holding you back.",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#282a25",

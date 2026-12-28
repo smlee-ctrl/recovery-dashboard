@@ -1,10 +1,12 @@
-// ---------- phone screens: Recovery (Today), Training (Plan), CNS, Trends (Insights) ----------
-VIEW_BACK.cns = 'overview';
+// ---------- phone screens: Recovery & Readiness (Overview · Physical · Nervous system · History), Training, Mindset ----------
+VIEWS.physical = ['Physical', '']; VIEWS.mind = ['Mindset & Performance', '']; VIEWS.perf = ['Performance Readiness', ''];
+VIEW_BACK.perf = 'overview';
+const RR_VIEWS = {overview: 1, physical: 1, cns: 1, trends: 1};   // the four tabs inside Recovery & Readiness
 // Built from the "Mobile / … · Glass" Figma frames. Reads the same numbers the desktop pages use;
 // anything missing shows "—" with a short hint, never a made-up value.
-const MB = {range: 30, cns: 'front', legacy: false, home: null};
-const MB_VIEWS = {overview: 1, training: 1, trends: 1, cns: 1};
-const MBC = {g: '#62edd0', a: '#f0b35e', r: '#f5827a', b: '#8d8fff', v: '#b07cff', n: 'rgba(230,224,214,.55)'};
+const MB = {range: 30, cns: 'front', legacy: false, home: null, region: null};
+const MB_VIEWS = {overview: 1, physical: 1, cns: 1, trends: 1, training: 1, mind: 1, perf: 1};
+const MBC = {g: '#5F7553', a: '#e0962f', r: '#e0604a', b: '#5b6be0', v: '#8a55e6', n: 'rgba(132,132,124,0.3)'};
 const mbTone = v => v == null ? null : v >= 67 ? 'g' : v >= 34 ? 'a' : 'r';
 const mbOn = () => !(typeof deskOn === 'function' && deskOn()) && !!MB_VIEWS[S.view || 'overview'] && !MB.legacy;
 const mbIco = (name, cls) => { const i = el('span', 'mb-ico ' + (cls || '')); i.style.setProperty('--src', 'url("assets/mobile/' + name + '.svg")'); i.setAttribute('aria-hidden', 'true'); return i; };
@@ -13,7 +15,7 @@ function mbPill(text, tone){ const p = hx('span', 'mb-pill t-' + (tone || 'n'), 
 function mbCard(cls, ...kids){ return hx('section', 'mb-card ' + (cls || ''), ...kids); }
 function mbHint(text){ return hx('p', 'mb-hint', text); }
 function mbRing(v, num, label, tone, size, numPx){
-  const color = MBC[tone] || 'rgba(255,255,255,.5)';
+  const color = MBC[tone] || 'rgba(132,132,124,0.68)';
   const w = dotGauge(v == null ? 0 : clamp(v, 0, 100) / 100, num, '', label, color, {size, num: numPx});
   w.classList.add('mb-ring'); w.style.color = color; return w;
 }
@@ -50,6 +52,30 @@ function mbHead(title, back){
   return h;
 }
 
+// the Recovery & Readiness tabs
+function rrTabs(){
+  const seg = hx('div', 'mb-seg rr-tabs', ...[['overview', 'Overview'], ['physical', 'Physical'], ['trends', 'History']].map(([v, t]) => {
+    const b = hx('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', String((S.view || 'overview') === v)); b.onclick = () => setView(v); return b; }));
+  seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Recovery & Readiness sections'); return seg;
+}
+// acute : chronic strain, shared by Overview and Training
+function mbLoad(d){
+  const sum = k => dkWindow(7, addDays(d, -k)).map(x => BYDATE[x] && BYDATE[x].strain).filter(v => v != null);
+  const wk = sum(0), wkSum = wk.length ? wk.reduce((s, x) => s + x, 0) : null;
+  const ch = [7, 14, 21].map(k => sum(k)).filter(x => x.length >= 4).map(x => x.reduce((s, y) => s + y, 0) / x.length * 7), chronic = ch.length ? meanOf(ch.concat(wkSum != null ? [wkSum] : [])) : null;
+  const acwr = wkSum != null && chronic ? wkSum / chronic : null;
+  return {wkSum, chronic, acwr, word: acwr == null ? '' : acwr > 1.3 ? 'High' : acwr < 0.8 ? 'Low' : 'Optimal'};
+}
+// Myo's recommendation for the day, from the same signals the rest of the page shows
+function mbAdvice(d){
+  const r = BYDATE[d], pl = dayPlan(d), why = [];
+  if (!r || r.recovery == null) return {text: 'Import WHOOP or Apple Health and Myo will suggest how hard to train each day.', why};
+  if (r.hrv != null && r.hrv30) { const x = 100 * (r.hrv / r.hrv30 - 1); if (Math.abs(x) >= 5) why.push('HRV ' + (x > 0 ? Math.round(x) + '% above' : Math.round(-x) + '% below') + ' your 30-day average'); }
+  if (r.rhr != null && r.rhr30 != null && Math.abs(r.rhr - r.rhr30) >= 3) why.push('resting heart rate ' + Math.abs(Math.round(r.rhr - r.rhr30)) + ' bpm ' + (r.rhr > r.rhr30 ? 'over' : 'under') + ' normal');
+  const n = nightData(d); if (n && r.need && n.asleep < r.need * .9) why.push('short on sleep (' + hm(n.asleep) + ')');
+  const L = mbLoad(d); if (L.acwr != null && L.word !== 'Optimal') why.push(L.word.toLowerCase() + ' training load lately');
+  return {text: PLAN_ADVICE[pl] || 'Train as planned and see how the warm-up feels.', why};
+}
 // ---------- Recovery ----------
 function mbRecovery(){
   const d = S.sel, r = BYDATE[d], C = NSX.ctx || nsCtx(), B = C.B;
@@ -67,7 +93,7 @@ function mbRecovery(){
   const rows = [['brain', 'Brain'], ['cervical', 'Cervical'], ['lumbar', 'Lumbar & sacral']].map(([id, name]) => { const v = C.sc[id], t = mbTone(v);
     return hx('div', 'mb-nsrow', hx('div', 'mb-nstop', hx('span', null, name), hx('b', 't-' + (t || 'n'), dkPct(v))), mbBar(v == null ? 0 : v / 100, t)); });
   const well = hx('div', 'mb-well', (() => { const i = el('img'); i.src = 'assets/mobile/nerves-front.png'; i.alt = ''; i.width = 66; i.height = 136; return i; })());
-  const explore = hx('button', 'mb-link', 'Explore 3D →'); explore.type = 'button'; explore.onclick = () => setView('cns');
+  const explore = hx('button', 'mb-link', 'View in 3D ↑'); explore.type = 'button'; explore.onclick = () => setView('cns');
   const ns = mbCard('mb-nsprev', well, hx('div', 'mb-nscol', hx('div', 'mb-nshead', hx('h2', 'mb-h', 'Nervous system'), explore), ...rows,
     C.sc.overview == null ? mbHint('Needs that morning’s HRV, resting heart rate and sleep.') : null));
   // four small ring cards
@@ -85,38 +111,51 @@ function mbRecovery(){
     rd ? hx('div', 'mb-mus', ...GM.map(([name, ms]) => { const v = dkGroupOf(rd, ms), t = mbTone(v);
       return hx('div', 'mb-m', hx('div', 'mb-mtop', hx('span', null, name), hx('b', 't-' + (t || 'n'), dkPct(v))), mbBar(v == null ? 0 : v / 100, t)); }))
       : mbHint('Needs your training from the week before. Log a lift or import WHOOP.'));
-  const tabs = hx('div', 'rr-tabs');
-  [['overview', 'Overview'], ['physical', 'Physical'], ['nervous', 'Nervous system'], ['history', 'History']].forEach(([id, label]) => {
-    const b = hx('button', null, label); b.type = 'button'; b.setAttribute('aria-pressed', String((typeof MP !== 'undefined' ? MP.rec : 'overview') === id));
-    b.onclick = () => { if (typeof MP !== 'undefined') { MP.rec = id; mpSave(); } mbRender(); };
-    tabs.append(b);
-  });
-  const ment = typeof mentalScore === 'function' ? mentalScore(checkinOn(S.sel)) : null;
-  const ready = mbCard('mb-nsprev', hx('div', 'mb-nscol', hx('h2', 'mb-h', 'Performance readiness'), hx('p', 'mb-hint', 'Physical ' + (rec == null ? 'no data' : Math.round(rec) + '%') + '. Mental ' + (ment == null ? 'no check-in' : ment + '%') + '.')));
-  const openReady = hx('button', 'mb-link', 'Open'); openReady.type = 'button'; openReady.onclick = () => setView('ready');
-  ready.append(openReady);
-  const recTab = typeof MP !== 'undefined' ? MP.rec : 'overview';
-  if (recTab === 'nervous') return [mbHead('Recovery and readiness'), tabs, ns, grid];
-  if (recTab === 'physical') return [mbHead('Recovery and readiness'), tabs, hero, grid, strip];
-  if (recTab === 'history') {
-    const days = []; for (let i = 6; i >= 0; i--) days.push(addDays(S.sel, -i));
-    const vals = days.map(day => BYDATE[day] && BYDATE[day].recovery != null ? BYDATE[day].recovery : null);
-    const bars = hx('div', 'mp-bars');
-    vals.forEach(v => { const i = el('i'); i.style.height = ((v || 0) / 100 * 100) + '%'; bars.append(i); });
-    const open = hx('button', 'mb-link', 'Open trends'); open.type = 'button'; open.onclick = () => setView('trends');
-    return [mbHead('Recovery and readiness'), tabs, mbCard('mb-nsprev', hx('h2', 'mb-h', '7-day recovery'), bars, hx('p', 'mb-hint', vals.filter(v => v != null).length ? 'Daily recovery for the last 7 days.' : 'No recovery scores in the last 7 days.'), open)];
-  }
-  if (typeof mountRecoveryHome === 'function') {
-    const host = hx('div', 'ah-mount');
-    requestAnimationFrame(() => mountRecoveryHome(host));
-    return [mbHead('Recovery and readiness'), tabs, host];
-  }
-  return [mbHead('Recovery and readiness'), tabs, hero, ready, ns, grid, strip];
+  if (S.view === 'physical') return mbPhysical(strip);
+  // Overview: readiness first, then the mind-and-body card, Myo's take and four key readings
+  const L = mbLoad(d), rdm = rd ? meanOf(Object.values(rd).filter(v => v != null)) : null, fat = rdm == null ? null : 100 - rdm;
+  const adv = mbAdvice(d), act = hx('button', 'mb-link', 'Open today’s session →'); act.type = 'button'; act.onclick = () => setView('training');
+  const take = mbCard('mb-take', hx('div', 'mb-takehead', hx('span', 'mb-tag', 'Myo’s take'), act), hx('p', 'mb-taketext', adv.text),
+    adv.why.length ? hx('p', 'mb-hint', 'Based on ' + adv.why.join(', ') + '.') : null);
+  const quad = hx('div', 'mb-grid2',
+    small('Sleep', ss, ss == null ? null : ss >= 85 ? 'b' : ss >= 70 ? 'g' : 'a', n ? hm(n.asleep) : '—', n ? (n.deep != null ? 'Deep ' + hm(n.deep) : n.src || '') : 'No sleep recorded', () => setView('physical')),
+    small('CNS', cns, mbTone(cns), cns == null ? '—' : dkWord(cns), B ? 'Auto ' + dkN(B.s.auto) + ' · Motor ' + dkN(B.s.motor) : 'Needs HRV and sleep', () => setView('cns')),
+    small('Training load', L.acwr == null ? null : clamp(L.acwr / 1.6 * 100, 0, 100), L.acwr == null ? null : L.word === 'Optimal' ? 'g' : L.word === 'High' ? 'r' : 'b', L.acwr == null ? '—' : L.acwr.toFixed(2), L.acwr == null ? 'Needs two weeks of strain' : L.word + ' · 7d / 28d', () => setView('training')),
+    small('Fatigue', fat, fat == null ? null : fat < 34 ? 'g' : fat < 60 ? 'a' : 'r', fat == null ? '—' : fat < 34 ? 'Low' : fat < 60 ? 'Moderate' : 'High', fat == null ? 'Needs your recent training' : 'Estimate from training', () => setView('physical')));
+  // the anatomical CNS explorer leads the tab: full width, no card around it (the 3D body lives on the Nervous system tab)
+  const body3d = hx('div', 'mb-cnsx'); cnsxMount(body3d);
+  well.remove();
+  return [mbHead('Recovery'), rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
+}
+// ---------- Physical ----------
+function mbSpark(title, vals, fmt, tone, note){
+  const have = vals.filter(v => v != null), last = [...vals].reverse().find(v => v != null);
+  const W = 140, H = 36, mn = Math.min(...have), mx = Math.max(...have), sp = mx - mn || 1;
+  const pts = vals.map((v, i) => v == null ? null : [i / Math.max(1, vals.length - 1) * W, H - 3 - (v - mn) / sp * (H - 6)]).filter(Boolean);
+  const box = el('div', 'mb-spark');
+  if (pts.length >= 2) box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${MBC[tone]}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  return mbCard('mb-stat', hx('div', 'mb-stlab', (() => { const i = el('i'); i.style.background = MBC[tone]; return i; })(), title), hx('b', 'mb-stval', last == null ? '—' : fmt(last)), box, hx('span', 'mb-stsub', have.length ? note : 'No readings in the last 7 days'));
+}
+function mbPhysical(strip){
+  const d = S.sel, ds = dkWindow(7), r = BYDATE[d];
+  const sl = ds.map(x => { const n = nightData(x); return n ? n.asleep : null; }), hv = ds.map(x => BYDATE[x] ? BYDATE[x].hrv : null), rh = ds.map(x => BYDATE[x] ? BYDATE[x].rhr : null);
+  const avg = a => { const h = a.filter(v => v != null); return h.length ? meanOf(h) : null; };
+  const sleep = mbSpark('Sleep · 7 days', sl, v => hm(v), 'b', avg(sl) == null ? '' : 'Average ' + hm(avg(sl)) + (r && r.need ? ' · need ' + hm(r.need) : ''));
+  sleep.classList.add('mb-wide');
+  const hrv = mbSpark('HRV', hv, v => v + ' ms', 'g', r && r.hrv30 ? '30-day avg ' + Math.round(r.hrv30) + ' ms' : 'Measured overnight');
+  const rhr = mbSpark('Resting HR', rh, v => v + ' bpm', 'a', r && r.rhr30 != null ? '30-day avg ' + Math.round(r.rhr30) + ' bpm' : 'Measured overnight');
+  const rows = ds.slice().reverse().map(x => { const info = typeof dayInfo === 'function' ? dayInfo(x) : null, ws = workOn(x), st = BYDATE[x] && BYDATE[x].strain;
+    const name = ws.length ? (ws[0].name || ws[0].type || 'Workout') + (ws.length > 1 ? ' +' + (ws.length - 1) : '') : info && info.kind !== 'rest' ? info.name : info ? 'Rest day' : '—';
+    return hx('div', 'mb-hrow', hx('span', 'mb-hdate', pD(x).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', timeZone: 'UTC'})), hx('span', 'mb-hname', name),
+      hx('b', st == null ? 't-n' : st >= 14 ? 't-r' : st >= 10 ? 't-a' : 't-g', st == null ? '—' : st.toFixed(1))); });
+  const hist = mbCard('mb-hist', hx('div', 'mb-chead', hx('h2', 'mb-h sm', 'Training history'), hx('span', 'mb-hint', 'Strain')), ...rows);
+  return [mbHead('Recovery'), rrTabs(), mbStrainHero(d), sleep, hx('div', 'mb-grid2', hrv, rhr), strip, hist];
 }
 
 // ---------- Training ----------
-function mbTraining(){
-  const d = S.sel, r = BYDATE[d], e = typeof effSession === 'function' ? effSession(d) : null, zs = typeof zonesFor === 'function' ? zonesFor((maxHrOf() || {}).v) : null;
+function mbStrainHero(d, e){
+  const r = BYDATE[d];
+  if (e === undefined) e = typeof effSession === 'function' ? effSession(d) : null;
   const prior = priorOf(d, x => BYDATE[x] && BYDATE[x].strain != null ? BYDATE[x].strain : null);
   const lo = prior.length >= 5 ? pctl(prior, .25) : null, hi = prior.length >= 5 ? pctl(prior, .75) : null, sT = r && r.strain != null ? r.strain : null;
   const onT = sT == null || lo == null ? null : sT > hi ? ['Above your usual', 'r'] : sT < lo ? ['Below your usual', 'b'] : ['On target', 'a'];
@@ -127,6 +166,11 @@ function mbTraining(){
     hx('div', 'mb-hcol', hx('h2', 'mb-hserif', 'Daily Strain' + (sT == null ? '' : ' · ' + sT.toFixed(1))),
       onT ? mbPill(onT[0], onT[1]) : mbHint(sT == null ? 'No strain recorded for this day.' : 'Needs five days of strain to set your usual.'),
       hx('div', 'mb-tiles', mbTile('Target', target), mbTile('Active', kcal == null ? '—' : Math.round(kcal).toLocaleString() + ' kcal'))));
+  return hero;
+}
+function mbTraining(){
+  const d = S.sel, r = BYDATE[d], e = typeof effSession === 'function' ? effSession(d) : null, zs = typeof zonesFor === 'function' ? zonesFor((maxHrOf() || {}).v) : null;
+  const hero = mbStrainHero(d, e);
   // today's session
   let sess;
   if (!e || e.T.kind === 'rest') {
@@ -194,7 +238,11 @@ function mbCNS(){
     });
   } else mbEmbed(fig);
   const ex = mbCard('mb-explorer', hx('div', 'mb-exhead', hx('h2', 'mb-h', 'Nervous system'), seg), fig);
-  // two readouts
+  return [mbHead('Recovery'), rrTabs(), hero, ex, mbNSCards()];
+}
+// two nervous system readouts: parasympathetic (HRV) and neuromuscular (tap test or motor drive)
+function mbNSCards(){
+  const d = S.sel, r = BYDATE[d], C = NSX.ctx || nsCtx(), B = C.B, v = C.sc.overview;
   const hrvD = r && r.hrv != null && r.hrv30 ? 100 * (r.hrv / r.hrv30 - 1) : null;
   const tap = typeof rowsOn === 'function' ? rowsOn('tap_tests', d).sort((x, y) => x.ts < y.ts ? 1 : -1)[0] : null, tb = typeof tapBaseline === 'function' ? tapBaseline(d) : null;
   const vag = hrvD == null ? null : hrvD >= 5 ? ['Vagal tone High', 'g'] : hrvD <= -10 ? ['Vagal tone Low', 'r'] : ['Vagal tone Normal', 'a'];
@@ -205,7 +253,7 @@ function mbCNS(){
     two('Parasympathetic', r && r.hrv != null ? r.hrv + ' ms' : '—', r && r.hrv != null ? 'HRV' + (hrvD == null ? '' : ' · ' + mbSigned(hrvD, '%') + ' vs 30d') : 'Needs that morning’s HRV', vag),
     tap ? two('Neuromuscular', tap.taps + ' taps', 'Tap test' + (tb ? ' · ' + mbSigned(tap.taps - tb) + ' vs 4 wk' : ' · 10 s'), fat)
       : two('Neuromuscular', motor == null ? '—' : Math.round(motor) + ' / 100', motor == null ? 'Needs HRV and sleep' : 'Motor drive · estimate', fat));
-  return [mbHead('CNS', true), hero, ex, cards];
+  return cards;
 }
 // the 3D explorer lives on the Today board; borrow it for the side and back views, and put it back after
 function mbEmbed(box){
@@ -255,7 +303,7 @@ function mbTrends(){
       hx('div', 'mb-mtop2', hx('span', null, x.name), hx('b', 't-' + t, x.eff == null ? '—' : mbSigned(x.eff, ' ms'))),
       x.eff == null ? hx('span', 'mb-msub', 'Needs 3+ ' + (x.n ? 'more ' : '') + 'nights with and without') : mbBar(Math.abs(x.eff) / big * .9, t)));
   }));
-  return [mbHead('Trends'), seg, hero, chart, moves];
+  return [mbHead('Recovery'), rrTabs(), seg, hero, chart, moves];
 }
 // HRV line chart in the design's 334 × 230 plot well
 function mbPlot(ds, vals, avg, lo, hi){
@@ -266,7 +314,7 @@ function mbPlot(ds, vals, avg, lo, hi){
   let g = '';
   if (lo != null) g += `<rect x="${L}" y="${f(Y(hi))}" width="${R - L}" height="${f(Y(lo) - Y(hi))}" fill="rgba(98,237,208,.08)"/>`;
   const ticks = [y1, lo != null ? Math.round(hi) : null, lo != null ? Math.round(lo) : null, y0].filter(v => v != null);
-  ticks.forEach(v => { g += `<line x1="${L}" x2="${R}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="rgba(255,255,255,.08)"/><text x="8" y="${f(Y(v) + 3.5)}" class="ax">${v}</text>`; });
+  ticks.forEach(v => { g += `<line x1="${L}" x2="${R}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="rgba(132,132,124,0.11)"/><text x="8" y="${f(Y(v) + 3.5)}" class="ax">${v}</text>`; });
   if (avg != null) g += `<line x1="${L}" x2="${R}" y1="${f(Y(avg))}" y2="${f(Y(avg))}" stroke="rgba(244,244,237,.35)" stroke-dasharray="3 3"/><text x="${L + 6}" y="${f(Y(avg) - 4)}" class="ax">${Math.round(avg)} ms avg</text>`;
   const pts = vals.map((v, i) => v == null ? null : [X(i), Y(v)]), seq = pts.filter(Boolean);
   const line = seq.map((p, i) => (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1])).join(' ');
@@ -288,9 +336,11 @@ function mbPlot(ds, vals, avg, lo, hi){
 function mbRender(){
   const box = $('mobPage'); if (!box) return;
   document.body.classList.toggle('mb-on', mbOn());
+  if (typeof chReveal === 'function') chReveal();
   if (!mbOn()) { mbHome(); if (box.childElementCount) box.replaceChildren(); return; }
-  if (S.view !== 'cns') mbHome();
-  const parts = S.view === 'training' ? mbTraining() : S.view === 'trends' ? mbTrends() : S.view === 'cns' ? mbCNS() : mbRecovery();
+  if (S.view !== 'cns' && ['training', 'trends', 'mind', 'perf', 'physical'].includes(S.view)) mbHome();   // Recovery and CNS borrow the 3D body
+  const fa = document.activeElement; if (box.contains(fa) && fa.matches('input:not([type=checkbox]),textarea,select')) return;   // don't redraw under someone typing
+  const parts = S.view === 'training' ? mbTraining() : S.view === 'trends' ? mbTrends() : S.view === 'cns' ? mbCNS() : S.view === 'mind' ? mdMind() : S.view === 'perf' ? mdPerf() : mbRecovery();
   box.replaceChildren(...parts);
 }
 addEventListener('resize', () => { if (MB_VIEWS[S.view || 'overview'] && document.body.classList.contains('mb-on') !== mbOn()) mbRender(); });

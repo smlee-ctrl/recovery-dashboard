@@ -3,9 +3,9 @@
 // Every number on these pages comes from the same helpers the rest of the app uses; when a day has no data the page
 // shows "—" or says what is missing. Sample data stays labelled by the demo bar.
 var DESK_MQ = matchMedia('(min-width: 1100px)');
-var DESK_PAGES = ['overview', 'training', 'cns', 'trends', 'insights', 'plan', 'strength', 'memory', 'you'];
+var DESK_PAGES = ['overview', 'physical', 'training', 'cns', 'trends', 'mind', 'perf', 'insights', 'plan', 'strength', 'memory', 'you'];
 var DESK_ONLY = {insights: 'trends', plan: 'training', strength: 'training'};   // where a desk-only page lands on a narrow screen
-var DESK_TITLE = {overview: 'Recovery and readiness', training: 'Training', cns: 'Nervous system', trends: 'Trends', insights: 'Insights', plan: 'Plan and Session', strength: 'Strength Workout', memory: 'Coach’s memory', you: 'You and Integrations', mindset: 'Mindset & Performance', ready: 'Performance readiness'};
+var DESK_TITLE = {physical: 'Physical recovery', mind: 'Mindset & Performance', perf: 'Performance Readiness', overview: 'Recovery & Readiness', training: 'Training', cns: 'Central Nervous System', trends: 'Trends', insights: 'Insights', plan: 'Plan & Session', strength: 'Strength Workout', memory: 'Coach’s memory', you: 'You & Integrations'};
 var DK = {range: 14, series: {rec: true, cns: true, sleep: true, hrv: true}, metric: 'hrv', span: 30, planDay: null, mgroup: null, timer: null, home: null};
 const deskOn = () => document.body.classList.contains('desk-on');
 const deskPage = () => deskOn() && DESK_PAGES.includes(S.view || 'overview');
@@ -13,7 +13,7 @@ VIEWS.cns = ['CNS', '']; VIEWS.insights = ['Insights', '']; VIEWS.plan = ['Plan 
 VIEW_BACK.page = 'you'; VIEW_BACK.apps = 'you';
 
 // ---------- small builders ----------
-const DKC = {g: '#3de0b5', a: '#ffb547', r: '#f59384', b: '#7c8cff', p: '#ff5e8a', v: '#b07cff', w: '#f4f4ed'};
+const DKC = {g: '#5F7553', a: '#e0962f', r: '#e0604a', b: '#5b6be0', p: '#d94477', v: '#8a55e6', w: '#171a21'};
 const dkTone = v => v == null ? null : v >= 67 ? 'g' : v >= 34 ? 'a' : 'r';
 const dkWord = v => v == null ? 'No data' : visualMapping.status(v);
 const dkPct = v => v == null ? '—' : Math.round(v) + '%';
@@ -28,7 +28,7 @@ function dkSico(k, tone){ const s = el('span', 'dk-sico' + (tone ? ' t-' + tone 
 function dkCard(cls, ...kids){ return hx('section', 'dk-card' + (cls ? ' ' + cls : ''), ...kids); }
 function dkHead(title, sub, aside){ const h = hx('header', 'dk-chead', hx('div', null, hx('h2', 'dk-ctitle', title), sub ? hx('p', 'dk-csub', sub) : null)); if (aside) h.append(aside); return h; }
 function dkRing(frac, num, unit, label, tone, size, numPx){
-  const color = DKC[tone] || 'rgba(255,255,255,.5)', w = dotGauge(frac == null ? 0 : frac, num, unit, label, color, {size, num: numPx});
+  const color = DKC[tone] || 'rgba(132,132,124,0.68)', w = dotGauge(frac == null ? 0 : frac, num, unit, label, color, {size, num: numPx});
   w.classList.add('dk-ring'); w.style.color = color; return w;
 }
 function dkDelta(v, unit, digits, invert){   // "+8%" style, green when the change is good
@@ -66,7 +66,7 @@ function dkSubs(title, sub, pill, items, empty){
   if (!items.length) grid.append(hx('p', 'dk-empty', empty || 'No data yet.'));
   items.forEach(x => {
     const bar = hx('div', 'dk-meter', el('i')); bar.firstChild.style.width = (x.frac == null ? 0 : clamp(x.frac, 0, 1) * 100) + '%';
-    if (x.barColor) bar.firstChild.style.background = x.barColor; else if (x.tone) bar.firstChild.style.background = x.tone === 'a' ? 'linear-gradient(90deg,#ffb547,#3de0b5)' : x.tone === 'r' ? 'linear-gradient(90deg,#ff5e8a,#f59384)' : DKC[x.tone];
+    if (x.barColor) bar.firstChild.style.background = x.barColor; else if (x.tone) bar.firstChild.style.background = x.tone === 'a' ? 'linear-gradient(90deg,#D8A477,#A6B89A)' : x.tone === 'r' ? 'linear-gradient(90deg,#C47F72,#f59384)' : DKC[x.tone];
     grid.append(hx('div', 'dk-sub', hx('div', 'dk-subtop', hx('span', null, x.name), x.tone ? (() => { const i = el('i', 'dk-dot'); i.style.background = DKC[x.tone]; return i; })() : null),
       hx('b', 'dk-subv', x.value), bar, hx('div', 'dk-subfoot', hx('span', 't-' + (x.footTone || x.tone || 'n'), x.foot || ''), hx('span', null, x.foot2 || ''))));
   });
@@ -112,37 +112,27 @@ function dkCorr(xs, ys){
 // ---------- shell ----------
 function deskShell(){
   if ($('dkSide')) return;
-  const mark = el('img', 'dk-mark'); mark.src = 'assets/brand/myo-mascot-logo.png'; mark.alt = 'Myo'; mark.width = 32; mark.height = 32; mark.decoding = 'async';
-  const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', mark, hx('span', 'dk-word', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training'))),
-    dkBtn('dk-toggle', null, () => { document.body.classList.toggle('dk-mini'); const on = document.body.classList.contains('dk-mini'); const t = side.querySelector('.dk-toggle'); if (t) { t.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar'); t.setAttribute('aria-expanded', String(!on)); } try { localStorage.setItem('myo.dkmini', on ? '1' : ''); } catch (e) {} }, 'Collapse sidebar')));
+  const side = hx('aside', 'dk-side', hx('div', 'dk-brand', hx('a', 'dk-logo', hx('b', null, 'Myo'), hx('span', null, 'Recovery & Training')),
+    dkBtn('dk-toggle', null, () => { document.body.classList.toggle('dk-mini'); try { localStorage.setItem('myo.dkmini', document.body.classList.contains('dk-mini') ? '1' : ''); } catch (e) {} }, 'Collapse sidebar')));
   side.id = 'dkSide'; side.setAttribute('aria-label', 'Myo navigation');
   side.querySelector('.dk-toggle').append(dkIco('sidebar'));
-  side.querySelector('.dk-logo').href = '#'; side.querySelector('.dk-logo').onclick = e => { e.preventDefault(); setView('overview'); };
+  side.querySelector('.dk-logo').href = '/app'; side.querySelector('.dk-logo').setAttribute('aria-label', 'Myo: back to Overview'); side.querySelector('.dk-logo').onclick = e => { e.preventDefault(); setView('overview'); };
   const nav = el('nav', 'dk-nav'); nav.setAttribute('aria-label', 'Pages');
-  const line = paths => { const s = el('span', 'dk-sico'); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>'; return s; };
-  const item = (key, label, paths, go, mind) => { const b = dkBtn('dk-item' + (mind ? ' dk-mind' : ''), null, go); b.dataset.dk = key; b.setAttribute('aria-label', label); b.title = label; b.append(line(paths), hx('span', null, label)); return b; };
-  const openMind = tab => () => { if (typeof MP !== 'undefined') { MP.tab = tab; MP.exercise = null; mpSave(); } setView('mindset'); };
-  nav.append(
-    hx('p', 'dk-group', 'Recovery'),
-    item('overview', 'Recovery & Readiness', '<path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20z"/>', () => setView('overview')),
-    item('ready', 'Performance Readiness', '<path d="M12 3 5 6v5c0 4.2 2.8 7.4 7 8.5 4.2-1.1 7-4.3 7-8.5V6z"/>', () => setView('ready')),
-    item('training', 'Plan', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>', () => setView('training')),
-    hx('p', 'dk-group', 'Mental psychology'),
-    item('mind-ready', 'Daily mental readiness', '<path d="M4 14c2-4 4-6 8-6s6 2 8 6"/><path d="M8 14v3M16 14v3"/>', openMind('ready'), true),
-    item('mind-compete', 'Competition preparation', '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h6"/>', openMind('compete'), true),
-    item('mind-library', 'Mental training library', '<path d="M5 5h6v14H5zM13 5h6v14h-6z"/>', openMind('library'), true),
-    item('mind-journal', 'Performance journal', '<path d="M5 19 16 8l3 3L8 22H5z"/><path d="M14 6l3 3"/>', openMind('journal'), true),
-    item('mind-insights', 'Psychological insights', '<path d="M4 16l5-5 3 3 7-8"/><path d="M15 6h4v4"/>', openMind('insights'), true),
-    hx('p', 'dk-group', 'Coaching'),
-    item('coach', 'Myo AI Coach', '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 17v3l4-3"/>', () => setView('coach'))
-  );
+  const item = (v, ico, label) => { const b = dkBtn('dk-item', null, () => setView(v)); b.dataset.dk = v; b.append(dkIco(ico), hx('span', null, label)); return b; };
+  const sitem = (v, ico, label) => { const b = dkBtn('dk-item', null, () => setView(v)); b.dataset.dk = v; b.append(dkSico(ico), hx('span', null, label)); return b; };
+  nav.append(hx('p', 'dk-group', 'Recovery & Readiness'), item('overview', 'heart', 'Overview'), item('physical', 'run', 'Physical'), item('trends', 'chart', 'History'),
+    hx('p', 'dk-group', 'Mindset & Performance'), sitem('mind', 'memory', 'Mindset'), sitem('perf', 'chart', 'Performance readiness'),
+    hx('p', 'dk-group', 'Training'), item('plan', 'calendar', 'Plan & Session'), item('strength', 'dumbbell', 'Strength Workout'), item('insights', 'doc', 'Insights'));
+  const ask = dkBtn('dk-item dk-ask', null, () => setView('coach')); ask.dataset.dk = 'coach'; ask.append(dkSico('chat'), hx('span', null, 'Ask Myo'));
+  const mem = dkBtn('dk-item', null, () => setView('memory')); mem.dataset.dk = 'memory'; mem.append(dkSico('memory'), hx('span', null, 'Coach’s memory'));
+  nav.append(ask, mem);
   const prof = dkBtn('dk-prof', null, () => setView('you')); prof.id = 'dkProf'; prof.dataset.dk = 'you';
   side.append(nav, el('div', 'dk-sp'), el('hr', 'dk-hr'), prof);
   document.querySelector('.gw-stage').prepend(side);
   const desk = el('div', 'dk-page'); desk.id = 'desk'; desk.hidden = true;
   desk.append(hx('div', 'dk-bar', hx('div', 'dk-btitle', hx('h1', null, ''), el('span', 'dk-bdiv'), hx('p', null, '')), hx('div', 'dk-bact')), hx('div', 'dk-grid', hx('div', 'dk-l'), hx('div', 'dk-r')));
   document.querySelector('.gw-view-heading').after(desk);
-  try { if (localStorage.getItem('myo.dkmini')) { document.body.classList.add('dk-mini'); const t = side.querySelector('.dk-toggle'); if (t) { t.setAttribute('aria-label', 'Expand sidebar'); t.setAttribute('aria-expanded', 'false'); } } } catch (e) {}
+  try { if (localStorage.getItem('myo.dkmini')) document.body.classList.add('dk-mini'); } catch (e) {}
   // the explorer's home on the board, so it can go back when the screen narrows
   const ex = document.querySelector('.ns-explore'); if (ex) DK.home = {parent: ex.parentElement, next: ex.nextSibling};
   // muscle-group labels and chips for the Training page live inside the explorer
@@ -165,8 +155,9 @@ function deskProfile(){
   const p = $('dkProf'); if (!p) return;
   const signed = $('acct').textContent === 'Sign out', nm = meName();
   const name = nm || (!SB_CFG ? 'This device' : signed ? 'Your account' : 'Not signed in');
-  const sub = DEMO.on ? 'Sample data' : signed || !SB_CFG ? 'Free plan, ' + dkSource() : 'Sign in to save';
-  p.replaceChildren(hx('span', 'dk-av', initialOf() || (signed ? '•' : '?')), hx('span', 'dk-pt', hx('b', null, name), hx('span', null, sub)));
+  const sub = DEMO.on ? 'Sample data' : signed || !SB_CFG ? 'Free plan · ' + dkSource() : 'Sign in to save';
+  const ch = p.querySelector('.rx-pchev');   // the redesign's up/down chevron stays
+  p.replaceChildren(hx('span', 'dk-av', initialOf() || (signed ? '•' : '?')), hx('span', 'dk-pt', hx('b', null, name), hx('span', null, sub)), ...(ch ? [ch] : []));
   p.setAttribute('aria-label', name + '. You and integrations');
 }
 function deskSync(){   // turn the desk shell on or off with the window width
@@ -189,24 +180,27 @@ function renderDesk(){
   if (!deskOn()) { if ($('desk')) $('desk').hidden = true; return; }
   const v = S.view || 'overview', main = document.querySelector('.gw-main'), page = DESK_PAGES.includes(v);
   main.classList.toggle('dk-paged', page);
-  document.querySelectorAll('#dkSide [data-dk]').forEach(b => {
-    const key = b.dataset.dk, tab = typeof MP !== 'undefined' ? MP.tab : '';
-    const cur = key.indexOf('mind-') === 0 ? v === 'mindset' && tab === key.slice(5)
-      : key === 'overview' ? v === 'overview' || v === 'detail' || v === 'cns'
-      : key === 'training' ? v === 'training' || v === 'session' || v === 'plan' || v === 'strength'
-      : key === 'coach' ? v === 'coach' || v === 'memory'
-      : key === 'you' ? v === 'you' || v === 'page' || v === 'apps'
-      : key === v;
-    if (cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-  });
+  if (typeof rxSide === 'function') rxSide();
+  if (typeof chReveal === 'function') chReveal();
+  if (typeof rxCoach === 'function') rxCoach();
+  if (typeof rxSideMeta === 'function') rxSideMeta();
+  document.querySelectorAll('#dkSide [data-dk]').forEach(b => { const cur = (typeof rxCur === 'function' && rxCur(b.dataset.dk, v)) || b.dataset.dk === v || (v === 'page' || v === 'apps') && b.dataset.dk === 'you' || v === 'session' && b.dataset.dk === 'plan' || v === 'detail' && b.dataset.dk === 'overview'; if (cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   deskProfile();
   const desk = $('desk'); desk.hidden = !page;
   clearInterval(DK.timer); DK.timer = null;
   if (!page) { dkRescue(); return; }
-  desk.dataset.p = v;
+  desk.dataset.p = v; desk.toggleAttribute('data-rx', typeof RX_FN !== 'undefined' && !!RX_FN[v]);
   const L = desk.querySelector('.dk-l'), R = desk.querySelector('.dk-r');
-  const fn = {overview: dkRecovery, training: dkTraining, cns: dkCNS, trends: dkTrends, insights: dkInsights, plan: dkPlan, strength: dkStrength, memory: dkMemory, you: dkYou}[v];
-  try { fn(L, R); } catch (e) { console.warn('Myo desk page', v, e); R.replaceChildren(dkEmptyCard('Something went wrong', 'This page couldn’t be drawn. Try another day or reload.')); }
+  const fn = {physical: (L, R) => dkMb(L, R, 'Physical recovery', 'Sleep, HRV, resting heart rate, strain and muscles', mbRecovery), mind: (L, R) => dkMb(L, R, 'Mindset & Performance', 'Self-reported · train your mind', mdMind), perf: (L, R) => dkMb(L, R, 'Performance Readiness', 'Physical and mental, side by side', mdPerf), overview: dkRecovery, training: dkTraining, cns: dkCNS, trends: dkTrends, insights: dkInsights, plan: dkPlan, strength: dkStrength, memory: dkMemory, you: dkYou}[v];
+  const rxf = typeof RX_FN !== 'undefined' && RX_FN[v];
+  try { (rxf || fn)(L, R); } catch (e) { console.warn('Myo desk page', v, e); R.replaceChildren(dkEmptyCard('Something went wrong', 'This page couldn’t be drawn. Try another day or reload.')); }
+}
+// pages shared with the phone: the same builders, laid out two-wide
+function dkMb(L, R, title, sub, build){
+  dkLeft(L); deskToolbar(title, sub);
+  const old = R.querySelector('.dk-mb'), a = document.activeElement;
+  if (old && old.contains(a) && a.matches('input:not([type=checkbox]),textarea,select')) return;   // don't redraw under someone typing
+  const box = el('div', 'mob-page dk-mb'); box.append(...build().filter(Boolean)); R.replaceChildren(box);
 }
 // explorer pages keep the same left column; other pages get a fresh one
 function dkExplorer(L, layer){
@@ -244,7 +238,7 @@ function deskMarks(){
     if (a) { const pts = DK_LABEL_AT[id].map(m => a[m]).filter(Boolean); if (pts.length) p = {x: meanOf(pts.map(q => q.x)) + off.x, y: meanOf(pts.map(q => q.y)) + off.y, ok: true}; }
     else if (NSX.view === 'front') p = {x: FALL[id][0] / 100 * W, y: FALL[id][1] / 100 * H, ok: true};
     b.hidden = !(p.ok && p.x > 0 && p.x < W && p.y > 0 && p.y < H); if (b.hidden) return;
-    b.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)`; b.style.setProperty('--c', v == null ? 'rgba(255,255,255,.4)' : DKC[dkTone(v)]);
+    b.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y)}px)`; b.style.setProperty('--c', v == null ? 'rgba(132,132,124,0.54)' : DKC[dkTone(v)]);
     b.classList.toggle('on', DK.mgroup === id); b.classList.toggle('dim', !!DK.mgroup && DK.mgroup !== id);
     const txt = v == null ? '—' : Math.round(v) + '%';
     b.lastChild.replaceChildren(el('span', null, DK_GROUPS[id].name), el('b', null, txt));
@@ -253,7 +247,7 @@ function deskMarks(){
   ids.forEach(id => {
     const v = id === 'all' ? null : dkGroupOf(rd, DK_GROUPS[id].m), b = el('button', 'ns-chip'); b.type = 'button';
     b.setAttribute('aria-pressed', String(id === 'all' ? !DK.mgroup : DK.mgroup === id));
-    if (id !== 'all') { const d = el('i'); d.style.background = v == null ? 'rgba(255,255,255,.35)' : DKC[dkTone(v)]; b.append(d); b.setAttribute('aria-label', DK_GROUPS[id].name + ', ' + (v == null ? 'no data' : Math.round(v) + '%')); }
+    if (id !== 'all') { const d = el('i'); d.style.background = v == null ? 'rgba(132,132,124,0.47)' : DKC[dkTone(v)]; b.append(d); b.setAttribute('aria-label', DK_GROUPS[id].name + ', ' + (v == null ? 'no data' : Math.round(v) + '%')); }
     b.append(el('span', null, id === 'all' ? 'Overview' : DK_GROUPS[id].chip));
     b.onclick = () => { DK.mgroup = id === 'all' ? null : id; deskMarks(); };
     chips.append(b);
@@ -262,30 +256,9 @@ function deskMarks(){
 
 // ---------- Recovery ----------
 function dkRecovery(L, R){
-  const recTab = typeof MP !== 'undefined' ? MP.rec : 'overview';
-  const recTabs = () => {
-    const tabs = hx('div', 'rr-tabs');
-    [['overview', 'Overview'], ['physical', 'Physical'], ['nervous', 'Nervous system'], ['history', 'History']].forEach(([id, label]) => {
-      const b = dkBtn('dk-btn sm', label, () => { if (typeof MP !== 'undefined') { MP.rec = id; mpSave(); } renderDesk(); });
-      b.setAttribute('aria-pressed', String((typeof MP !== 'undefined' ? MP.rec : 'overview') === id)); tabs.append(b);
-    });
-    return tabs;
-  };
-  if (recTab === 'history' && typeof dkTrends === 'function') { dkTrends(L, R); R.prepend(recTabs()); deskToolbar('Recovery and readiness', 'History', null); return; }
-  if (recTab === 'nervous' && typeof dkCNS === 'function') { dkCNS(L, R); R.prepend(recTabs()); deskToolbar('Recovery and readiness', 'Nervous system', null); return; }
-  if (recTab === 'overview' && typeof mountRecoveryHome === 'function') {
-    dkRescue();
-    const host = el('div', 'ah-mount');
-    L.replaceChildren(recTabs(), host);
-    R.replaceChildren();
-    L.parentElement.classList.add('ah-span');
-    deskToolbar('Recovery & Readiness', dkDate(S.sel), null);
-    mountRecoveryHome(host);
-    return;
-  }
-  dkExplorer(L, recTab === 'physical' ? 'muscles' : 'cns');
+  dkRescue(); cnsxMount(L);   // Home leads with the anatomical CNS explorer; the 3D body stays on the Nervous system and Training pages
   const d = S.sel, r = BYDATE[d], C = NSX.ctx || nsCtx(), B = C.B, yd = dkPrevDay(d), ry = BYDATE[yd];
-  deskToolbar('Recovery and readiness', dkDate(d) + ' · ' + dkSource(), [dkSource(), dkHave() ? 'g' : 'a']);
+  deskToolbar('Recovery & Readiness', dkDate(d) + ' · ' + dkSource(), [dkSource(), dkHave() ? 'g' : 'a']);
   const rec = r && r.recovery != null ? r.recovery : null, pl = dayPlan(d);
   const dRec = rec != null && ry && ry.recovery != null ? rec - ry.recovery : null;
   const hrvD = r && r.hrv != null && r.hrv30 ? 100 * (r.hrv / r.hrv30 - 1) : null, rhrD = r && r.rhr != null && r.rhr30 != null ? r.rhr - r.rhr30 : null;
@@ -306,14 +279,7 @@ function dkRecovery(L, R){
   const GM = {quads: ['quads', 'glutes'], chest: ['chest', 'shoulders', 'triceps'], postc: ['hamstrings', 'glutes', 'calves'], lowback: ['lowerback']};
   const items = rd ? groups.map(([k, name]) => { const v = dkGroupOf(rd, GM[k]); return {name, value: dkPct(v), frac: v == null ? 0 : v / 100, tone: dkTone(v), foot: dkWord(v), foot2: v == null ? '' : v >= 67 ? 'Ready' : v >= 34 ? 'Go easy' : 'Rest'}; }) : [];
   const ready = items.filter(x => x.tone === 'g').length;
-  const tabs = hx('div', 'rr-tabs');
-  [['overview', 'Overview'], ['physical', 'Physical'], ['nervous', 'Nervous system'], ['history', 'History']].forEach(([id, label]) => {
-    const b = dkBtn('dk-btn sm', label, () => { if (typeof MP !== 'undefined') { MP.rec = id; mpSave(); } renderDesk(); });
-    b.setAttribute('aria-pressed', String(recTab === id)); tabs.append(b);
-  });
-  const ment = typeof mentalScore === 'function' ? mentalScore(typeof checkinOn === 'function' ? checkinOn(d) : null) : null;
-  const pair = dkCard('', dkHead('Performance readiness', 'Physical and mental scores stay separate.'), hx('p', 'dk-copy', 'Physical ' + (rec == null ? 'no data' : Math.round(rec) + '%') + '. Mental ' + (ment == null ? 'no check-in' : ment + '%') + '.'), dkBtn('dk-btn', 'Open performance readiness', () => setView('ready')));
-  R.replaceChildren(tabs, hero, pair, cards, dkSubs('Muscle and lift recovery', 'Regional readiness for today’s session', rd ? dkPill(ready + ' of 4 ready to load', ready === 4 ? 'g' : 'a') : null, items, 'Muscle readiness needs your training from the week before. Log a lift or import WHOOP.'));
+  R.replaceChildren(hero, cards, dkSubs('Muscle & Lift Recovery', 'Regional readiness for today’s session', rd ? dkPill(ready + ' of 4 ready to load', ready === 4 ? 'g' : 'a') : null, items, 'Muscle readiness needs your training from the week before. Log a lift or import WHOOP.'));
 }
 
 // ---------- Training ----------
@@ -361,7 +327,7 @@ function dkCNS(L, R){
   dkExplorer(L, 'cns');
   const d = S.sel, r = BYDATE[d], C = NSX.ctx || nsCtx(), B = C.B, v = C.sc.overview, vy = C.scY.overview, dv = v != null && vy != null ? v - vy : null;
   const auto = B ? B.s.auto : null, para = auto == null ? '' : auto >= 60 ? 'Parasympathetic dominant' : auto >= 40 ? 'Balanced' : 'Sympathetic leaning';
-  deskToolbar('Central Nervous System', dkDate(d) + (para ? ' · ' + para : ''), [v == null ? 'No CNS data' : Math.round(v) + '% CNS', dkTone(v) || 'a']);
+  deskToolbar('Nervous system', dkDate(d) + (para ? ' · ' + para : ''), [v == null ? 'No CNS data' : Math.round(v) + '% CNS', dkTone(v) || 'a']);
   const regs = ['brain', 'cervical', 'thoracic', 'lumbar'].map(id => [id, C.sc[id]]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1]);
   const copy = v == null ? 'CNS readiness needs that morning’s HRV, resting heart rate and sleep.' : 'CNS readiness is ' + Math.round(v) + '%.' + (regs.length ? ' ' + NS_LONG[regs[0][0]] + ' is the slowest to recover at ' + Math.round(regs[0][1]) + '%' + (regs.length > 1 ? ', ' + NS_LONG[regs[regs.length - 1][0]].toLowerCase() + ' the freshest at ' + Math.round(regs[regs.length - 1][1]) + '%.' : '.') : '');
   const hrvD = r && r.hrv != null && r.hrv30 ? 100 * (r.hrv / r.hrv30 - 1) : null;
@@ -389,7 +355,7 @@ function dkTrends(L, R){
   const vals = Object.fromEntries(Object.entries(ser).map(([k, f]) => [k, ds.map(f)]));
   const comp = ds.map((d, i) => { const a = [vals.rec[i], vals.cns[i], vals.sleep[i]].filter(v => v != null); return a.length ? meanOf(a) : null; });
   const have = a => a.filter(v => v != null), avg = a => have(a).length ? meanOf(have(a)) : null;
-  deskToolbar('Trends', dkShort(ds[0]) + ' – ' + dkShort(end) + ' · ' + n + '-day window', [avg(comp) == null ? 'No data' : 'Composite ' + Math.round(avg(comp)), dkTone(avg(comp)) || 'a']);
+  deskToolbar('Recovery history', dkShort(ds[0]) + ' – ' + dkShort(end) + ' · ' + n + '-day window', [avg(comp) == null ? 'No data' : 'Composite ' + Math.round(avg(comp)), dkTone(avg(comp)) || 'a']);
   // left: chart
   dkLeft(L);
   const seg = hx('div', 'dk-seg'); [7, 14, 30, 90].forEach(k => { const b = dkBtn(null, k + 'D', () => { DK.range = k; renderDesk(); }); b.setAttribute('aria-pressed', String(DK.range === k)); seg.append(b); });
@@ -448,7 +414,7 @@ function dkChart(ds, series, o){
   const path = pts => { let d = ''; pts.forEach((p, k) => { if (!k) d = `M${p.x},${p.y}`; else { const q = pts[k - 1], m = (q.x + p.x) / 2; d += ` C${m},${q.y} ${m},${p.y} ${p.x},${p.y}`; } }); return d; };
   series.forEach(s => {
     const pts = s.vals.map((v, i) => v == null ? null : {x: X(i), y: Y(v)}).filter(Boolean); if (pts.length < 2) return;
-    if (o.area === s.k) { const g = 'dkg' + s.k + (DG_N++); const defs = sv('defs'); defs.innerHTML = `<linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".35"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`; svg.append(defs);
+    if (o.area === s.k) { const g = 'dkg' + s.k + (DG_N++); const defs = sv('defs'); defs.innerHTML = `<linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".14"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`; svg.append(defs);
       svg.append(sv('path', {d: path(pts) + ` L${pts[pts.length - 1].x},${H - P.b} L${pts[0].x},${H - P.b} Z`, fill: `url(#${g})`})); }
     if (o.dots === s.k) s.vals.forEach((v, i) => { if (v != null) svg.append(sv('circle', {cx: X(i), cy: Y(v), r: 2.4, fill: s.color, opacity: .8})); });
     svg.append(sv('path', {d: path(o.smooth && o.smooth[s.k] ? o.smooth[s.k].map((v, i) => v == null ? null : {x: X(i), y: Y(v)}).filter(Boolean) : pts), class: 'dk-line', stroke: s.color}));
@@ -460,14 +426,14 @@ function dkChart(ds, series, o){
   // hover
   const tip = el('div', 'dk-tip'); tip.hidden = true; const vline = sv('line', {class: 'dk-vline', y1: P.t, y2: H - P.b}); vline.style.display = 'none'; svg.append(vline);
   const show = i => { vline.setAttribute('x1', X(i)); vline.setAttribute('x2', X(i)); vline.style.display = '';
-    tip.replaceChildren(hx('b', null, dkDate(ds[i])), hx('div', 'dk-tiprow', ...series.map(s => hx('span', null, hx('small', null, s.name), (() => { const v = hx('em', null, s.vals[i] == null ? '—' : Math.round(s.vals[i]) + s.unit); v.style.color = s.color; return v; })()))));
+    tip.replaceChildren(hx('b', null, dkDate(ds[i])), hx('div', 'dk-tiprow', ...series.map(s => hx('span', null, hx('small', null, s.name), (() => { const v = hx('em', null, s.vals[i] == null ? '—' : Math.round(s.vals[i]) + s.unit), sw = el('i', 'ch-sw'); sw.style.background = s.color; v.prepend(sw); return v; })()))));
     tip.hidden = false; tip.style.left = clamp(X(i) / W * 100, 18, 82) + '%'; };
   svg.addEventListener('pointermove', ev => { const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width; show(clamp(Math.round((x - P.l) / ((W - P.l - P.r) / Math.max(1, ds.length - 1))), 0, ds.length - 1)); });
   svg.addEventListener('pointerleave', () => { tip.hidden = true; vline.style.display = 'none'; });
   svg.setAttribute('tabindex', '0'); let ki = ds.length - 1;
   svg.addEventListener('focus', () => show(ki)); svg.addEventListener('blur', () => { tip.hidden = true; vline.style.display = 'none'; });
   svg.addEventListener('keydown', ev => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); ki = clamp(ki + (ev.key === 'ArrowLeft' ? -1 : 1), 0, ds.length - 1); show(ki); } });
-  wrap.append(svg, tip);
+  wrap.append(svg, tip, chTable(series.map(s => s.name).join(', ') + ' by day', ds, series.map(s => Object.assign({}, s, {unit: s.unit || ''})), v => Math.round(v)));
   return wrap;
 }
 
@@ -530,7 +496,7 @@ function dkInsights(L, R){
       hx('div', 'dk-tiles2', dkTile('Top Positive Driver', posD ? fmtE(posD.eff) : '—', '', null, hx('span', 'dk-tfoot', posD ? posD.name : 'Not enough data')), dkTile('Top Negative Driver', negD ? fmtE(negD.eff) : '—', '', null, hx('span', 'dk-tfoot', negD ? negD.name : 'Not enough data')))));
   const rows = hx('div', 'dk-drivers', ...drv.map(x => {
     const tone = x.eff == null ? null : goodE(x.eff) ? (x.str === 'Weak' ? 'n' : 'g') : x.str === 'Strong' ? 'p' : 'a', bar = hx('div', 'dk-dbar', el('i'));
-    bar.firstChild.style.width = x.eff == null ? '0%' : clamp(30 + (x.z || 0) * 18, 15, 100) + '%'; bar.firstChild.style.background = tone && DKC[tone] ? DKC[tone] : 'rgba(255,255,255,.5)';
+    bar.firstChild.style.width = x.eff == null ? '0%' : clamp(30 + (x.z || 0) * 18, 15, 100) + '%'; bar.firstChild.style.background = tone && DKC[tone] ? DKC[tone] : 'rgba(132,132,124,0.68)';
     return hx('div', 'dk-drow', dkSico(x.ico, tone), hx('div', 'dk-dtext', hx('b', null, x.name), hx('span', null, x.eff == null ? 'n = ' + x.n + ' · needs at least 3' : fmtE(x.eff) + ' next morning · n = ' + x.n + ' ' + x.unit)), bar, x.eff == null ? dkPill('Too few', null) : dkPill(x.str, tone === 'n' ? null : tone));
   }));
   const moves = dkCard('dk-movecard', dkHead('What moves your ' + M.name, 'Patterns from your own data, not medical advice.', hx('span', 'dk-cmeta', 'Last 90 days')), rows);
@@ -739,10 +705,10 @@ function dkYou(L, R){
   const conn = (label, fn) => dkBtn('dk-btn sm', label, fn);
   const thru = x => 'Data through ' + dkShort(x);
   const devices = dkCard('dk-devices', dkHead('Devices & data', null, dkPill(devs ? nOf(devs, 'source') + ' live' : 'None connected', devs ? 'g' : 'a')), hx('div', 'dk-devgrid',
-    dev('band', 'WHOOP', w || demo || BUILTIN.rows.length ? (demo ? 'Sample' : 'Connected') : null, w ? thru(w.to) : demo ? 'Sample data, made up' : BUILTIN.rows.length ? 'Built-in export' : 'Import your WHOOP export (ZIP or CSV)', conn('Import', () => $('whoopFile').click())),
-    dev('watch', 'Apple Watch', a ? 'Connected' : demo ? 'Sample' : null, a && a.workouts.length ? nOf(a.workouts.length, 'workout') + ' · ' + thru(a.to) : demo ? 'Sample data, made up' : 'Through an Apple Health export', conn('Import', () => $('appleFile').click())),
-    dev('ring', 'Oura Ring', o ? 'Connected' : null, o ? thru(o.to) : 'Sleep and temperature', conn('Connect', () => ouraPick().click())),
-    dev('run', 'Garmin', gm ? 'Connected' : null, gm ? thru(gm.to) : 'Runs, rides and training load', conn('Connect', () => garminPick().click()))));
+    dev('band', 'WHOOP', w || demo || BUILTIN.rows.length ? (demo ? 'Sample' : 'Connected') : null, w ? thru(w.to) : demo ? 'Sample data, made up' : BUILTIN.rows.length ? 'Built-in export' : 'Import your WHOOP export (ZIP or CSV)', conn('Connect', () => kxOpenId('whoop'))),
+    dev('watch', 'Apple Watch', a ? 'Connected' : demo ? 'Sample' : null, a && a.workouts.length ? nOf(a.workouts.length, 'workout') + ' · ' + thru(a.to) : demo ? 'Sample data, made up' : 'Through an Apple Health export', conn('Connect', () => kxOpenId('apple'))),
+    dev('ring', 'Oura Ring', o ? 'Connected' : null, o ? thru(o.to) : 'Sleep and temperature', conn('Connect', () => kxOpenId('oura'))),
+    dev('run', 'Garmin', gm ? 'Connected' : null, gm ? thru(gm.to) : 'Runs, rides and training load', conn('Connect', () => kxOpenId('garmin')))));
   devices.append(dkBtn('dk-link', 'Manage devices', () => openPage('devices')));
   // calendar
   const imp = CAL.imported, liv = CAL.live;

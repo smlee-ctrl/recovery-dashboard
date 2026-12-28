@@ -5,8 +5,7 @@
 <div class="app gw-workspace">
   <header class="gw-topbar glass gw-shell">
     <a class="gw-brand" href="#" data-go="overview" data-brand>
-      <img class="gw-mark" src="assets/brand/myo-mascot-logo.png" alt="Myo" width="32" height="32" decoding="async">
-      <strong>Myo</strong>
+      <svg class="gw-logo" viewBox="0 0 330 100" role="img" aria-label="Myo"><g transform="translate(0 4) scale(.92)"><ellipse cx="50" cy="54" rx="38" ry="34" fill="#f6ecd8" stroke="#7a5f43" stroke-width="2.4"/>  <g fill="#6f8b3b"><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(30.7 26.4) rotate(4.0) scale(9.50 9.03)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(69.3 26.4) rotate(-4.0) scale(9.50 9.03)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(22.9 32.3) rotate(-12.0) scale(8.40 7.98)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(77.1 32.3) rotate(12.0) scale(8.40 7.98)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(17.2 39.8) rotate(-28.0) scale(7.30 6.93)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(82.8 39.8) rotate(28.0) scale(7.30 6.93)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(14.1 48.4) rotate(-44.0) scale(6.20 5.89)"/><path d="M-1 0 C-.55 -.5 .45 -.52 1 0 C.45 .52 -.55 .5 -1 0Z" transform="translate(85.9 48.4) rotate(44.0) scale(6.20 5.89)"/></g>  <g fill="#2b2119"><ellipse cx="38.5" cy="58" rx="4" ry="6.4"/><ellipse cx="61.5" cy="58" rx="4" ry="6.4"/></g></g><path fill="currentColor" transform="translate(102 22) scale(.6)" d="M31.85 10L36.15 10L16.15 104L11.85 104ZM27.04 10L40.96 10L76.96 104L63.04 104ZM103.75 10L108.25 10L72.25 104L67.75 104ZM99.35 10L112.65 10L132.65 104L119.35 104ZM4 101H26V104H4ZM114 101H138V104H114ZM29 10H41V12.5H29ZM99 10H111V12.5H99Z"/><text x="186" y="80" fill="currentColor" font-size="78" class="gw-logo-yo">yo</text></svg>
       <span class="gw-brand-divider"></span>
       <span class="gw-personal">Recovery companion</span>
     </a>
@@ -47,23 +46,35 @@
   <dialog class="glass dense signin" id="signin" aria-labelledby="signinTitle">
     <div class="signin-head"><h2 id="signinTitle">Sign in to Myo</h2><form method="dialog"><button type="submit" class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form></div>
     <p class="muted">Saves your logs, imports, layout and coach chats to your account.</p>
-    <button type="button" class="signin-google" id="signinGoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>Continue with Google</button>
-    <p class="signin-note" id="signinGoogleNote" hidden></p>
-    <div class="signin-or" aria-hidden="true"><span>or</span></div>
+    <div class="signin-myo"><span class="signin-fig" id="signinMyo"></span><p class="signin-say" id="signinSay" aria-live="polite">Hi, I’m Myo. Sign in and I’ll pick up where you left off.</p></div>
+    <div class="signin-mode" id="signinMode" role="group" aria-label="Account" data-mode="in"><i class="signin-pill" aria-hidden="true"></i><button type="button" data-mode="in" aria-pressed="true">Sign in</button><button type="button" data-mode="up" aria-pressed="false">Create account</button></div>
     <p class="signin-ok" id="signinOk" role="status" hidden></p>
     <form class="signin-email" id="signinEmail" novalidate>
-      <div class="seg signin-mode" id="signinMode" role="group" aria-label="Account"><button type="button" data-mode="in" aria-pressed="true">Sign in</button><button type="button" data-mode="up" aria-pressed="false">Create account</button></div>
       <label for="signinAddr">Email</label>
       <input type="email" id="signinAddr" autocomplete="email" inputmode="email" required placeholder="you@example.com">
       <label for="signinPass">Password</label>
       <input type="password" id="signinPass" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
       <button type="submit" class="primary" id="signinPassBtn">Sign in</button>
-      <button type="button" class="signin-link" id="signinSend">Email me a sign-in link instead</button>
     </form>
+    <div class="signin-or" aria-hidden="true"><span>or</span></div>
+    <button type="button" class="signin-google" id="signinGoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>Continue with Google</button>
+    <p class="signin-note" id="signinGoogleNote" hidden></p>
+    <button type="button" class="signin-link" id="signinSend">Email me a sign-in link instead</button>
     <p class="msgline" id="signinMsg" role="status" aria-live="polite"></p>
     <p class="signin-note">By signing in you agree to Myo’s <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
   </dialog>
 
+  <section class="glass dense welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
+    <h2 id="welcomeTitle">Welcome to Myo</h2>
+    <p class="muted">Bring in your data to fill in readiness, sleep, strain and muscle recovery.</p>
+    <ol class="welcome-steps">
+      <li id="welcomeSign"><b>Sign in</b> so what you add is saved to your account. <button type="button" class="pill" id="welcomeSignBtn">Sign in</button></li>
+      <li><b>Import your WHOOP export</b> (the ZIP WHOOP emails you when you request your data). <button type="button" class="pill" id="welcomeWhoop">Import WHOOP</button></li>
+      <li><b>Or import Apple Health</b>: export.zip from the Health app. <button type="button" class="pill" id="welcomeApple">Import Apple Health</button></li>
+    </ol>
+    <p class="welcome-demo"><button type="button" class="pill" id="welcomeDemo">Try with sample data</button> <span class="muted">See every screen filled with made-up values. Nothing is saved.</span></p>
+    <p class="note">Your data stays private to your account. See the <a href="privacy.html">privacy policy</a>.</p>
+  </section>
   <div class="board" id="board" data-view="overview">
     <section class="mob-tile" id="mobTile" aria-label="Today at a glance"><div class="mob-page" id="mobPage"></div></section>
     <section class="tile ns" id="nsDash" data-tile="ns" data-v="overview" data-name="Nervous system" aria-labelledby="nsTitle">
@@ -244,23 +255,33 @@
 
 
   <section class="mem-tile" id="memTile" data-v="memory" aria-label="Coach’s memory"><div class="mem-page" id="memPage"></div></section>
-  <section class="glass dense card tile" id="coach" data-tile="coach" data-v="coach" data-name="Myo coach" aria-labelledby="coachTitle">
+  <section class="glass dense card tile cx-on ebb" id="coach" data-tile="coach" data-v="coach" data-name="Myo coach" aria-labelledby="coachTitle">
     <div class="coachhead">
       <span class="orbhost coachorb" id="orbCoach" aria-hidden="true"></span>
       <div class="coach-intro">
         <h2 id="coachTitle">Ask Myo</h2>
         <p class="coach-lede" id="coachLede">I read your recovery, sleep and training, and tell you why I suggest what I do.</p>
       </div>
-      <div class="coach-acts"><button type="button" class="ghost" id="coachMem" data-goto="memory">Memory</button>
+      <div class="coach-acts"><span class="cx-status" id="coachStatus"><i></i><span>Ready</span></span><button type="button" class="ghost" id="coachMem" data-goto="memory">Memory</button>
       <button type="button" class="ghost" id="coachClear" hidden>New chat</button></div>
     </div>
     <div class="coach-starts" id="coachStarts" role="group" aria-label="Questions to start with"></div>
     <div class="coachlog" id="coachLog" aria-live="polite"></div>
-    <form class="coachbox" id="coachForm" novalidate>
-      <label class="coachvid"><input type="file" id="coachFile" accept="video/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span id="coachVidLab">Add set video</span></label>
-      <textarea id="coachText" rows="1" maxlength="600" aria-label="Message to the coach" placeholder="Ask about today, your numbers or a set"></textarea>
-      <button type="submit" class="primary" id="coachSend">Ask</button>
+    <form class="coachbox cx" id="coachForm" novalidate>
+      <div class="cx-att" id="coachAtt" hidden></div>
+      <label class="sr-only" for="coachText">Message to Myo</label>
+      <textarea id="coachText" rows="1" maxlength="600" placeholder="Share your thoughts, or ask about today…"></textarea>
+      <div class="cx-bar">
+        <label class="cx-tool coachvid" title="Attach a set video"><input type="file" id="coachFile" accept="video/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span class="sr-only" id="coachVidLab">Attach a set video</span></label>
+        <div class="cx-depth" id="coachDepthBox">
+          <button type="button" class="cx-depthbtn" id="coachDepth" aria-haspopup="listbox" aria-expanded="false" aria-controls="coachDepthPop"></button>
+          <div class="cx-pop" id="coachDepthPop" role="listbox" aria-label="How long Myo thinks" hidden></div>
+        </div>
+        <span class="cx-count" id="coachCount" aria-live="off">0/600</span>
+        <button type="submit" class="cx-send" id="coachSend" aria-label="Send message"></button>
+      </div>
     </form>
+    <p class="cx-hint"><kbd>Enter</kbd> to send · <kbd>Shift + Enter</kbd> for a new line</p>
     <p class="note">Estimates, not a diagnosis. Frames are analysed by Anthropic’s Claude and not stored.</p>
   </section>
 
@@ -293,10 +314,11 @@
   <section class="glass dense card tile" id="connect" data-tile="connect" data-v="apps" data-name="Devices and data">
     <div style="display:grid;gap:4px;max-width:72ch">
       <h2>Devices and data</h2>
-      
+      <p class="muted">Bring in an export from your wearable. Myo reads it in your browser.</p>
     </div>
+    <ul class="kx-list" id="kxList" aria-label="Data sources"></ul>
     <div class="conns">
-      <div class="conn">
+      <div class="conn kx-old">
         <div class="connhead"><h3>WHOOP</h3><span class="cstate" id="whoopState"><i></i><span>Built-in export</span></span></div>
         <div class="modeseg" role="group" aria-label="WHOOP: how to bring data in" data-src="whoop"><button type="button" data-mode="import" aria-pressed="true">Import</button><button type="button" data-mode="connect" aria-pressed="false">Connect</button></div>
         <div class="mpane" data-pane="whoop-import">
@@ -311,7 +333,7 @@
           <button type="button" class="pill" disabled>Connect WHOOP</button>
         </div>
       </div>
-      <div class="conn">
+      <div class="conn kx-old">
         <div class="connhead"><h3>Apple Health</h3><span class="cstate" id="appleState"><i></i><span>Not connected</span></span></div>
         <div class="modeseg" role="group" aria-label="Apple Health: how to bring data in" data-src="apple"><button type="button" data-mode="import" aria-pressed="true">Import</button><button type="button" data-mode="connect" aria-pressed="false">Connect</button></div>
         <div class="mpane" data-pane="apple-import">
@@ -416,9 +438,9 @@
           <button type="button" class="ghost" id="accountDelete">Delete my account</button>
           <p class="msgline" id="dataMsg" role="status" aria-live="polite"></p>
         </div>
-        <nav aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="prd.html">Product requirements</a><span>Not medical advice</span><span>3D anatomy: Z-Anatomy, CC BY-SA 4.0</span></nav>
+        <nav aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="accessibility.html">Accessibility</a><a href="prd.html">Product requirements</a><span>Not medical advice</span><span>3D anatomy: Z-Anatomy, CC BY-SA 4.0</span></nav>
       </footer>
-      <div class="gw-navdock"><nav class="nimbus-nav" data-tone="dark" aria-label="Dashboard views"><span class="nimbus-glass" aria-hidden="true"></span><span class="nimbus-host" aria-hidden="true"></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nimbus-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></svg><button type="button" class="nimbus-item" data-go="overview" aria-current="page"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-home.svg')"></span></span><span class="nimbus-label">Recovery</span></button><button type="button" class="nimbus-item" data-go="mindset"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-chart.svg')"></span></span><span class="nimbus-label">Mindset</span></button><button type="button" class="nimbus-item" data-go="training"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-calendar.svg')"></span></span><span class="nimbus-label">Plan</span></button></nav><button type="button" class="coachfab" id="coachFab" aria-label="Myo coach"><span class="orbhost" id="orbFab" aria-hidden="true"></span></button></div>
+      <div class="gw-navdock"><nav class="nimbus-nav" data-tone="dark" aria-label="Dashboard views"><span class="nimbus-glass" aria-hidden="true"></span><span class="nimbus-host" aria-hidden="true"></span><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="nimbus-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="2" result="soft"/><feDisplacementMap in="SourceGraphic" in2="soft" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></svg><button type="button" class="nimbus-item" data-go="overview" aria-current="page"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-home.svg')"></span></span><span class="nimbus-label">Recovery</span></button><button type="button" class="nimbus-item" data-go="training"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-calendar.svg')"></span></span><span class="nimbus-label">Workouts</span></button><button type="button" class="nimbus-item" data-go="mind"><span class="nv-ico"><span class="mb-ico" style="--src:url('assets/mobile/tab-mind.svg')"></span></span><span class="nimbus-label">Mental</span></button></nav><button type="button" class="coachfab" id="coachFab" aria-label="AI Coach"><span class="orbhost" id="orbFab" aria-hidden="true"></span></button></div>
     </main>
   </div>
 

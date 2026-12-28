@@ -151,8 +151,8 @@ function memBars(card, bars, o){
   const s = sv('svg', {viewBox: `0 0 ${W} ${H}`, class: 'mem-svg', preserveAspectRatio: 'none', role: 'group', 'aria-label': o.label});
   bars.forEach((b, i) => {
     const h = b.v / hi * (H - pad.t - pad.b), x = i * (bw + gap), y = H - pad.b - h;
-    s.append(sv('rect', {x, y: pad.t, width: bw, height: H - pad.t - pad.b, rx: 4, class: 'mem-track'}));
-    const r = sv('rect', {x, y, width: bw, height: Math.max(h, b.v ? 2 : 0), rx: 4, class: 'mem-bar', fill: o.color, style: `--i:${i}`});
+    s.append(sv('rect', {x: x + (bw - Math.min(bw, 24)) / 2, y: pad.t, width: Math.min(bw, 24), height: H - pad.t - pad.b, rx: 4, class: 'mem-track'}));
+    const cw = Math.min(bw, 24), cx = x + (bw - cw) / 2, hh = Math.max(h, b.v ? 2 : 0), r = sv('path', {d: chCol(cx, H - pad.b - hh, cw, hh, Math.min(4, hh)), class: 'mem-bar ch-col', fill: o.color, style: `--i:${i}`});
     s.append(r); memMark(r, card, [[b.tip], [b.v + ' ' + (b.v === 1 ? o.unit[0] : o.unit[1]), o.color]], b.tip + ': ' + b.v + ' ' + (b.v === 1 ? o.unit[0] : o.unit[1]));
     if (i === 0 || i === n - 1) { const t = sv('text', {x: i === 0 ? x : x + bw, y: H - 5, class: 'mem-axis', 'text-anchor': i === 0 ? 'start' : 'end'}); t.textContent = b.label; s.append(t); }
   });
