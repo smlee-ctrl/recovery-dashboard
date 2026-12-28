@@ -1042,7 +1042,19 @@ body.sheet-open{overflow:hidden}
 .act-edit .field{max-width:110px}
 .actbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .actbtns .pill{padding:0 12px;font-size:15px;letter-spacing:0}
-@media (max-width:560px){.act{grid-template-columns:84px minmax(0,1fr);gap:12px}.act-right{grid-column:1 / -1;justify-items:start;grid-auto-flow:column;gap:12px}.act-badge{font-size:15px;height:44px}}
+.acts-card{display:grid;gap:12px}
+.acts-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts-metric{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:var(--well)}
+.acts-metric span,.acts-metric small{font-size:12px;color:var(--muted)}
+.acts-metric b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.act.plan{grid-template-columns:84px minmax(0,1fr) 44px}
+.act-check{width:44px;height:44px;border-radius:50%;border:1.5px solid color-mix(in srgb, var(--fg) 35%, transparent);background:var(--surface, #fff);color:var(--gw-accent);display:grid;place-items:center;padding:0}
+.act-check[aria-pressed="true"]{background:var(--gw-accent);border-color:transparent;color:#fff}
+.act-check svg{width:18px;height:18px}
+.act-check:focus-visible{outline:2px solid var(--gw-accent);outline-offset:2px}
+.acts-empty{display:grid;gap:10px;justify-items:start}
+.acts-empty p{margin:0;color:var(--muted)}
+@media (max-width:560px){.act{grid-template-columns:72px minmax(0,1fr) 44px;gap:12px}.act-right{grid-column:1 / -1;justify-items:start;grid-auto-flow:column;gap:12px}.act-badge{font-size:15px;height:44px}.acts-metric b{font-size:20px}}
 
 /* ══ Session mode, meet mode, confidence (PRD section 6) ═══ */
 .sx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -10471,57 +10483,180 @@ const aico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const hhmm = m => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0');
 const progKey = (d, x) => d + '|' + x.name + '|' + x.sets + 'x' + x.reps;
 const progLogged = (d, x) => S.logs.workouts.some(w => w.progKey === progKey(d, x));
+const progLog = (d, x) => S.logs.workouts.find(w => w.progKey === progKey(d, x));
 let ACT_OPEN = null;
+const ACTS_KEY = 'myo.acts.v1';
 function logPlanned(d, x, vals){
   const u = x.unit || 'kg', load = vals && vals.load != null ? vals.load : (x.raw != null ? x.raw : x.load);
   const kg = load == null ? 0 : u === 'lb' ? Math.round(load * .4536 * 2) / 2 : load;
   const reps = vals && vals.reps ? vals.reps : x.reps || 1, rpe = vals && vals.rpe ? vals.rpe : x.rpe || 8;
-  return addLog('workouts', {date: d, kind: 'strength', name: x.name, source: 'program', progKey: progKey(d, x), minutes: null, effort: rpe, entries: [{ex: x.ex, load: kg, reps, rpe, sets: x.sets || 1, loss: null}]});
+  return addLog('workouts', {date: d, kind: 'strength', name: x.name, source: 'program', progKey: progKey(d, x), minutes: null, effort: rpe, entries: [{ex: x.ex || exKey(x.name), load: kg, reps, rpe, sets: x.sets || 1, loss: null}]});
+}
+// Today's checkable rows: the coach plan for the day, plus any other imported sheet rows dated that day.
+function actsRows(d){
+  const rows = [], seen = new Set();
+  const add = x => { if (!x || !x.name) return; const key = progKey(d, x); if (seen.has(key)) return; seen.add(key); rows.push(x); };
+  (SHEETS.plan[d] || []).forEach(add);
+  SHEETS.list.forEach(sh => (sh.rows || []).forEach(x => { if (x.date === d) add(x); }));
+  return rows;
+}
+const actsDone = (d, x) => !!x.did || progLogged(d, x);
+// Session strain uses the existing set stimulus (reps, sets, RPE) and maps the day's total onto the 0–21 strain scale.
+function actsStim(d){
+  return S.logs.workouts.filter(w => w.date === d && (w.entries || []).length).reduce((sum, w) => sum + w.entries.reduce((a, x) => a + setStim(x), 0), 0);
+}
+function actsStrain(d){
+  const stim = actsStim(d);
+  return stim ? Math.min(21, 21 * (1 - Math.exp(-stim / 36))) : 0;
+}
+// Training readiness starts from the existing muscle model, then applies today's checked sets
+// with the same set stimulus the model uses. The model's own day score is the morning value,
+// before that day's training, so the card applies today's logs to show the change immediately.
+function actsReady(){
+  const M = model();
+  if (!REF) return null;
+  const day = runModel(S.logs.workouts.concat(SHEETS.work))[S.sel];
+  if (!day) return null;
+  const F = {...day.F};
+  S.logs.workouts.concat(SHEETS.work).filter(w => w.date === S.sel).forEach(w => (w.entries || []).forEach(x => {
+    const st = setStim(x);
+    Object.entries(SHARE[x.ex] || SHARE.even).forEach(([m, wt]) => { if (wt && F[m] != null) F[m] += wt * st; });
+  }));
+  const vals = MUS.map(m => 100 * Math.exp(-F[m] / REF[m])).filter(v => isFinite(v));
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+function actsPersistLocal(){
+  try {
+    const rows = S.logs.workouts.filter(w => w.source === 'program');
+    localStorage.setItem(ACTS_KEY, JSON.stringify(rows.map(w => ({id: w.id, date: w.date, kind: w.kind, name: w.name, source: 'program', progKey: w.progKey, minutes: w.minutes, effort: w.effort, entries: w.entries, createdAt: w.createdAt}))));
+  } catch (e) {}
+}
+function actsRestoreLocal(){
+  try {
+    const rows = JSON.parse(localStorage.getItem(ACTS_KEY) || '[]');
+    if (!Array.isArray(rows)) return;
+    rows.forEach(w => {
+      if (!w || !w.progKey) return;
+      if (S.logs.workouts.some(x => x.progKey === w.progKey)) return;
+      S.logs.workouts.push({...w, id: w.id || ('local-' + w.progKey)});
+    });
+  } catch (e) {}
+}
+async function actsSet(d, x, on){
+  if (on) { if (!progLogged(d, x)) await logPlanned(d, x); }
+  else {
+    const w = progLog(d, x);
+    if (w) await delLog('workouts', w.id);
+    // Unsigned logs live only in memory plus the local backup.
+    S.logs.workouts = S.logs.workouts.filter(item => item.progKey !== progKey(d, x));
+  }
+  actsPersistLocal();
+}
+function actsOpenImport(){
+  if (typeof openPage === 'function') openPage('gsheets');
+  else setView('you');
+}
+function actsCard(){
+  const card = el('section', 'glass dense card acts-card');
+  card.dataset.actsHost = '1';
+  card.setAttribute('aria-label', 'Today’s activities');
+  return card;
+}
+function fillActs(card){
+  const d = S.sel, r = BYDATE[d], plan = actsRows(d);
+  const imported = SHEETS.list.some(s => (s.rows && s.rows.length) || s.url);
+  const hidden = card.id === 'log' ? [...card.children].filter(n => n.hidden) : [];
+  card.replaceChildren();
+  const top = el('div', 'top');
+  const title = el('div'); title.style.cssText = 'display:grid;gap:2px';
+  title.append(el('h2', null, 'Today’s activities'), el('span', 'muted', d === TODAY ? 'Today, ' + fmtDay(d) : fmtDay(d)));
+  top.append(title); card.append(top);
+
+  const strain = actsStrain(d), ready = actsReady();
+  const sum = el('div', 'acts-sum');
+  const metric = (label, value, note) => { const m = el('div', 'acts-metric'); m.append(el('span', null, label), el('b', null, value), el('small', null, note)); return m; };
+  sum.append(
+    metric('Strain', strain ? strain.toFixed(1) : '0.0', r && r.strain != null ? 'WHOOP ' + r.strain.toFixed(1) : 'From checked lifts'),
+    metric('Readiness', ready == null ? '—' : Math.round(ready) + '%', r && r.recovery != null ? 'Morning score ' + r.recovery + '%' : 'Training estimate')
+  );
+  card.append(sum);
+
+  const list = el('div', 'acts');
+  if (!imported) {
+    const empty = el('div', 'acts-empty');
+    empty.append(el('p', null, 'Import a spreadsheet to see today’s exercises here.'), el('button', 'pill', 'Import spreadsheet'));
+    empty.querySelector('button').type = 'button';
+    empty.querySelector('button').onclick = actsOpenImport;
+    list.append(empty);
+  } else if (!plan.length) {
+    list.append(el('p', 'empty', 'Nothing planned for this day.'));
+  } else {
+    plan.forEach((x, i) => {
+      const done = actsDone(d, x), u = x.unit || 'kg', v = x.raw != null ? x.raw : x.load;
+      const row = el('div', 'act plan' + (done ? ' done' : ''));
+      const badge = el('span', 'act-badge'); badge.innerHTML = aico('plan'); badge.append(el('span', null, (x.sets || 1) + '×' + (x.reps || x.repsText || '?')));
+      const t = el('div', 'act-title'); t.append(el('b', null, x.name));
+      t.append(el('span', null, [v ? v + ' ' + u : 'Bodyweight', x.rpe ? 'RPE ' + (Math.round(x.rpe * 2) / 2) : null].filter(Boolean).join(' · ') || 'From your sheet'));
+      const check = el('button', 'act-check'); check.type = 'button';
+      check.setAttribute('aria-pressed', String(done));
+      check.setAttribute('aria-label', (done ? 'Mark ' : 'Log ') + x.name + (done ? ' as not done' : ''));
+      check.innerHTML = done ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.2 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
+      const sheetDone = !!x.did && !progLogged(d, x);
+      if (sheetDone) { check.disabled = true; check.title = 'Marked done in the sheet'; }
+      check.onclick = async () => {
+        if (check.disabled) return;
+        check.disabled = true;
+        try { await actsSet(d, x, !done); $('logMsg') && ($('logMsg').textContent = x.name + (done ? ' unchecked.' : ' logged.')); renderAll(); }
+        catch (e) { check.disabled = false; const msg = card.querySelector('.msgline'); if (msg) msg.textContent = 'Couldn’t save that. Try again.'; }
+      };
+      row.append(badge, t, check); list.append(row);
+    });
+  }
+  card.append(list);
+
+  const left = plan.filter(x => !actsDone(d, x));
+  const btns = el('div', 'actbtns');
+  const all = el('button', 'pill', left.length ? 'Log all planned (' + left.length + ')' : 'Log all planned'); all.type = 'button';
+  all.hidden = !imported || !left.length;
+  all.onclick = async () => {
+    all.disabled = true;
+    try { for (const x of left) await actsSet(d, x, true); renderAll(); }
+    finally { all.disabled = false; }
+  };
+  const add = el('button', 'pill', '+ Add activity'); add.type = 'button';
+  add.hidden = !imported;
+  add.onclick = () => openSheet('workout', null, {kind: 'strength'});
+  btns.append(all, add); card.append(btns);
+  const msg = el('p', 'msgline'); msg.setAttribute('aria-live', 'polite'); card.append(msg);
+  if (imported && plan.length) {
+    const n = plan.filter(x => actsDone(d, x)).length;
+    msg.textContent = n === plan.length ? 'All planned exercises are logged.' : n ? n + ' of ' + plan.length + ' logged.' : plan.length + ' planned.';
+  }
+  hidden.forEach(n => card.append(n));
+}
+function actsSample(){
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+  if (!new URLSearchParams(location.search).has('acts')) return;
+  if (SHEETS.list.some(s => s.url === 'local-sample-program')) return;
+  const d = TODAY;
+  SHEETS.list = SHEETS.list.concat([{
+    url: 'local-sample-program', kind: 'program', unit: 'kg',
+    rows: [
+      {date: d, ex: 'squat', name: 'Back squat', sets: 4, reps: 5, load: 120, raw: 120, unit: 'kg', rpe: 8},
+      {date: d, ex: 'bench', name: 'Bench press', sets: 4, reps: 6, load: 90, raw: 90, unit: 'kg', rpe: 7.5},
+      {date: d, ex: 'row', name: 'Barbell row', sets: 3, reps: 8, load: 70, raw: 70, unit: 'kg', rpe: 7}
+    ]
+  }]);
+  sheetsRebuild();
 }
 function renderActs(){
-  const host = $('actsList'); if (!host) return;
-  const d = S.sel, r = BYDATE[d], items = [];
-  $('actsDay').textContent = d === TODAY ? 'Today, ' + fmtDay(d) : fmtDay(d);
-  if (r && r.asleep) items.push({k: 'sleep', badge: hhmm(r.asleep), title: 'Sleep', sub: r.sleepPerf != null ? 'Sleep performance ' + r.sleepPerf + '%' : '', right: r.bed != null ? [clock(r.bed), clock(r.bed + (r.asleep + (r.awake || 0)) / 60)] : []});
-  SESS.filter(s => s.date === d).forEach(s => items.push({k: 'lift', badge: s.strain.toFixed(1), title: 'Powerlifting', sub: 'WHOOP Strain', right: s.minutes ? [s.minutes + ' min'] : []}));
-  APPLE.workouts.filter(w => w.date === d).forEach(w => items.push({k: /walk|run|hike/i.test(w.name || '') ? 'walk' : 'lift', badge: w.minutes ? w.minutes + 'm' : '—', title: w.name || 'Workout', sub: 'Apple Health', right: []}));
-  S.logs.workouts.filter(w => w.date === d && w.source !== 'program').forEach(w => items.push({k: 'lift', badge: w.effort ? 'RPE ' + w.effort : 'Done', title: w.name || KIND[w.kind] || 'Workout', sub: (w.entries || []).map(e => EXNAME[e.ex]).join(', ') || 'Logged in Myo', right: w.minutes ? [w.minutes + ' min'] : []}));
-  const plan = SHEETS.plan[d] || [];
-  plan.forEach((x, i) => {
-    const done = !!x.did || progLogged(d, x), u = x.unit || 'kg', v = x.raw != null ? x.raw : x.load;
-    items.push({k: 'plan', plan: x, idx: i, done, badge: x.sets + '×' + (x.reps || '?'), title: x.name, sub: 'Coach’s program' + (x.rpe ? ', RPE ' + (Math.round(x.rpe * 2) / 2) : ''), right: v ? [v + ' ' + u] : []});
-  });
-  host.replaceChildren();
-  if (!items.length) { host.appendChild(el('p', 'empty', 'Nothing recorded for this day.')); }
-  items.forEach(it => {
-    const row = el('div', 'act ' + it.k + (it.done ? ' done' : '')), badge = el('span', 'act-badge');
-    badge.innerHTML = aico(it.k); badge.appendChild(el('span', null, it.badge));
-    const t = el('div', 'act-title'); t.append(el('b', null, it.title)); if (it.sub) t.appendChild(el('span', null, it.sub));
-    const right = el('div', 'act-right'); it.right.forEach(x => right.appendChild(el('span', null, x)));
-    row.append(badge, t, right);
-    if (it.k === 'plan') {
-      if (it.done) right.appendChild(el('span', 'ok', 'Done'));
-      else {
-        const key = d + '#' + it.idx, btn = el('button', 'primary', ACT_OPEN === key ? 'Cancel' : 'Log'); btn.type = 'button';
-        btn.setAttribute('aria-label', (ACT_OPEN === key ? 'Cancel logging ' : 'Log ') + it.title); btn.onclick = () => { ACT_OPEN = ACT_OPEN === key ? null : key; renderActs(); };
-        right.appendChild(btn);
-        if (ACT_OPEN === key) {
-          const x = it.plan, u = x.unit || 'kg', ed = el('div', 'act-edit');
-          const field = (lab, val, step) => { const l = el('label', 'field', lab); const inp = document.createElement('input'); inp.type = 'number'; inp.step = step; inp.value = val == null ? '' : val; l.appendChild(inp); ed.appendChild(l); return inp; };
-          const fl = field('Load (' + u + ')', x.raw != null ? x.raw : x.load, u === 'lb' ? 5 : 2.5), fr = field('Reps', x.reps, 1), fp = field('RPE', x.rpe ? Math.round(x.rpe * 2) / 2 : '', .5);
-          const save = el('button', 'primary', 'Save as done'); save.type = 'button';
-          save.onclick = async () => { save.disabled = true; try { await logPlanned(d, x, {load: fl.value === '' ? null : +fl.value, reps: +fr.value || null, rpe: +fp.value || null}); ACT_OPEN = null; $('logMsg').textContent = x.name + ' logged.'; renderAll(); } catch (e) { save.disabled = false; $('logMsg').textContent = 'Couldn’t save that. Try again.'; } };
-          ed.appendChild(save); row.appendChild(ed);
-        }
-      }
-    }
-    host.appendChild(row);
-  });
-  const left = plan.filter(x => !x.did && !progLogged(d, x));
-  $('actAll').hidden = !left.length; $('actAll').textContent = 'Log all planned (' + left.length + ')';
+  actsSample();
+  actsRestoreLocal();
+  const log = $('log');
+  if (log) fillActs(log);
+  document.querySelectorAll('[data-acts-host]').forEach(fillActs);
 }
-$('actAll').onclick = async () => { const d = S.sel, left = (SHEETS.plan[d] || []).filter(x => !x.did && !progLogged(d, x)); $('actAll').disabled = true; try { for (const x of left) await logPlanned(d, x); $('logMsg').textContent = left.length + ' exercises logged.'; } finally { $('actAll').disabled = false; renderAll(); } };
-$('actAdd').onclick = () => openSheet('workout', null, {kind: 'strength'});
+
 
 // ---------- views ----------
 // The rail, the dock and the brand link pick one of four views; the board only shows that view's tiles.
@@ -10659,6 +10794,7 @@ function renderAll(){
   if (typeof renderNS === 'function') renderNS();
   if (typeof renderDesk === 'function') renderDesk();
   if (typeof mbRender === 'function') mbRender();
+  renderActs();
 }
 // ═══════════ Session mode and the rest of PRD section 6 (nervous system, mind and body) ═══════════
 // Inserted by build.sh inside app.js's closure (at the @@SESSION@@ marker), so it shares $, el, S, TODAY, workOn and the rest.
@@ -15221,7 +15357,7 @@ function mbRecovery(){
   // the anatomical CNS explorer leads the tab: full width, no card around it (the 3D body lives on the Nervous system tab)
   const body3d = hx('div', 'mb-cnsx'); cnsxMount(body3d);
   well.remove();
-  return [mbHead('Recovery'), rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
+  return [mbHead('Recovery'), rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
 }
 // ---------- Physical ----------
 function mbSpark(title, vals, fmt, tone, note){
@@ -16793,7 +16929,7 @@ function rxOverview(L, R){
     rxSrc('Physical: measured', 'Mental: self-reported')]);
   // Today and the nervous system on one page: the 3D explorer on the left, the recovery panel leading the right
   dkRescue(); cnsxMount(L);
-  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
+  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
     rxSection('Nervous system', 'Spinal pathways, reaction time and autonomic balance · estimates'), ...rxNSParts(d),
     rxSection('Mental performance', 'Self-reported check-in and today’s card'), hx('div', 'rx-g2 fl-gpair', typeof flMind === 'function' ? flMind(d) : ment, flMental()), flInsight(d)], true);
 }

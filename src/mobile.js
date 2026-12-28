@@ -125,7 +125,7 @@ function mbRecovery(){
   // the anatomical CNS explorer leads the tab: full width, no card around it (the 3D body lives on the Nervous system tab)
   const body3d = hx('div', 'mb-cnsx'); cnsxMount(body3d);
   well.remove();
-  return [mbHead('Recovery'), rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
+  return [mbHead('Recovery'), rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
 }
 // ---------- Physical ----------
 function mbSpark(title, vals, fmt, tone, note){

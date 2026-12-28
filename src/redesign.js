@@ -170,7 +170,7 @@ function rxOverview(L, R){
     rxSrc('Physical: measured', 'Mental: self-reported')]);
   // Today and the nervous system on one page: the 3D explorer on the left, the recovery panel leading the right
   dkRescue(); cnsxMount(L);
-  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
+  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
     rxSection('Nervous system', 'Spinal pathways, reaction time and autonomic balance · estimates'), ...rxNSParts(d),
     rxSection('Mental performance', 'Self-reported check-in and today’s card'), hx('div', 'rx-g2 fl-gpair', typeof flMind === 'function' ? flMind(d) : ment, flMental()), flInsight(d)], true);
 }
