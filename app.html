@@ -1007,21 +1007,23 @@ body.sheet-open{overflow:hidden}
 .prog{flex-basis:100%;display:grid;gap:4px;border-top:.5px solid var(--edge-soft);padding-top:12px;margin-top:4px}
 
 
-/* ══ week strip (Overview) ═══ */
-.weekstrip{display:flex;align-items:stretch;justify-content:space-between;gap:4px;margin:-8px 0 16px;touch-action:pan-y}
-.gw-main:not([data-view="overview"]) .weekstrip{display:none}
+/* ══ week strip (Overview) ═══
+   Visual only: dates and marks come from the current week. Days are not controls. */
+.weekstrip,.wk-glass{display:flex;align-items:center;gap:10px;margin:0 0 16px;min-width:0}
+.gw-main .weekstrip{display:none}
 .gw-main[data-view="overview"] #dayNav{display:none}
-.wk-day{flex:1;min-width:0;display:grid;justify-items:center;gap:4px;padding:8px 4px 8px;border:.5px solid transparent;border-radius:14px;background:none;color:var(--muted);font:inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
-.wk-day:hover:not(:disabled){background:var(--gw-hover)}
-.wk-dn{font-size:12px}
-.wk-num{font-size:15px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
-.wk-dot{width:6px;height:6px;border-radius:50%}
-.wk-day[aria-pressed="true"]{background:var(--gw-segment-active);border-color:var(--gw-line);color:var(--text);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fg) 25%,transparent)}
-.wk-day.today .wk-dn{color:var(--gw-accent);font-weight:600}
-.wk-day:disabled{opacity:.35;cursor:default}
-.wk-arrow{flex:none;width:32px;border:0;border-radius:12px;background:var(--gw-segment);color:var(--text);font-size:15px;cursor:pointer}
-.wk-arrow:disabled{opacity:.3;cursor:default}
-.wk-day:focus-visible,.wk-arrow:focus-visible{outline:2px solid var(--gw-accent);outline-offset:2px}
+.wk-glass{padding:8px 8px 8px 10px;border-radius:20px;background:rgba(255,255,255,.62);border:1px solid #eae6dd;box-shadow:0 1px 2px rgba(36,37,34,.04),0 10px 28px -20px rgba(36,37,34,.16);-webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important}
+.wk-days{display:flex;align-items:stretch;justify-content:space-between;gap:2px;flex:1;min-width:0;margin:0;padding:0;list-style:none}
+.wk-d{flex:1;min-width:0;display:grid;justify-items:center;align-content:center;gap:2px;padding:6px 2px 7px;border-radius:14px;border:1px solid transparent;color:var(--fg-2)}
+.wk-d.on{background:rgba(255,255,255,.62);border-color:#eae6dd;box-shadow:0 1px 2px rgba(36,37,34,.06);color:var(--fg);-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+.wk-ab{font:500 11px/14px var(--sans);letter-spacing:.2px}
+.wk-n{font:500 15px/18px var(--serif);font-variant-numeric:tabular-nums;color:var(--fg)}
+.wk-d.on .wk-n{color:var(--fg)}
+.wk-mark{display:grid;place-items:center;height:8px;font:500 11px/8px var(--sans);color:var(--fg-3)}
+.wk-mark i{display:block;width:5px;height:5px;border-radius:50%;background:var(--primary-hover)}
+.wk-daytog{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid #eae6dd;box-shadow:0 1px 2px rgba(36,37,34,.04);color:var(--fg);font:500 13px/16px var(--sans);-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important}
+@media (max-width:420px){.wk-glass{padding:6px;gap:6px}.wk-daytog{padding:0 10px;min-height:32px}.wk-ab{font-size:10px}.wk-n{font-size:14px}}
+@media (prefers-reduced-motion:reduce){.wk-glass,.wk-d,.wk-daytog{transition:none}}
 
 /* ══ today's activities: same type, ink and surfaces as the recovery cards ═══ */
 .acts-card{display:grid;gap:14px}
@@ -1818,6 +1820,7 @@ button.ob-chip:hover{background:rgba(194,191,160,.22)}
 @media (prefers-reduced-motion: reduce){.td-ring,.det-col i{transition:none}}
 
 .board[data-view="detail"] > .det{max-width:760px;width:100%;justify-self:center}
+@media (max-width:1099px){.board[data-view="detail"] > .det{padding-bottom:108px}}
 @media (min-width:761px){.td-sess{align-self:stretch;grid-template-rows:auto auto 1fr}.td-actions{align-self:end}}
 #board > .tile.is-empty{display:none!important}
 
@@ -1974,8 +1977,18 @@ h2{font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:-.01em
 .my-stages i{display:block;height:100%;border-radius:4px;min-width:4px}
 .my-legend{display:flex;flex-wrap:wrap;gap:8px 14px}
 .my-legend div{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--my-muted)}
-.my-legend i{width:8px;height:8px;border-radius:50%}
+.my-legend i{width:8px;height:8px;border-radius:2px}
 .my-legend b{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.2px;color:var(--my-ink)}
+.det .my-card,.det .my-noticed{border-radius:16px!important;background:var(--surface)!important;border:1px solid var(--border)!important;box-shadow:var(--shadow)!important}
+.det .my-ctitle,.det .my-stitle,.det .td-h{font-family:var(--serif)}
+.my-empty{margin:0;font:400 14px/20px var(--sans);color:var(--fg-2)}
+.my-train{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:4px 0 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.my-train b{font:500 15px/22px var(--sans);color:var(--fg)}
+.my-train span{font:400 13px/18px var(--sans);color:var(--fg-2)}
+.my-train:focus-visible,.vback:focus-visible{outline:2px solid var(--primary-ink);outline-offset:2px}
+.my-bar .my-col i{background:var(--surface-2)}
+.my-bar.on .my-col i{background:var(--btn)}
+@media (max-width:520px){.my-drow{grid-template-columns:minmax(0,1fr) 72px auto;gap:8px}.my-bars{height:132px}.my-col{width:22px}.my-bv{font-size:11px}}
 .my-drv{display:grid;gap:4px}
 .my-drow{display:grid;grid-template-columns:130px 1fr auto;align-items:center;gap:12px;padding:10px 0}
 .my-dtext{display:grid;gap:2px;min-width:0}
@@ -3173,6 +3186,8 @@ body.dk-mini #dkSide[data-rx] .dk-logo b{display:none}
 .rp-lg .rp-val b{font-size:40px;letter-spacing:-.03em}.rp-lg .rp-val small{font-size:15px}
 .rp-lab{font:600 12px/16px var(--sans);color:var(--fg-2);white-space:nowrap}
 .rp-lg .rp-lab{color:var(--fg)}
+button.rp-lg{cursor:pointer;border-radius:16px}
+button.rp-lg:focus-visible{outline:2px solid var(--primary-ink);outline-offset:3px}
 .rp-sm .rp-val b{font-size:17px}
 .rp-chev{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:999px;border:0;background:none;color:var(--fg-2);cursor:pointer;transition:background .16s ease,transform .16s var(--ease-out)}
 .rp-chev:hover{background:var(--surface-2);color:var(--fg)}.rp-chev:active{transform:scale(.94)}
@@ -5337,7 +5352,7 @@ body:not(#_) .fl-chat .fl-ins{margin:0!important;font:400 15px/22px var(--sans)!
         </div>
       </div>
 
-  <div class="weekstrip" id="weekStrip" role="group" aria-label="Pick a day"></div>
+  <div class="weekstrip wk-glass" id="weekStrip" role="group" aria-label="This week"></div>
   <div class="glass dense banner" id="banner" hidden></div>
   <div class="demobar" id="demoBar" role="status" hidden><span><b>Sample data.</b> Every number here is made up.</span><button type="button" class="td-link" id="demoOff">Turn off</button></div>
   <dialog class="glass dense signin" id="noteLimit" aria-labelledby="noteLimitTitle">
@@ -10462,27 +10477,32 @@ $('sheetAdd').onclick = async () => {
 try { const saved = JSON.parse(localStorage.getItem('myo.sheets') || '[]'); if (saved.length) sheetsRestore(saved); } catch (e) {}
 
 // ---------- week strip (Overview) ----------
-// Su–Sa around the day shown; each day carries a readiness-coloured mark. Picking a day shows it everywhere.
+// Current week, today marked. Visual only: tapping a day does not change the selected day or any other state.
 function nearestDay(d){ if (DAYS.includes(d)) return d; if (d > DAYS[DAYS.length - 1]) return DAYS[DAYS.length - 1]; if (d < DAYS[0]) return DAYS[0]; let t = d; while (!DAYS.includes(t) && t > DAYS[0]) t = addDays(t, -1); return t; }
+function weekHasData(d){ const r = BYDATE[d]; return !!(r && (r.recovery != null || r.asleep != null || r.hrv != null)); }
+function weekStripNode(){
+  const wrap = el('div', 'wk-glass'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'This week');
+  const mon = addDays(TODAY, -((pD(TODAY).getUTCDay() + 6) % 7)), DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const list = el('ol', 'wk-days');
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(mon, i), li = el('li', 'wk-d' + (d === TODAY ? ' on' : ''));
+    if (d === TODAY) li.setAttribute('aria-current', 'date');
+    const mark = el('span', 'wk-mark');
+    if (d > TODAY) mark.textContent = '–';
+    else if (weekHasData(d)) mark.append(el('i'));
+    li.append(el('span', 'wk-ab', DN[i]), el('span', 'wk-n', String(pD(d).getUTCDate())), mark);
+    li.setAttribute('aria-label', fmtDay(d) + (d > TODAY ? ', upcoming' : weekHasData(d) ? ', has data' : ', no data'));
+    list.append(li);
+  }
+  const tog = el('span', 'wk-daytog', 'Day'); tog.setAttribute('aria-hidden', 'true');
+  wrap.append(list, tog);
+  return wrap;
+}
 function renderWeek(){
   const host = $('weekStrip'); if (!host) return;
-  const mon = addDays(S.sel, -((pD(S.sel).getUTCDay() + 6) % 7)), DN = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  host.replaceChildren();
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i), r = BYDATE[d], b = el('button', 'wk-day'); b.type = 'button';
-    b.disabled = !DAYS.includes(d); b.setAttribute('aria-pressed', String(d === S.sel)); if (d === TODAY) b.classList.add('today');
-    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? (r.recovery >= 67 ? '#A6B89A' : r.recovery >= 34 ? '#D8A477' : '#C47F72') : 'rgba(208,201,191,.28)';
-    b.append(el('span', 'wk-dn', DN[i]), dot);
-    b.setAttribute('aria-label', fmtDay(d) + (r && r.recovery != null ? ', readiness ' + r.recovery : ''));
-    b.onclick = () => { S.sel = d; renderAll(); };
-    host.appendChild(b);
-  }
+  host.replaceChildren(...weekStripNode().childNodes);
+  host.classList.add('wk-glass');
 }
-// swipe the strip for the week before or after
-(() => { const host = $('weekStrip'); if (!host) return; let x0 = null;
-  host.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') x0 = e.clientX; });
-  host.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) { S.sel = nearestDay(addDays(S.sel, dx < 0 ? 7 : -7)); renderAll(); } });
-})();
 
 // ---------- today's activities ----------
 // Everything that happened on the day shown, in one list: sleep and lifting sessions from WHOOP, Apple Health
@@ -10699,14 +10719,25 @@ function viewHeading(){
   document.querySelector('.gw-main').classList.toggle('lift-mode', !!(sh && sh[2]));
   $('viewSub').hidden = !$('viewSub').textContent;
 }
+let DETAIL_OPENER = null, DETAIL_OPENER_KEY = '';
+function detailOpenerKey(node){ return node ? (node.getAttribute('aria-label') || node.textContent || '').trim() : ''; }
+function restoreDetailFocus(){
+  const key = DETAIL_OPENER_KEY;
+  const again = DETAIL_OPENER && DETAIL_OPENER.isConnected ? DETAIL_OPENER : [...document.querySelectorAll('button, [href]')].find(b => detailOpenerKey(b) === key);
+  if (again && typeof again.focus === 'function') again.focus({preventScroll: true});
+}
 function setView(v, detail){
   if(['you','training','overview'].includes(v))window.myoCount?.(({you:'profile',training:'training',overview:'dashboard'})[v]);
   if (v === 'log') v = 'training';
+  if (DETAIL_NAME[v]) { detail = v; v = 'detail'; }
   if (typeof deskSync === 'function') { deskSync(); if (!deskOn() && DESK_ONLY[v]) v = DESK_ONLY[v]; }
   if (v === 'training' && typeof deskOn === 'function' && deskOn()) v = 'wlog';   // desktop has no Today’s training page: its links open Plan & Session
   let toNS = false; if (v === 'cns') { v = 'overview'; toNS = true; }   // the nervous system lives on Today: go there and scroll to the explorer
   if (!VIEWS[v]) v = 'overview';
-  if (v === 'detail') { S.detail = DETAIL_NAME[detail] ? detail : (S.detail || 'readiness'); }
+  if (v === 'detail') {
+    if (S.view !== 'detail') { DETAIL_OPENER = document.activeElement; DETAIL_OPENER_KEY = detailOpenerKey(DETAIL_OPENER); }
+    S.detail = DETAIL_NAME[detail] ? detail : (S.detail || 'readiness');
+  }
   if (v === 'memory' && S.view !== 'memory') MEM.play = true;
   if (typeof MB !== 'undefined' && (v !== S.view || !MB_VIEWS[v])) { MB.legacy = false; document.body.classList.remove('mb-days'); }
   S.view = v; $('board').dataset.view = v; document.querySelector('.gw-main').dataset.view = v;
@@ -10724,7 +10755,11 @@ function setView(v, detail){
   if (VIEW_BACK[v]) requestAnimationFrame(() => $('viewBack').focus({preventScroll: true}));
   if (toNS) requestAnimationFrame(() => { const x = document.querySelector('.cnsx'); if (x) x.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
 }
-$('viewBack').addEventListener('click', () => setView(VIEW_BACK[S.view] || 'overview'));
+$('viewBack').addEventListener('click', () => {
+  const back = VIEW_BACK[S.view] || 'overview', fromDetail = S.view === 'detail';
+  setView(back);
+  if (fromDetail) requestAnimationFrame(restoreDetailFocus);
+});
 $('viewYou').addEventListener('click', () => setView('you'));
 document.addEventListener('click', e => {
   const t = e.target instanceof Element ? e.target : e.target && e.target.parentElement; if (!t) return;
@@ -10733,7 +10768,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !VIEW_BACK[S.view] || document.querySelector('dialog[open]') || document.body.classList.contains('ob-open')) return;
+  const fromDetail = S.view === 'detail';
   setView(VIEW_BACK[S.view]);
+  if (fromDetail) requestAnimationFrame(restoreDetailFocus);
 });
 $('coachFab').addEventListener('click', () => setView('coach'));
 document.querySelectorAll('[data-go]').forEach(b => {
@@ -10800,6 +10837,7 @@ function applyUrlState(){
   const day = q.get('day');
   if (day && DAYS && DAYS.includes(day)) S.sel = day;
   const v = q.get('view');
+  if (v && DETAIL_NAME[v]) { setView('detail', v); return true; }
   if (v && VIEWS[v]) { setView(v, q.get('detail') || undefined); return true; }
   return false;
 }
@@ -10808,8 +10846,8 @@ function syncUrl(){
   try {
     const u = new URL(location.href);
     const set = (k, val) => { if (val) { if (u.searchParams.get(k) !== val) { u.searchParams.set(k, val); return true; } } else if (u.searchParams.has(k)) { u.searchParams.delete(k); return true; } return false; };
-    const view = S.view && S.view !== 'overview' ? S.view : null;
-    const changed = set('view', view) | set('detail', view === 'detail' && S.detail ? S.detail : null) | set('day', S.sel && S.sel !== TODAY ? S.sel : null);
+    const view = S.view === 'detail' && S.detail ? S.detail : S.view && S.view !== 'overview' ? S.view : null;
+    const changed = set('view', view) | set('detail', null) | set('day', S.sel && S.sel !== TODAY ? S.sel : null);
     if (changed) history.replaceState(null, '', u.pathname + u.search + u.hash);
   } catch (e) {}
 }
@@ -11491,7 +11529,7 @@ function sigRing(frac, num, label, color, size){
   t[1].style.fill = color; t[1].style.fontWeight = '500'; t[1].style.fontSize = (size >= 150 ? 12 : 7.5) * k + 'px';
   // the SVG blur filter drops the lit dots inside the glass cards in some browsers; a CSS glow on the ring doesn't
   const on = g.querySelector('.dg-on'); if (on) on.removeAttribute('filter');
-  const svg = g.querySelector('svg'); svg.setAttribute('aria-hidden', 'true'); svg.style.filter = 'drop-shadow(0 0 ' + (size >= 150 ? 5 : 3) + 'px ' + color + '66)';
+  const svg = g.querySelector('svg'); svg.setAttribute('aria-hidden', 'true');
   return g;
 }
 // the three scores the Today card can put in the middle, each with what it says about the day
@@ -11658,25 +11696,30 @@ function renderSync(){
 // ---------- detail pages ----------
 const card = (title, ...kids) => { const c = el('div', 'glass dense card my-card'); if (title) { const h = el('div', 'my-chead'); h.append(el('h2', 'my-ctitle', title)); c.append(h); } c.append(...kids.filter(Boolean)); return c; };
 const headCard = (title, aside, ...kids) => { const c = card(title, ...kids); if (aside) c.querySelector('.my-chead').append(el('span', 'my-caside', aside)); return c; };
-function rows(items){   // [label, value, dotColor?]
+function rows(items){   // [label, value]
   const d = el('div', 'my-rows');
-  items.forEach(([k, v, dot]) => { const r = el('div', 'my-row'); const b = el('b'); if (dot) { const i = el('i', 'my-dot'); i.style.background = dot; b.append(i); } b.append(document.createTextNode(v)); r.append(el('span', null, k), b); d.append(r); });
+  items.forEach(([k, v]) => { const r = el('div', 'my-row'); const b = el('b'); b.append(document.createTextNode(v)); r.append(el('span', null, k), b); d.append(r); });
   return d;
 }
-// last seven days as bars; the day shown is lit in the signal colour and its value is bright
+const last7cal = end => { const out = []; for (let i = 6; i >= 0; i--) out.push(addDays(end, -i)); return out; };
+const chartEmpty = msg => el('p', 'my-empty', msg);
+// last seven days as bars; the day shown is lit. Empty and single-point series stay readable.
 function bars(days, val, fmt, color){
-  const wrap = el('div', 'my-bars'), vals = days.map(d => BYDATE[d] ? val(BYDATE[d], d) : null), have = vals.filter(v => v != null);
-  const max = Math.max(1, ...have), min = Math.min(...have, max);
+  const wrap = el('div', 'my-bars'), vals = days.map(d => val(BYDATE[d] || null, d)), have = vals.filter(v => v != null);
+  if (!have.length) return chartEmpty('No readings in these 7 days.');
+  const max = Math.max(...have), min = Math.min(...have);
   days.forEach((d, i) => {
     const v = vals[i], on = d === S.sel, c = el('div', 'my-bar' + (on ? ' on' : ''));
-    const col = el('i'); col.style.height = (v == null ? 0 : 40 + 60 * (max === min ? 1 : (v - min * .8) / (max - min * .8))) + '%';
-    if (on) col.style.background = color;
-    c.append(el('span', 'my-bv', v == null ? '' : fmt(v)), el('span', 'my-col'), el('span', 'my-bd', pD(d).toLocaleDateString('en-US', {weekday: 'narrow', timeZone: 'UTC'})));
+    const col = el('i');
+    const span = max === min ? 1 : (max - min);
+    col.style.height = (v == null ? 0 : max === min ? 72 : 36 + 64 * ((v - min) / span)) + '%';
+    if (on && color) col.style.background = color;
+    c.append(el('span', 'my-bv', v == null ? '' : fmt(v)), el('span', 'my-col'), el('span', 'my-bd', d === TODAY ? 'Today' : pD(d).toLocaleDateString('en-US', {weekday: 'narrow', timeZone: 'UTC'})));
     c.querySelector('.my-col').append(col);
     c.setAttribute('aria-label', fmtDay(d) + ': ' + (v == null ? 'no data' : fmt(v)));
     wrap.append(c);
   });
-  wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', 'Last 7 days');
+  wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', 'Last 7 days, ' + have.length + (have.length === 1 ? ' reading' : ' readings'));
   return wrap;
 }
 const avgOf = (days, val) => meanOf(days.map(d => BYDATE[d] ? val(BYDATE[d], d) : null).filter(v => v != null));
@@ -11712,9 +11755,9 @@ function driverList(items){
   const box = el('div', 'my-drv');
   items.forEach(([name, sub, p]) => {
     const row = el('div', 'my-drow'), t = el('div', 'my-dtext'); t.append(el('b', null, name), el('span', null, sub));
-    const tr = el('div', 'my-track'), v = el('i'), tone = p < 0 ? TONE.caution : TONE.good, w = Math.abs(p) / 15 * 50;
+    const tr = el('div', 'my-track'), v = el('i'), tone = p < 0 ? 'var(--warning)' : 'var(--primary-hover)', w = Math.abs(p) / 15 * 50;
     v.style.cssText = `background:${tone};width:${Math.max(p === 0 ? 0 : 4, w)}%;${p < 0 ? 'right:50%' : 'left:50%'}`; tr.append(el('span', 'my-mid'), v);
-    const n = el('b', 'my-dval', p === 0 ? '0' : signed(p)); n.style.color = p < 0 ? TONE.caution : TONE.good;
+    const n = el('b', 'my-dval', p === 0 ? '0' : signed(p)); n.style.color = p < 0 ? 'var(--warning-ink)' : 'var(--primary-ink)';
     row.append(t, tr, n); row.setAttribute('aria-label', name + ': ' + sub + ', ' + (p === 0 ? 'no change' : signed(p) + ' points'));
     box.append(row);
   });
@@ -11722,15 +11765,28 @@ function driverList(items){
 }
 // the stress line for the day (sample data only: WHOOP and Apple Health exports have no intraday stress)
 function stressChart(pts){
-  const W = 329, H = 130, x = m => (m - pts[0].min) / (pts[pts.length - 1].min - pts[0].min) * W, y = v => H - 10 - v / 100 * (H - 20);
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p.min).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ');
+  if (!pts || !pts.length) return [chartEmpty('No stress readings through the day.')];
+  const W = 329, H = 130, t = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const y = v => H - 10 - v / 100 * (H - 20);
   const lo = pts.reduce((a, p) => p.v < a.v ? p : a), hi = pts.reduce((a, p) => p.v > a.v ? p : a);
-  const t = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const box = el('div', 'my-line');
+  if (pts.length === 1) {
+    const p = pts[0];
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      ${[.25, .5, .75].map(f => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(0)}" y2="${(H * f).toFixed(0)}" stroke="var(--border)" stroke-dasharray="3 4"/>`).join('')}
+      <circle cx="${(W / 2).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="5" fill="var(--surface)" stroke="var(--primary-ink)" stroke-width="2"/></svg>`;
+    const ax = el('div', 'my-axis'); ax.append(el('span', null, t(p.min)));
+    const st = el('div', 'my-tstats'), s = (k, v) => { const c = el('div'); c.append(el('span', null, k), el('b', null, v)); st.append(c); };
+    s('Reading', p.v + ' · ' + t(p.min));
+    box.setAttribute('role', 'img'); box.setAttribute('aria-label', 'One stress reading: ' + p.v + ' at ' + t(p.min));
+    return [box, ax, st];
+  }
+  const x = m => (m - pts[0].min) / (pts[pts.length - 1].min - pts[0].min || 1) * W;
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + x(p.min).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ');
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-    ${[.25, .5, .75].map(f => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(0)}" y2="${(H * f).toFixed(0)}" stroke="rgba(244,244,237,.12)" stroke-dasharray="3 4"/>`).join('')}
-    <path d="${line} L${W},${H} L0,${H} Z" fill="${SIG.clarity}" opacity=".18"/><path d="${line}" fill="none" stroke="${SIG.clarity}" stroke-width="2.4" stroke-linejoin="round"/>
-    <circle cx="${x(lo.min).toFixed(1)}" cy="${y(lo.v).toFixed(1)}" r="5" fill="#f4f4ed" stroke="${SIG.clarity}" stroke-width="2"/></svg>`;
+    ${[.25, .5, .75].map(f => `<line x1="0" x2="${W}" y1="${(H * f).toFixed(0)}" y2="${(H * f).toFixed(0)}" stroke="var(--border)" stroke-dasharray="3 4"/>`).join('')}
+    <path d="${line}" fill="none" stroke="var(--primary-ink)" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="${x(lo.min).toFixed(1)}" cy="${y(lo.v).toFixed(1)}" r="5" fill="var(--surface)" stroke="var(--primary-ink)" stroke-width="2"/></svg>`;
   const ax = el('div', 'my-axis'); [0, 1 / 3, 2 / 3, 1].forEach(f => ax.append(el('span', null, t(pts[Math.round(f * (pts.length - 1))].min))));
   const st = el('div', 'my-tstats'), s = (k, v) => { const c = el('div'); c.append(el('span', null, k), el('b', null, v)); st.append(c); };
   s('Calmest', lo.v + ' · ' + t(lo.min)); s('Average', String(Math.round(meanOf(pts.map(p => p.v))))); s('Peak', hi.v + ' · ' + t(hi.min));
@@ -11738,74 +11794,92 @@ function stressChart(pts){
   return [box, ax, st];
 }
 const lastSync = () => DEMO.on ? 'Sample data' : WD.length ? 'WHOOP, ' + fmtShort(LASTW) : Object.keys(APPLE.days).length ? 'Apple Health' : '—';
+function detailAvg(days, val){ const a = avgOf(days, val); return a == null ? null : a; }
+function trainRow(d){
+  const C = typeof nsCtx === 'function' ? nsCtx() : null, cns = C && C.sc && C.sc.overview != null ? Math.round(C.sc.overview) : null;
+  const pl = dayPlan(d), lift = pl === 'full' ? 'full session today' : pl === 'easy' ? 'light lift today' : pl === 'rest' ? 'rest today' : 'no plan yet';
+  const b = el('button', 'my-train'); b.type = 'button';
+  b.append(el('b', null, 'Training readiness'), el('span', null, (cns == null ? 'CNS —' : 'CNS ' + cns) + ', ' + lift));
+  b.setAttribute('aria-label', 'Training readiness, ' + (cns == null ? 'CNS score unavailable' : 'CNS ' + cns) + ', ' + lift + '. Open CNS and strength');
+  b.onclick = () => setView(typeof deskOn === 'function' && deskOn() ? 'strength' : 'cns');
+  return card(null, b);
+}
 function renderDetail(){
   const box = $('detail'); if (!box) return;
   box.replaceChildren();
   if (S.view !== 'detail') return;
-  const d = S.sel, r = BYDATE[d], days = last7(), k = S.detail, sz = 180;
+  if (typeof BYDATE === 'undefined' || !DAYS) { box.append(card(null, el('p', 'my-stext', 'Loading this day…'))); return; }
+  const d = S.sel, r = BYDATE[d], days = last7cal(d), k = S.detail, sz = 180;
   if (!r) { box.append(card(null, el('p', 'my-stext', 'No data for this day. Pick another day on Today, or import a newer export in Connections.'))); return; }
   const top = causes(d)[0];
   if (k === 'readiness') {
     if (r.recovery == null) { box.append(card(null, el('p', 'my-stext', 'No readiness score for this day.'))); return; }
     const rg = rangeOf(d, x => BYDATE[x] && BYDATE[x].recovery), dl = rg ? r.recovery - rg[2] : null;
-    box.append(summary(sigRing(r.recovery / 100, String(r.recovery), PLAN_WORD[dayPlan(d)], SIG.readiness, sz), 'Readiness ' + r.recovery,
-      rg ? 'Usual ' + rg[0] + ' – ' + rg[1] : '', dl != null ? signed(dl) + ' vs usual' : '', dl != null && dl < -3 ? 'caution' : 'good',
-      (rg && r.recovery < rg[0] ? 'Below your usual range' + (top ? ', mostly because of ' + lc(top.t) + '. ' : '. ') : rg && r.recovery > rg[1] ? 'Above your usual range. ' : rg ? 'Inside your usual range. ' : '') + PLAN_ADVICE[dayPlan(d)]));
+    box.append(summary(sigRing(r.recovery / 100, String(r.recovery), PLAN_WORD[dayPlan(d)] || 'Readiness', 'var(--primary-ink)', sz), 'Readiness ' + r.recovery,
+      rg ? 'Usual ' + rg[0] + '–' + rg[1] : '', dl != null ? signed(dl) + ' vs usual' : '', dl != null && dl < -3 ? 'caution' : 'good',
+      (rg && r.recovery < rg[0] ? 'Below your usual range' + (top ? ', mostly because of ' + lc(top.t) + '. ' : '. ') : rg && r.recovery > rg[1] ? 'Above your usual range. ' : rg ? 'Inside your usual range. ' : '') + (PLAN_ADVICE[dayPlan(d)] || '')));
     if (top) box.append(noticed(top.fix || top.now, top.now + evOf(top)));
     const drv = drivers(d);
-    if (drv.length) box.append(headCard('What’s driving it', 'Estimated points vs usual', driverList(drv)));
-    box.append(headCard('Last 7 days', 'Avg ' + Math.round(avgOf(days, x => x.recovery)), bars(days, x => x.recovery, v => String(v), SIG.readiness)));
+    if (drv.length) box.append(headCard('What’s driving it', 'Points vs usual', driverList(drv)));
+    else box.append(card('What’s driving it', chartEmpty('Need a few earlier days to compare with your usual.')));
+    box.append(trainRow(d));
+    const avgR = detailAvg(days, x => x && x.recovery);
+    box.append(headCard('Last 7 days', avgR == null ? '' : 'Avg ' + Math.round(avgR), bars(days, x => x && x.recovery, v => String(v), 'var(--btn)')));
   }
   if (k === 'sleep') {
     if (r.asleep == null) { box.append(card(null, el('p', 'my-stext', 'No sleep recorded for this night.'))); return; }
     const u = usualOf(d, x => x.asleep), p = u ? Math.round(100 * r.asleep / u) : null, diff = u ? r.asleep - u : null;
-    box.append(summary(sigRing(u ? Math.min(1, r.asleep / u) : 0, hm(r.asleep).replace(/ 0(\d)m$/, ' $1m'), 'Asleep', SIG.sleep, sz), p != null ? p + '% of your usual' : hm(r.asleep) + ' asleep',
-      u ? 'Usual ' + hm(u) : '', diff != null && Math.abs(diff) >= 5 ? signedHm(diff) : '', diff != null && diff < -15 ? 'caution' : 'good', sleepText(d)));
+    box.append(summary(sigRing(u ? Math.min(1, r.asleep / u) : 0, hm(r.asleep), 'Time asleep', 'var(--slate)', sz), p != null ? p + '% of your usual' : hm(r.asleep) + ' asleep',
+      u ? 'Usual ' + hm(u) : '', diff != null && Math.abs(diff) >= 5 ? ((diff < 0 ? '−' : '+') + (Math.abs(diff) >= 60 ? hm(Math.abs(diff)) : Math.round(Math.abs(diff)) + 'm')) : '', diff != null && diff < -15 ? 'caution' : 'good', sleepText(d)));
     const sc = causes(d).find(c => /sleep|bedtime|night/i.test(c.t));
     if (sc) box.append(noticed(sc.fix || sc.now, sc.now + evOf(sc)));
-    const items = [['Last night', hm(r.asleep), SIG.sleep]];
+    const items = [['Last night', hm(r.asleep)]];
     if (u) items.push(['Your usual', hm(u)]);
-    if (r.deep != null) items.push(['Deep sleep', hm(r.deep), '#91d5b0']);
+    if (r.deep != null) items.push(['Deep sleep', hm(r.deep)]);
     if (r.bed != null) items.push(['Bedtime', h24(r.bed)]);
     items.push(['Last synced', lastSync()]);
     box.append(card('Details', rows(items)));
-    if (r.deep != null) {
-      const st = [['Awake', r.awake, '#D8A477'], ['REM', r.rem, '#A6B89A'], ['Light', r.light, '#8C9BAA'], ['Deep', r.deep, '#283E2E']].filter(x => x[1] != null);
+    if (r.deep != null || r.rem != null || r.light != null || r.awake != null) {
+      const st = [['Awake', r.awake, 'var(--warning)'], ['REM', r.rem, 'var(--slate)'], ['Light', r.light, 'var(--primary-hover)'], ['Deep', r.deep, 'var(--btn)']].filter(x => x[1] != null);
       const tot = st.reduce((a, x) => a + x[1], 0) || 1, bar = el('div', 'my-stages'), leg = el('div', 'my-legend');
       st.forEach(([n, m, c]) => { const i = el('i'); i.style.cssText = 'flex:' + (m / tot) + ' 1 0;background:' + c; bar.append(i); const l = el('div'); const sw = el('i'); sw.style.background = c; l.append(sw, el('span', null, n), el('b', null, hm(m).replace(/^0h /, ''))); leg.append(l); });
       bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', st.map(([n, m]) => n + ' ' + hm(m)).join(', '));
       const wake = r.bed != null ? h24(r.bed + (r.asleep + (r.awake || 0)) / 60) : null;
-      box.append(headCard('Sleep stages', r.bed != null ? h24(r.bed) + ' – ' + wake : '', bar, leg));
-    }
-    box.append(headCard('Last 7 nights', 'Avg ' + hm(avgOf(days, x => x.asleep)), bars(days, x => x.asleep, v => (v / 60).toFixed(1), SIG.sleep)));
+      box.append(headCard('Sleep stages', r.bed != null && wake ? h24(r.bed) + '–' + wake : '', bar, leg));
+    } else box.append(card('Sleep stages', chartEmpty('Sleep stages need a WHOOP or Apple Health night.')));
+    const avgS = detailAvg(days, x => x && x.asleep);
+    box.append(headCard('Last 7 nights', avgS == null ? '' : 'Avg ' + hm(avgS), bars(days, x => x && x.asleep, v => (v / 60).toFixed(1), 'var(--slate)')));
   }
   if (k === 'clarity') {
     const c = clarityOn(d); if (c == null) { box.append(card(null, el('p', 'my-stext', 'Mental clarity needs that night’s sleep and the morning’s HRV and resting heart rate.'))); return; }
     const rg = rangeOf(d, clarityOn), dl = rg ? c - rg[2] : null, st = stressOn(d);
-    box.append(summary(sigRing(c / 100, String(c), st != null ? stressWord(st) : 'Clarity', SIG.clarity, sz), 'Mental clarity ' + c,
-      rg ? 'Usual ' + rg[0] + ' – ' + rg[1] : '', dl != null ? signed(dl) + ' vs usual' : '', dl != null && dl < -3 ? 'caution' : 'good', clarityText(d)));
+    box.append(summary(sigRing(c / 100, String(c), st != null ? stressWord(st) : 'Clarity', 'var(--primary-ink)', sz), 'Mental clarity ' + c,
+      rg ? 'Usual ' + rg[0] + '–' + rg[1] : '', dl != null ? signed(dl) + ' vs usual' : '', dl != null && dl < -3 ? 'caution' : 'good', clarityText(d)));
     const s = stressOf(d), up = s && s.parts.find(p => p.v > .05);
     if (up) box.append(noticed(st < 34 ? 'Stress is calm. A short break before your first demanding task helps keep it there.' : 'Stress is up today. Short breaks and slow breathing help bring it down.', up.txt + '.'));
-    const items = [['Right now', String(c), SIG.clarity]];
+    const items = [['Right now', String(c)]];
     if (rg) items.push(['Your usual', String(Math.round(rg[2]))]);
     if (st != null) items.push(['Stress', st + ' · ' + stressWord(st)]);
     items.push(['Last synced', lastSync()]);
     box.append(card('Details', rows(items)));
     if (DEMO.on && DEMO.stressDay && d === TODAY) box.append(headCard('Stress through the day', '0–100', ...stressChart(DEMO.stressDay)));
-    box.append(headCard('Last 7 days', 'Avg ' + Math.round(avgOf(days, (x, dd) => clarityOn(dd))), bars(days, (x, dd) => clarityOn(dd), v => String(v), SIG.clarity)));
+    else box.append(card('Stress through the day', chartEmpty(DEMO.on ? 'Intraday stress is only in the sample day.' : 'WHOOP and Apple Health exports have no stress through the day.')));
+    const avgC = detailAvg(days, (x, dd) => clarityOn(dd));
+    box.append(headCard('Last 7 days', avgC == null ? '' : 'Avg ' + Math.round(avgC), bars(days, (x, dd) => clarityOn(dd), v => String(v), 'var(--primary-ink)')));
   }
   if (k === 'heart') {
     if (r.rhr == null) { box.append(card(null, el('p', 'my-stext', 'No resting heart rate for this day.'))); return; }
     const dd = r.rhr30 != null ? r.rhr - r.rhr30 : null;
-    box.append(summary(sigRing(clamp(r.rhr / 100, 0, 1), String(r.rhr), 'bpm', '#C47F72', sz), 'Resting heart rate ' + r.rhr,
+    box.append(summary(sigRing(clamp(r.rhr / 100, 0, 1), String(r.rhr), 'bpm', 'var(--warning)', sz), 'Resting heart rate ' + r.rhr,
       r.rhr30 != null ? 'Usual ' + Math.round(r.rhr30) + ' bpm' : '', dd != null ? signed(dd) + ' vs usual' : '', dd != null && dd >= 3 ? 'caution' : 'good',
       dd == null ? '' : Math.abs(dd) < 1 ? 'Right at your 30-day average.' : Math.abs(Math.round(dd)) + ' bpm ' + (dd > 0 ? 'above' : 'below') + ' your 30-day average.'));
-    const items = [['Resting heart rate', r.rhr + ' bpm', '#C47F72']];
+    const items = [['Resting heart rate', r.rhr + ' bpm']];
     if (r.hrv != null) items.push(['HRV', r.hrv + ' ms']);
     if (r.resp != null) items.push(['Respiratory rate', r.resp.toFixed(1) + ' rpm']);
     items.push(['Last synced', lastSync()]);
     box.append(card('Details', rows(items)));
-    box.append(headCard('Last 7 days', 'Avg ' + Math.round(avgOf(days, x => x.rhr)), bars(days, x => x.rhr, v => String(v), '#C47F72')));
+    const avgH = detailAvg(days, x => x && x.rhr);
+    box.append(headCard('Last 7 days', avgH == null ? '' : 'Avg ' + Math.round(avgH), bars(days, x => x && x.rhr, v => String(v), 'var(--warning)')));
   }
 }
 
@@ -15384,14 +15458,14 @@ function mbRecovery(){
   const take = mbCard('mb-take', hx('div', 'mb-takehead', hx('span', 'mb-tag', 'Myo’s take'), act), hx('p', 'mb-taketext', adv.text),
     adv.why.length ? hx('p', 'mb-hint', 'Based on ' + adv.why.join(', ') + '.') : null);
   const quad = hx('div', 'mb-grid2',
-    small('Sleep', ss, ss == null ? null : ss >= 85 ? 'b' : ss >= 70 ? 'g' : 'a', n ? hm(n.asleep) : '—', n ? (n.deep != null ? 'Deep ' + hm(n.deep) : n.src || '') : 'No sleep recorded', () => setView('physical')),
+    small('Sleep', ss, ss == null ? null : ss >= 85 ? 'b' : ss >= 70 ? 'g' : 'a', n ? hm(n.asleep) : '—', n ? (n.deep != null ? 'Deep ' + hm(n.deep) : n.src || '') : 'No sleep recorded', () => setView('detail', 'sleep')),
     small('CNS', cns, mbTone(cns), cns == null ? '—' : dkWord(cns), B ? 'Auto ' + dkN(B.s.auto) + ' · Motor ' + dkN(B.s.motor) : 'Needs HRV and sleep', () => setView('cns')),
     small('Training load', L.acwr == null ? null : clamp(L.acwr / 1.6 * 100, 0, 100), L.acwr == null ? null : L.word === 'Optimal' ? 'g' : L.word === 'High' ? 'r' : 'b', L.acwr == null ? '—' : L.acwr.toFixed(2), L.acwr == null ? 'Needs two weeks of strain' : L.word + ' · 7d / 28d', () => setView('training')),
     small('Fatigue', fat, fat == null ? null : fat < 34 ? 'g' : fat < 60 ? 'a' : 'r', fat == null ? '—' : fat < 34 ? 'Low' : fat < 60 ? 'Moderate' : 'High', fat == null ? 'Needs your recent training' : 'Estimate from training', () => setView('physical')));
   // the anatomical CNS explorer leads the tab: full width, no card around it (the 3D body lives on the Nervous system tab)
   const body3d = hx('div', 'mb-cnsx'); cnsxMount(body3d);
   well.remove();
-  return [mbHead('Recovery'), rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
+  return [mbHead('Recovery'), typeof weekStripNode === 'function' ? weekStripNode() : null, rrTabs(), typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, body3d, asStats(d, 'phone', {noKpis: true}), typeof mdPerfCard === 'function' ? mdPerfCard() : null, ns, mbNSCards()].filter(Boolean);
 }
 // ---------- Physical ----------
 function mbSpark(title, vals, fmt, tone, note){
@@ -16963,7 +17037,7 @@ function rxOverview(L, R){
     rxSrc('Physical: measured', 'Mental: self-reported')]);
   // Today and the nervous system on one page: the 3D explorer on the left, the recovery panel leading the right
   dkRescue(); cnsxMount(L);
-  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
+  rxPage(L, R, 'rx-overview', [typeof weekStripNode === 'function' ? weekStripNode() : null, typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
     rxSection('Nervous system', 'Spinal pathways, reaction time and autonomic balance · estimates'), ...rxNSParts(d),
     rxSection('Mental performance', 'Self-reported check-in and today’s card'), hx('div', 'rx-g2 fl-gpair', typeof flMind === 'function' ? flMind(d) : ment, flMental()), flInsight(d)], true);
 }
@@ -17557,7 +17631,7 @@ function asStats(d, surface, o){
     return b;
   };
   const kpis = hx('div', 'as-kpis',
-    kpi('Sleep', n ? hm(n.asleep) : null, '', slD == null ? null : signedHm(slD), asTone(slD == null || slD >= -15, slD >= -60), n ? (sl7 != null ? 'vs your 7-day average' : 'Measured') : 'No sleep recorded', () => setView('physical')),
+    kpi('Sleep', n ? hm(n.asleep) : null, '', slD == null ? null : signedHm(slD), asTone(slD == null || slD >= -15, slD >= -60), n ? (sl7 != null ? 'vs your 7-day average' : 'Measured') : 'No sleep recorded', () => setView('detail', 'sleep')),
     kpi('HRV', r && r.hrv != null ? String(r.hrv) : null, 'ms', hrvD == null ? null : signed(hrvD, '%'), asTone(hrvD == null || hrvD >= -5, hrvD >= -15), hrvD == null ? (r && r.hrv != null ? 'Measured' : 'Needs a night of HRV') : 'vs your 30-day average', () => setView('physical')),
     kpi('Resting HR', r && r.rhr != null ? String(r.rhr) : null, 'bpm', rhrD == null ? null : signed(rhrD), asTone(rhrD == null || rhrD <= 2, rhrD <= 5), rhrD == null ? (r && r.rhr != null ? 'Measured' : 'Needs resting HR') : 'bpm vs your 30-day average', () => setView('physical')),
     kpi('Stress', st == null ? null : String(st), '/100', st == null ? null : stressWord(st), asTone(st == null || st < 34, st < 67), st == null ? 'Needs HRV and resting HR' : 'Estimated from HRV and resting HR', () => setView('physical')));
@@ -17712,11 +17786,11 @@ function rpItems(d){
     {id: 'ready', label: 'Readiness', fill: rec, tone: tone3(rec), big: rec == null ? '—' : String(Math.round(rec)), unit: rec == null ? '' : '%',
       word: rec == null ? 'No score yet' : dkWord(rec),
       text: rec == null ? 'Readiness needs a night of sleep and the morning’s HRV and resting heart rate.' : asHeadline(rec) + '.' + (avg7 != null ? ' Your 7-day average is ' + Math.round(avg7) + '%.' : ''),
-      act: ['Open the breakdown', () => setView('perf')]},
+      act: ['Open readiness details', () => setView('detail', 'readiness')]},
     {id: 'sleep', label: 'Sleep', fill: n && n.need ? Math.min(100, n.asleep / n.need * 100) : null, tone: !n ? 'none' : slD == null || slD >= -15 ? 'good' : slD >= -60 ? 'warn' : 'low',
       big: n ? hm(n.asleep).replace(/ 00m$/, '') : '—', unit: '', sm: n ? (n.asleep / 60).toFixed(1) : null, smUnit: 'h', word: !n ? 'No data' : slD == null ? 'Measured' : slD >= -15 ? 'On track' : 'Short',
       text: !n ? 'No sleep recorded for last night.' : hm(n.asleep) + ' asleep' + (slD != null ? ', ' + signedHm(slD) + ' against your 7-day average' : '') + '.' + (n.need ? ' Your sleep need was ' + hm(n.need) + '.' : ''),
-      act: ['Open sleep & strain', () => setView('physical')]},
+      act: ['Open sleep details', () => setView('detail', 'sleep')]},
     {id: 'hrv', label: 'HRV', fill: hrvR == null ? null : Math.min(100, hrvR / 1.25 * 100), tone: hrvR == null ? 'none' : hrvR >= .95 ? 'good' : hrvR >= .85 ? 'warn' : 'low',
       big: r && r.hrv != null ? String(r.hrv) : '—', unit: r && r.hrv != null ? 'ms' : '', word: hrvR == null ? (r && r.hrv != null ? 'Measured' : 'No data') : hrvR >= 1 ? 'Above usual' : hrvR >= .95 ? 'Usual' : 'Below usual',
       text: r && r.hrv != null ? r.hrv + ' ms' + (hrvR != null ? ', ' + Math.abs(Math.round((hrvR - 1) * 100)) + '% ' + (hrvR >= 1 ? 'above' : 'below') + ' your 30-day average of ' + Math.round(r.hrv30) + ' ms.' : '.') + ' The ring is full at 25% above your average.' : 'Needs a night of HRV from your wearable.',
@@ -17724,7 +17798,11 @@ function rpItems(d){
     {id: 'stress', label: 'Stress', fill: st, tone: st == null ? 'none' : st < 34 ? 'good' : st < 67 ? 'warn' : 'low', big: st == null ? '—' : String(st), unit: st == null ? '' : '/100',
       word: st == null ? 'No data' : stressWord(st),
       text: st == null ? 'Stress needs HRV and resting heart rate.' : stressWord(st) + ' body stress, estimated from HRV and resting heart rate. It isn’t a measure of mood.',
-      act: ['Open sleep & strain', () => setView('physical')]},
+      act: ['Open mental clarity', () => setView('detail', 'clarity')]},
+    {id: 'clarity', label: 'Mental clarity', fill: clarityOn(d), tone: tone3(clarityOn(d)), big: clarityOn(d) == null ? '—' : String(clarityOn(d)), unit: clarityOn(d) == null ? '' : '/100',
+      word: clarityOn(d) == null ? 'No data' : (stressOn(d) != null ? stressWord(stressOn(d)) : 'Clarity'),
+      text: clarityOn(d) == null ? 'Mental clarity needs that night’s sleep and the morning’s HRV and resting heart rate.' : 'Mental clarity ' + clarityOn(d) + (stressOn(d) != null ? '. Stress is ' + stressWord(stressOn(d)).toLowerCase() + '.' : '.'),
+      act: ['Open mental clarity', () => setView('detail', 'clarity')]},
     {id: 'cns', label: 'Nervous system', fill: cns, tone: tone3(cns), big: cns == null ? '—' : String(Math.round(cns)), unit: cns == null ? '' : '%', word: dkWord(cns),
       text: cns == null ? 'The nervous system estimate needs that night’s sleep and HRV.' : 'Central nervous system readiness, estimated from sleep, HRV and your recent training.',
       act: ['Explore the nervous system', () => setView('cns')]}
@@ -17749,7 +17827,8 @@ function rpPanel(d){
       const b = hx('button', 'rp-ring rp-sm', hx('span', 'rp-dial', rpRing(x, 64), hx('span', 'rp-val', hx('b', null, x.sm || x.big), x.sm ? hx('small', null, x.smUnit) : x.unit && x.unit !== '/100' ? hx('small', null, x.unit) : null)), hx('span', 'rp-lab', x.label));
       b.type = 'button'; b.setAttribute('aria-label', x.label + ' ' + (x.big === '—' ? 'no data' : x.big + (x.unit ? ' ' + x.unit : '')) + '. Show'); b.onclick = () => go(k); return b;
     };
-    const big = hx('div', 'rp-ring rp-lg', hx('span', 'rp-dial', rpRing(it, 136), hx('span', 'rp-val', hx('b', null, it.big), it.unit ? hx('small', null, it.unit) : null)), hx('span', 'rp-lab', it.label));
+    const big = hx(it.act && /detail/.test(String(it.act[1])) ? 'button' : 'div', 'rp-ring rp-lg', hx('span', 'rp-dial', rpRing(it, 136), hx('span', 'rp-val', hx('b', null, it.big), it.unit ? hx('small', null, it.unit) : null)), hx('span', 'rp-lab', it.label));
+    if (big.tagName === 'BUTTON') { big.type = 'button'; big.setAttribute('aria-label', it.label + ' ' + (it.big === '—' ? 'no data' : it.big) + '. Open details'); big.onclick = it.act[1]; }
     const chev = (k, lab, cls) => { const b = hx('button', 'rp-chev ' + cls); b.type = 'button'; b.setAttribute('aria-label', lab); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>'; b.onclick = () => go(k); return b; };
     const row = hx('div', 'rp-row' + (dir ? ' rp-in-' + (dir > 0 ? 'next' : 'prev') : ''), chev(-1, 'Previous: ' + prev.label, 'rp-back'), small(prev, -1), big, small(next, 1), chev(1, 'Next: ' + next.label, 'rp-fwd'));
     const dots = hx('div', 'rp-dots', ...items.map((x, k) => el('i', k === i ? 'on' : ''))); dots.setAttribute('aria-hidden', 'true');
@@ -17775,6 +17854,7 @@ function rpSeries(id, ds){
   if (id === 'sleep') return ds.map(x => { const q = nightData(x); return q ? q.asleep / 60 : null; });
   if (id === 'hrv') return ds.map(x => BYDATE[x] && BYDATE[x].hrv != null ? BYDATE[x].hrv : null);
   if (id === 'stress') return ds.map(x => stressOn(x));
+  if (id === 'clarity') return ds.map(x => clarityOn(x));
   return ds.map(x => { const v = ['brain', 'cervical', 'thoracic', 'lumbar'].map(k => rxRegion(k, x)).filter(y => y != null); return v.length ? v.reduce((s, y) => s + y, 0) / v.length : null; });
 }
 function rpSpark(vals, ds, color, label){
@@ -17815,6 +17895,11 @@ function rpDetail(d, it){
     rows = [['This morning', cur], ['30-day average', r && r.hrv30 ? Math.round(r.hrv30) + ' ms' : '—'], ['Difference', r && r.hrv != null && r.hrv30 ? signed(100 * (r.hrv / r.hrv30 - 1), '%') : '—'], ['Measured', src ? 'via ' + src : '—']];
     means = r && r.hrv != null ? 'HRV is the small variation between heartbeats. Higher than your own usual often lines up with good recovery; lower can follow hard training, short sleep, alcohol or illness. Compare it only with your own average, not other people’s.' : 'HRV needs a night of data from your wearable.';
     todo = tone === 'good' ? ['A good day for planned hard work', 'Keep recovery habits that got you here'] : ['Keep intensity moderate today', 'Prioritise sleep and hydration', 'If it stays low for several days, ease your training load'];
+  } else if (it.id === 'clarity') {
+    const c = clarityOn(d), st = stressOn(d);
+    rows = [['Today', cur], ['Usual', rangeOf(d, clarityOn) ? String(Math.round(rangeOf(d, clarityOn)[2])) : '—'], ['Stress', st == null ? '—' : st + ' · ' + stressWord(st)], ['From', 'Sleep, HRV, resting HR']];
+    means = c == null ? 'Mental clarity needs that night’s sleep and the morning’s HRV and resting heart rate.' : clarityText(d);
+    todo = ['Open the mental clarity page for the full breakdown'];
   } else if (it.id === 'stress') {
     const st = stressOn(d);
     rows = [['Today', cur], ['Level', st == null ? '—' : stressWord(st)], ['Resting HR', r && r.rhr != null ? r.rhr + ' bpm' : '—'], ['Estimated from', 'HRV and resting HR']];
@@ -19097,6 +19182,10 @@ if (typeof rxPage === 'function') {
   const mrPrevPage = rxPage;
   rxPage = function(L, R, cls, kids, keepLeft){
     if (cls === 'rx-overview' && Array.isArray(kids)) kids = [moodRow(true)].concat(kids);
+    if (cls === 'rx-overview' && Array.isArray(kids)) {
+      const i = kids.findIndex(n => n && n.classList && n.classList.contains('wk-glass'));
+      if (i > 0) { const strip = kids.splice(i, 1)[0]; kids.unshift(strip); }
+    }
     return mrPrevPage(L, R, cls, kids, keepLeft);
   };
 }
@@ -19473,6 +19562,15 @@ if (typeof mbRecovery === 'function') {
   mbRecovery = function(){
     const p = pxPrevRec(), rec = p.findIndex(n => n && n.classList && n.classList.contains('mb-hero-rec'));
     p.splice(rec > -1 ? rec + 1 : Math.min(2, p.length), 0, pxRecoveryList());
+    return p;
+  };
+}
+if (typeof mbRecovery === 'function') {
+  const wkPrevRec = mbRecovery;
+  mbRecovery = function(){
+    const p = wkPrevRec();
+    const i = p.findIndex(n => n && n.classList && n.classList.contains('wk-glass'));
+    if (i > 0) { const strip = p.splice(i, 1)[0]; const head = p.findIndex(n => n && n.matches && n.matches('header, .mb-head, .px-head')); p.splice(head > -1 ? head + 1 : 0, 0, strip); }
     return p;
   };
 }
@@ -19913,7 +20011,7 @@ function myoRunner(){
   }
   function start(){
     if (root) return;
-    try { if (S.view !== 'overview') setView('overview'); } catch (e) {}
+    try { if (S.view !== 'overview' && S.view !== 'detail') setView('overview'); } catch (e) {}
     lastFocus = document.activeElement; i = 0; hole = {a: null, b: null};
     build(); document.body.classList.add('mt-open');
     void root.offsetWidth; root.classList.add('on'); go(0);
@@ -19933,6 +20031,7 @@ function myoRunner(){
   function seen(){ try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function auto(){
     if (seen() || new URLSearchParams(location.search).has('no-tour')) return;
+    if (S.view === 'detail') return;
     // wait for the intro, sign-in or any open dialog to be gone
     const busy = () => document.body.classList.contains('ob-open') || document.querySelector('dialog[open]');
     let tries = 0;
