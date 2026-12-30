@@ -101,7 +101,27 @@
    * opts.art(id)  image url for a card
    * opts.key      filter key, so each filter keeps its own shuffled order
    */
-  function mount(opts) {
+  // Visible deck copy, kept short: a title for the front, one line and one reason for the back.
+// Screen readers still get the full statement, reasoning and exercise from the card data.
+const COPY = {"c1":{"title":"Trust your record","line":"Confidence is a record, not a mood.","why":"Belief grows from proof you have done hard things before."},
+  "c2":{"title":"Rehearse the rep","line":"Picture the rep you want.","why":"Mental rehearsal makes the real attempt feel familiar."},
+  "d1":{"title":"Decide once","line":"Decide once, not every morning.","why":"An if-then plan removes the daily negotiation."},
+  "d2":{"title":"Boring sets win","line":"Boring sets build big totals.","why":"Control the process today, and the outcome follows."},
+  "f1":{"title":"One cue","line":"One cue per rep.","why":"Under heavy load, one simple cue beats a checklist."},
+  "f2":{"title":"Next set only","line":"Leave the last set on the platform.","why":"Replaying a miss keeps your attention in the past."},
+  "r1":{"title":"Misses are data","line":"A missed lift is data, not a verdict.","why":"Specific, temporary explanations keep you coming back."},
+  "r2":{"title":"Bad days count","line":"Bad days still count.","why":"A lighter session keeps the habit alive."},
+  "m1":{"title":"Nerves mean ready","line":"Nerves are your body getting ready.","why":"Calling it excitement helps more than trying to calm down."},
+  "m2":{"title":"Same routine","line":"Same routine, every attempt.","why":"A fixed routine keeps attention on what you control."},
+  "x1":{"title":"Name the worst case","line":"The worst case is usually a missed rep.","why":"Naming the realistic worst case shrinks the fear."},
+  "x2":{"title":"Small steps up","line":"Approach the weight in small steps.","why":"Fear of a number fades with contact just below it."},
+  "s1":{"title":"Just show up","line":"Show up, then decide how hard.","why":"Turning up builds the habit, and intensity can flex."},
+  "s2":{"title":"Track the streak","line":"Track the streak you control.","why":"Logging what you did keeps the habit going."},
+  "b1":{"title":"Coach yourself","line":"Talk to yourself like a good coach.","why":"Short, specific instructions beat vague encouragement."},
+  "b2":{"title":"You have done harder","line":"You have already done harder things.","why":"Linking to past challenges raises belief in this one."}};
+const copyOf = (card) => COPY[card.id] || { title: card.say, line: card.say, why: card.apply };
+
+function mount(opts) {
     const list0 = opts.list.slice();
     const sig = String(opts.key || 'all') + ':' + list0.length;
     const byId = new Map(list0.map((c) => [c.id, c]));
@@ -147,7 +167,7 @@
       img.src = opts.art(card.id);
       art.append(img);
       const txt = h('div', 'mdeck-txt', null);
-      txt.append(h('p', 'mdeck-cat', catName(card.cat)), h('h3', 'mdeck-say', card.say));
+      txt.append(h('h3', 'mdeck-say', copyOf(card).title));
       front.append(art, txt);
 
       const back = h('div', 'mdeck-face mdeck-back');
@@ -159,20 +179,13 @@
       };
       const acts = h('div', 'mdeck-acts');
       acts.append(
-        tog('save', saved ? 'Saved' : 'Save card', saved, () => opts.toggle(st.fav, card.id)),
+        tog('save', saved ? 'Saved' : 'Save', saved, () => opts.toggle(st.fav, card.id)),
         tog('done', doneToday ? 'Done today' : 'Mark done', doneToday, () => {
           st.done[card.id] = doneToday ? done.filter((x) => x !== opts.today) : done.concat(opts.today).slice(-60);
           opts.save();
         }));
-      const tryBox = h('div', 'mdeck-try');
-      tryBox.append(h('p', 'mdeck-k', 'Try this'), h('p', 'mdeck-v', card.ex));
-      back.append(
-        h('p', 'mdeck-concept', card.concept),
-        h('p', 'mdeck-k', 'Why it matters'),
-        h('p', 'mdeck-v', card.apply),
-        tryBox,
-        acts);
-      if (done.length) back.append(h('p', 'mdeck-count', 'Done ' + done.length + (done.length === 1 ? ' time' : ' times')));
+      const cp = copyOf(card);
+      back.append(h('p', 'mdeck-line', cp.line), h('p', 'mdeck-why', cp.why), acts);
       inner.append(front, back);
       rf.append(inner);
       el.append(rf);
@@ -192,7 +205,7 @@
     pos.append(num, track);
     ctl.append(prev, pos, next);
     const foot = h('div', 'mdeck-foot');
-    const hint = h('p', 'mdeck-hint', coarse() ? 'Tap the card to flip it. Long-press the deck or shake your phone to shuffle.' : 'Click the card to flip it. Press and hold the deck to shuffle. Arrow keys move, Enter flips.');
+    const hint = h('p', 'mdeck-hint', coarse() ? 'Tap to flip. Hold to shuffle.' : 'Click to flip. Hold to shuffle.');
     const shufBtn = h('button', 'mdeck-shuffle'); shufBtn.type = 'button'; shufBtn.append(icon('shuffle'), document.createTextNode('Shuffle'));
     foot.append(hint, shufBtn);
     root.append(stage, ctl, foot, live);
@@ -283,7 +296,7 @@
       pressD = null;
       place(false);
       const cur = current();
-      say(flipped ? 'Back of the card. Why it matters: ' + cur.apply : 'Front of the card. ' + cur.say);
+      say(flipped ? 'Back of the card. ' + cur.say + ' Why it matters: ' + cur.apply + ' Try this: ' + cur.ex + ((st.done[cur.id] || []).length ? ' Done ' + st.done[cur.id].length + ' times.' : '') : 'Front of the card. ' + copyOf(cur).title + '. ' + cur.say);
     }
     function shuffleOrder() {
       const a = order.slice();

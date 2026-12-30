@@ -54,3 +54,19 @@ test('Mindset rows open app views instead of Devices', () => {
   assert.match(fig, /A\(\)\.openMind/);
   assert.match(app, /openMind\(tab\)/);
 });
+
+test('visible deck copy stays short', () => {
+  const m = js.match(/const COPY = (\{[\s\S]*?\});\n/);
+  assert.ok(m, 'COPY map present');
+  const copy = JSON.parse(m[1]);
+  const words = (s) => s.trim().split(/\s+/).length;
+  assert.equal(Object.keys(copy).length, 16);
+  for (const [id, c] of Object.entries(copy)) {
+    assert.ok(words(c.title) >= 2 && words(c.title) <= 4, id + ' title is 2 to 4 words');
+    assert.ok(words(c.why) <= 12, id + ' why is 12 words or fewer');
+    assert.doesNotMatch(c.title + c.line + c.why, /\u2014|quiet/i);
+  }
+  assert.doesNotMatch(js, /'Try this'|'Why it matters'|mdeck-cat/);
+  assert.match(js, /'Tap to flip\. Hold to shuffle\.'/);
+  assert.match(js, /Why it matters: ' \+ cur\.apply/, 'screen readers still get the full reasoning');
+});

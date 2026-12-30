@@ -988,7 +988,7 @@
     const cards = el('button', 'fg-item plain');
     cards.type = 'button';
     cards.append(el('div'), el('span', null, '›'));
-    cards.firstChild.append(el('b', null, 'Motivation cards'), el('span', null, 'Flip one idea to take into today’s session'));
+    cards.firstChild.append(el('b', null, 'Motivation cards'), el('span', null, 'One idea for today’s session'));
     cards.onclick = () => openLegacy('mind:cards', 'mind');
     const breath = el('button', 'fg-item plain');
     breath.type = 'button';
