@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 
 const files = [
-  'app.html', 'waitlist.html', 'privacy.html', 'terms.html', 'accessibility.html', 'prd.html',
+  'app.html', 'waitlist.html', 'invite.html', 'privacy.html', 'terms.html', 'accessibility.html', 'prd.html',
   'config.js', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml',
 ];
 const dirs = ['assets', 'src', 'models', 'data'];
