@@ -22,6 +22,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="src/figma.css">
+<link rel="stylesheet" href="src/fg-deck.css">
 <style>#desk[data-p="you"] .dk-grid{align-items:start;max-width:1320px;margin-inline:auto;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr)}
 #desk[data-p="you"] :is(.dk-l,.dk-r)>*{flex:none;min-height:0}
 #desk[data-p="you"] :is(.dk-l,.dk-r){gap:14px!important}
@@ -19372,6 +19373,21 @@ if (typeof mcCard === 'function') {
   };
 }
 
+/* ---------- 3b. fanned deck: src/fg-deck.js draws the cards; this hands it the data ---------- */
+// Falls back to the single flip card above when the deck script is missing or the filter is empty.
+if (typeof mcDeck === 'function') {
+  const pxFlatDeck = mcDeck;
+  mcDeck = function(){
+    const parts = pxFlatDeck(), D = window.MyoDeck, list = mcList();
+    if (!D || typeof D.mount !== 'function' || !list.length) return parts;
+    const stage = parts.find(n => n && n.classList && n.classList.contains('mc-stage'));
+    const nav = parts.find(n => n && n.classList && n.classList.contains('mc-nav'));
+    const deck = D.mount({list, cats: MC_CATS, state: MCS, today: TODAY, key: MCS.cat, save: mcSave, toggle: mcToggle, rerender: renderAll,
+      art: id => 'assets/myo/deck/' + id + '.webp'});
+    return parts.filter(n => n !== nav).map(n => n === stage ? deck : n);
+  };
+}
+
 /* ---------- 4. exercises that open a detail screen ---------- */
 // warm-ups and recovery mobility: general, gentle movement written for Myo. Each step is [what to do, seconds].
 const PX_MOVES = [
@@ -20299,6 +20315,8 @@ window.MyoApp = {
   get APPLE() { return APPLE; },
   get INS() { return INS; },
   get IMPORT() { return IMPORT; },
+  // opens the Mindset screen on one tab (today, cards, prep, library, journal, insights); desktop has its own Cards page
+  openMind(tab){ if (tab && typeof MD !== 'undefined') { MD.tab = tab; MD.ex = null; } setView(tab === 'cards' && typeof deskOn === 'function' && deskOn() ? 'mcards' : 'mind'); },
   setView, renderAll, nightData, clarityOn, stressOn, hm, addDays, dayPlan, mdCheck, mdRows, openPage, setDemo,
   msAdd, msPatch, h24, stressWord, clock, coachSend, addLog, logPlanned, actsRows, actsDone, workOn, calDay,
   usualOf, rangeOf, readinessText, sleepText, clarityText, PLAN_WORD, PLAN_ADVICE,
@@ -20811,5 +20829,6 @@ window.MyoApp = {
 <script src="src/figma-rings.js"></script>
 <script src="src/fg-motion.js"></script>
 <script src="src/figma.js"></script>
+<script src="src/fg-deck.js"></script>
 </body>
 </html>

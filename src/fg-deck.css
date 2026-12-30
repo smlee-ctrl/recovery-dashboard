@@ -1,0 +1,85 @@
+/* Myo motivation cards: fanned deck (src/fg-deck.js). Tokens come from figma.css.
+   Cards 16px corners, controls 8px, white surfaces, sage accent. No glow, no pills. */
+.mdeck { display: grid; gap: 12px; margin-inline: calc(var(--sp-page, 16px) * -1); min-width: 0; }
+.mdeck-stage {
+  position: relative; height: var(--stage-h, 460px); overflow: hidden; overflow: clip;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; outline: none; border-radius: var(--r-card, 16px);
+}
+.mdeck-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--fg-sage, #5f7553); }
+.mdeck-fan { position: absolute; inset: 0; }
+.mdeck-card {
+  position: absolute; left: 50%; top: 48px; width: var(--cw, 240px); height: var(--ch, 340px);
+  margin-left: calc(var(--cw, 240px) / -2); transform-origin: 50% 50%; perspective: 1400px;
+  transition: transform .95s var(--mdeck-spring, cubic-bezier(.3, 1.35, .45, 1)), opacity .4s ease;
+  will-change: transform; cursor: pointer;
+}
+.mdeck.is-entering .mdeck-card { transition-duration: 1.2s, .5s; }
+.mdeck.no-anim .mdeck-card, .mdeck.no-anim .mdeck-inner, .mdeck-stage.is-dragging .mdeck-card { transition: none !important; }
+.mdeck-card.is-off { pointer-events: none; }
+.mdeck-stage.is-shuffling .mdeck-card { cursor: default; transition-duration: .5s, .3s; transition-timing-function: var(--mdeck-spring-soft, cubic-bezier(.3, 1.2, .45, 1)), ease; }
+.mdeck-rf, .mdeck-inner { position: absolute; inset: 0; }
+.mdeck-inner { transform-style: preserve-3d; transition: transform .8s var(--mdeck-spring-soft, cubic-bezier(.3, 1.25, .45, 1)); }
+.mdeck-card.is-flipped .mdeck-inner { transform: rotateY(180deg); }
+.mdeck-face {
+  position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border-radius: var(--r-card, 16px);
+  background: var(--fg-card, #fff); border: 1px solid var(--fg-line, #e6e6e8);
+  box-shadow: 0 1px 2px rgba(36, 37, 34, .05), 0 12px 28px rgba(36, 37, 34, .10);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.mdeck-card.is-centre .mdeck-face { box-shadow: 0 1px 2px rgba(36, 37, 34, .06), 0 18px 40px rgba(36, 37, 34, .14); }
+.mdeck-front { display: flex; flex-direction: column; }
+.mdeck-art { flex: 0 0 auto; height: calc(var(--cw, 240px) * .98); background: var(--fg-sage-soft, #e9efe5); }
+.mdeck-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; pointer-events: none; -webkit-user-drag: none; }
+.mdeck-txt { display: grid; gap: 4px; align-content: start; padding: 12px 16px 16px; }
+.mdeck-cat { margin: 0; font: var(--t-label, 500 12px/16px "Manrope", sans-serif); color: var(--fg-muted, #777873); }
+.mdeck-say { margin: 0; font: 500 18px/23px var(--fg-display, "Outfit", sans-serif); letter-spacing: -.01em; color: var(--fg-ink, #242522); text-wrap: balance; }
+.mdeck-back { transform: rotateY(180deg); display: flex; flex-direction: column; gap: 8px; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+.mdeck-concept { margin: 0; font: var(--t-label-strong, 600 12px/16px "Manrope", sans-serif); color: var(--fg-sage, #5f7553); }
+.mdeck-k { margin: 0; font: var(--t-label, 500 12px/16px "Manrope", sans-serif); color: var(--fg-muted, #777873); }
+.mdeck-v { margin: 0; font: 400 13px/19px var(--fg-sans, "Manrope", sans-serif); color: var(--fg-ink, #242522); }
+.mdeck-try { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-ctl, 8px); background: var(--fg-well, #f4f4f5); }
+.mdeck-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.mdeck-btn {
+  height: 32px; padding: 0 12px; border-radius: var(--r-ctl, 8px); border: 1px solid var(--fg-line, #e6e6e8);
+  background: #fff; color: var(--fg-ink, #242522); font: var(--t-label-strong, 600 12px/16px "Manrope", sans-serif); cursor: pointer;
+}
+.mdeck-btn[aria-pressed="true"] { background: var(--fg-sage-soft, #e9efe5); border-color: transparent; color: var(--fg-sage-ink, #3f5338); }
+.mdeck-btn:focus-visible, .mdeck-arrow:focus-visible, .mdeck-shuffle:focus-visible { outline: 2px solid var(--fg-sage, #5f7553); outline-offset: 2px; }
+.mdeck-count { margin: 0; font: var(--t-meta, 400 12px/17px "Manrope", sans-serif); color: var(--fg-muted, #777873); }
+
+.mdeck-ctl { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 12px; padding-inline: var(--sp-page, 16px); }
+.mdeck-arrow {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: var(--r-ctl, 8px);
+  border: 1px solid var(--fg-line, #e6e6e8); background: #fff; color: var(--fg-ink, #242522); cursor: pointer;
+}
+.mdeck-arrow svg { width: 18px; height: 18px; }
+.mdeck-arrow:active, .mdeck-shuffle:active { transform: scale(.97); }
+.mdeck-pos { display: grid; justify-items: center; gap: 6px; }
+.mdeck-n { margin: 0; font: var(--t-label-strong, 600 12px/16px "Manrope", sans-serif); color: var(--fg-ink, #242522); font-variant-numeric: tabular-nums; }
+.mdeck-track { display: block; width: 100%; max-width: 180px; height: 3px; border-radius: 2px; background: var(--fg-line, #e6e6e8); overflow: hidden; }
+.mdeck-fill { display: block; height: 100%; border-radius: 2px; background: var(--fg-sage, #5f7553); transition: width .45s cubic-bezier(.2, .9, .25, 1); }
+.mdeck-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-inline: var(--sp-page, 16px); }
+.mdeck-hint { margin: 0; font: var(--t-meta, 400 12px/17px "Manrope", sans-serif); color: var(--fg-muted, #777873); }
+.mdeck-shuffle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
+  border: 0; border-radius: var(--r-ctl, 8px); background: var(--fg-sage, #5f7553); color: #fff;
+  font: var(--t-body-strong, 600 14px/20px "Manrope", sans-serif); cursor: pointer;
+}
+.mdeck-shuffle svg { width: 18px; height: 18px; }
+.mdeck-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* desktop: the deck sits in its column without bleeding past it */
+body.fg-desk .mdeck, .rx-cards .mdeck { margin-inline: 0; }
+body.fg-desk .mdeck-ctl, body.fg-desk .mdeck-foot { padding-inline: 0; }
+@media (min-width: 900px) { .mdeck { margin-inline: 0; } .mdeck-ctl, .mdeck-foot { padding-inline: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mdeck-card { transition: opacity .2s ease; }
+  .mdeck-inner, .mdeck-card.is-flipped .mdeck-inner { transform: none; transition: none; }
+  .mdeck-back { transform: none; opacity: 0; transition: opacity .2s ease; }
+  .mdeck-front { transition: opacity .2s ease; }
+  .mdeck-card.is-flipped .mdeck-back { opacity: 1; }
+  .mdeck-card.is-flipped .mdeck-front { opacity: 0; }
+  .mdeck-fill { transition: none; }
+}
