@@ -119,8 +119,34 @@
       ], { duration: 560, easing: SPRING }).currentTime = lag;
     }
     if (opt.drag && !box._lensDrag) bindDrag(box, opt, lensEl);
+    box._lensOpt = opt;
+    if (window.ResizeObserver && !box._lensRO) {
+      box._lensW = box.clientWidth;
+      box._lensRO = new ResizeObserver(() => { if (Math.abs(box.clientWidth - box._lensW) >= 1) { box._lensW = box.clientWidth; relens(box); } });
+      box._lensRO.observe(box);
+    }
     return lensEl;
   }
+  // Resizes and orientation changes move the items under a lens. Snap it back onto the selected item with no animation.
+  function relens(box) {
+    const o = box._lensOpt; if (!o) return;
+    const a = box.querySelector(o.active), l = box.querySelector(':scope > .fg-lens');
+    if (!a || !l) return;
+    if (l.getAnimations) l.getAnimations().forEach((x) => x.cancel());
+    const s = spotOf(a, box);
+    place(l, s, o.kind || 'glass');
+    spots.set(o.key, s);
+  }
+  let rzFrame = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(rzFrame);
+    rzFrame = requestAnimationFrame(() => {
+      document.querySelectorAll('.has-lens').forEach(relens);
+      // Rolling digits are sized in em and moved in %, so they follow the new type size; finish any roll still running.
+      document.querySelectorAll('.odo-strip').forEach((s) => { if (s.style.transition) { s.style.transition = 'none'; void s.offsetWidth; s.style.transition = ''; } });
+      topbar();
+    });
+  });
   // Press and drag: the lens squeezes under your finger, follows it, and lands on the item you let go over.
   function bindDrag(box, opt, lensEl0) {
     box._lensDrag = true;

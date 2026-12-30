@@ -696,10 +696,6 @@ body.fg-desk .fg-item:not(:has(+ .fg-item)) { margin-bottom: var(--dk-gap); }
 body.fg-desk .fg-item.today { box-shadow: inset 0 0 0 1.5px var(--fg-sage); border-color: transparent; }
 body.fg-desk .fg-tabs { width: 420px; }
 body.fg-desk .fg-seg { justify-content: flex-start; gap: 32px; }
-body.fg-desk.fg-cols .fg-page { columns: 2; column-gap: var(--dk-gap); }
-body.fg-desk.fg-cols .fg-page > *, body.fg-desk.fg-cols .fg-page :is(.fg-card, .fg-item, .fg-sec) { break-inside: avoid; }
-body.fg-desk.fg-cols .fg-page > :is(.fg-week, .fg-banner, .fg-seg, .fg-figure, .fg-span) { column-span: all; }
-body.fg-desk.fg-cols .fg-page > div:not([class]) { display: contents; }
 body.fg-desk.fg-narrow .fg-page { max-width: 640px; margin: 0 auto; }
 body.fg-desk.fg-narrow .fg-topbar { max-width: 640px; margin-left: auto; margin-right: auto; }
 body.fg-desk.fg-narrow .fg-topbar.is-stuck { max-width: none; margin-left: -24px; margin-right: -24px; }
@@ -765,11 +761,86 @@ body.fg-desk .fg-sidebar {
 .fg-side-item:focus-visible, .fg-side-acct:focus-visible, .fg-side-brand:focus-visible { outline: 2px solid var(--fg-sage); outline-offset: 2px; }
 
 /* main area sits right of the sidebar: 12 + 240 + 16 = 268 px, 1160 px wide at 1440 */
-body.fg-desk .fg-shell { margin-left: 268px; margin-right: auto; width: min(calc(100% - 280px), var(--dk-main)); padding-bottom: 48px; }
-body.fg-desk .fg-sky { left: 268px; transform: none; width: 480px; -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
+body.fg-desk .fg-shell { margin-left: max(268px, calc(268px + (100% - 280px - var(--dk-main)) / 2)); margin-right: auto; width: min(calc(100% - 280px), var(--dk-main)); padding-bottom: 48px; }
+body.fg-desk .fg-sky { left: max(268px, calc(268px + (100% - 280px - var(--dk-main)) / 2)); transform: none; width: 480px; -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
 body.fg-desk .fg-topbar.is-stuck { margin-left: -16px; margin-right: -12px; padding-left: 16px; padding-right: 12px; }
 body.fg-desk.fg-narrow .fg-topbar.is-stuck { margin-left: -16px; margin-right: -12px; max-width: none; }
 body.fg-desk .fg-herorow { grid-template-columns: minmax(0, 1fr) 128px; max-width: 760px; }
 body.fg-desk .fg-herorow .fg-figure.sm { width: 128px; height: 168px; }
 body.fg-desk .fg-p-you .fg-navh, body.fg-desk .fg-navh { max-width: none; }
 @media (prefers-reduced-motion: reduce) { .fg-side-item { transition: none; } }
+
+
+/* ================= Responsiveness =================
+   phone < 600: fluid single column, bottom dock
+   tablet 600-899: 768 px max shell, 24 px page margin, dock; two columns once the content box is 660 px or wider
+   desktop >= 900: sidebar (see above), 1160 px main centred in the space right of the sidebar, two columns from 660 px of content */
+
+/* fluid shell: the 393 px phone column no longer floats in white on wider phones and tablets */
+.fg-shell {
+  width: 100%;
+  container: shell / inline-size;
+  padding-left: max(var(--sp-page), env(safe-area-inset-left));
+  padding-right: max(var(--sp-page), env(safe-area-inset-right));
+  padding-bottom: calc(var(--fg-tab) + 40px + env(safe-area-inset-bottom));
+}
+.fg-sky { width: 100%; }
+.fg-topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+.fg-tabs { bottom: calc(8px + env(safe-area-inset-bottom)); }
+body.fg-checkin .fg-shell { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+
+@media (min-width: 600px) and (max-width: 899.98px) {
+  #fgRoot { --sp-page: 24px; }
+  .fg-shell { width: min(100%, 768px); }
+  .fg-sky { width: 100%; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  body.fg-narrow .fg-page { max-width: 640px; margin-left: auto; margin-right: auto; }
+  body.fg-narrow .fg-topbar { padding-left: max(var(--sp-page), calc((100% - 640px) / 2 + var(--sp-page))); padding-right: max(var(--sp-page), calc((100% - 640px) / 2 + var(--sp-page))); }
+}
+
+/* two columns only when there is room for two readable cards (about 324 px each) */
+@container shell (min-width: 660px) {
+  body.fg-cols .fg-page { columns: 2; column-gap: var(--dk-gap); }
+  body.fg-cols .fg-page > *, body.fg-cols .fg-page :is(.fg-card, .fg-item, .fg-sec) { break-inside: avoid; }
+  body.fg-cols .fg-page > :is(.fg-week, .fg-banner, .fg-seg, .fg-figure, .fg-span, .fg-herorow) { column-span: all; }
+  body.fg-cols .fg-page > div:not([class]) { display: contents; }
+}
+
+/* readiness rings: keep the Figma 327 px composition and scale it down on narrow cards instead of clipping it */
+.fg-ready { container: ready / inline-size; }
+.fg-rings { width: 327px; max-width: none; margin: 14px 0 0 calc(50% - 163.5px); transform-origin: 50% 0; }
+@container ready (max-width: 292px) { .fg-rings { transform: scale(0.88); margin-bottom: -19px; } }
+@container ready (max-width: 262px) { .fg-rings { transform: scale(0.8); margin-bottom: -31px; } }
+
+/* desktop sidebar: the account row always stays in view; the page list scrolls on short windows */
+body.fg-desk .fg-sidebar { overflow: hidden; left: max(12px, env(safe-area-inset-left)); }
+.fg-side-brand, .fg-side-acct { flex: none; }
+.fg-side-list { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+@media (min-width: 900px) and (max-height: 820px) {
+  .fg-side-brand { min-height: 60px; padding: 14px 6px 10px; }
+  .fg-side-item { height: 30px; }
+  .fg-side-sub { padding: 0 0 4px 32px; }
+  .fg-side-rule { margin: 6px 6px 4px; }
+  .fg-side-acct { min-height: 50px; padding: 8px; }
+}
+
+/* landscape phones: a shorter dock so content keeps most of the 390 px height */
+@media (max-width: 899.98px) and (max-height: 500px) and (orientation: landscape) {
+  #fgRoot { --fg-tab: 64px; }
+  .fg-tab { min-height: 44px; }
+  .fg-tabbar { padding: 4px; }
+}
+
+/* touch targets: at least 44 x 44 px on phones and tablets without changing how the controls look */
+@media (max-width: 899.98px) {
+  :is(#fgRoot, .fg-sheet) :is(.fg-ready-info, .fg-link, .fg-iconbtn, .fg-btn, .fg-toggle) { position: relative; }
+  :is(#fgRoot, .fg-sheet) :is(.fg-ready-info, .fg-ring-nav, .fg-link, .fg-iconbtn, .fg-btn, .fg-toggle)::after {
+    content: ""; position: absolute;
+    top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px));
+    left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px));
+  }
+  .fg-seg button { flex: none; min-height: 44px; padding-top: 12px; padding-bottom: 14px; }
+  #fgRoot .fg-ring-nav::after { top: -18px; bottom: -18px; left: -18px; right: -18px; }
+}
+
+/* small rings in list rows fit their 44 px icon column instead of spilling 6 px over the text */
+.fg-ring.xs svg { width: 100%; height: auto; max-width: 56px; }

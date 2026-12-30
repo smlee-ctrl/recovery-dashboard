@@ -631,12 +631,14 @@
     const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svgEl.setAttribute('class', 'fg-chart');
     svgEl.setAttribute('viewBox', '0 0 320 140');
+    // Stretch to the card width (the line keeps a 2 px stroke) so the chart fills tablet and desktop cards.
+    svgEl.setAttribute('preserveAspectRatio', 'none');
     const vals = series.map((x) => x.v).filter((v) => v != null);
     const lo = vals.length ? Math.min(...vals) : 0, hi = vals.length ? Math.max(...vals) : 1;
     const pts = series.map((x, i) => [20 + i * 46, x.v == null ? null : 110 - ((x.v - lo) / Math.max(1, hi - lo)) * 80]);
     let d = '';
     pts.forEach((p) => { if (p[1] == null) return; d += (d ? ' L ' : 'M ') + p[0] + ' ' + p[1]; });
-    svgEl.innerHTML = '<path d="' + d + '" fill="none" stroke="#5F7553" stroke-width="2"/>';
+    svgEl.innerHTML = '<path d="' + d + '" fill="none" stroke="#5F7553" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
     c.append(svgEl);
     return c;
   }
