@@ -163,6 +163,8 @@
     }
     form.reset();
     note('You’re on the list. We’ll email you when Myo opens.', 'ok');
+    const done = document.getElementById('wlDone');
+    if (done && matchMedia('(max-width: 1099px)').matches) { form.hidden = true; done.hidden = false; }
     if (tracking) react('celebrating', 2400, true);
     say('You’re in!', 'I’ll be in touch when it’s time to train.', 4200);
   });

@@ -18,7 +18,8 @@ test('every Figma phone frame has a route', () => {
     'checkin', 'mind', 'mind-clarity', 'training', 'plan',
     'session-run', 'session-run-live', 'session-strength', 'session-weight',
     'lift-readiness', 'coach', 'you', 'settings', 'account', 'notifications',
-    'units', 'support', 'mydata', 'streak', 'devices', 'calendar', 'sheets'
+    'units', 'support', 'mydata', 'streak', 'devices', 'calendar', 'sheets',
+    'mind-cards', 'mind-train', 'signin', 'signup', 'sign-link'
   ]) {
     assert.match(js, new RegExp("['\"]" + page + "['\"]"));
   }
@@ -59,6 +60,23 @@ test('desktop widths keep the sidebar shell and phone widths keep the Figma shel
   assert.match(css, /@media \(max-width: 1099px\)/);
   assert.match(css, /@media \(min-width: 1100px\)/);
   assert.match(app, /min-width: 1100px/);
+});
+
+test('phone check-in has five steps, a mascot, and a done summary', () => {
+  assert.match(js, /of ' \+ total/);
+  assert.match(js, /Check-in saved/);
+  assert.match(js, /fg-mascot/);
+  assert.match(js, /Your sleep/);
+  assert.match(css, /fg-push 300ms ease-out/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+test('motivation cards flip in 3d and crossfade when motion is reduced', () => {
+  const deck = readFileSync(new URL('../src/fg-deck.css', import.meta.url), 'utf8');
+  assert.match(deck, /rotateY\(180deg\)/);
+  assert.match(deck, /prefers-reduced-motion: reduce/);
+  assert.match(js, /mind-cards/);
+  assert.doesNotMatch(js, /Sort by/);
 });
 
 test('waitlist page is unchanged by the app shell', () => {

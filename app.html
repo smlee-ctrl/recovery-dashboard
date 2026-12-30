@@ -22,6 +22,8 @@
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="src/figma.css">
+<link rel="stylesheet" href="src/fg-deck.css">
+<link rel="stylesheet" href="src/fg-guide.css">
 <style>#desk[data-p="you"] .dk-grid{align-items:start;max-width:1320px;margin-inline:auto;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr)}
 #desk[data-p="you"] :is(.dk-l,.dk-r)>*{flex:none;min-height:0}
 #desk[data-p="you"] :is(.dk-l,.dk-r){gap:14px!important}
@@ -20304,7 +20306,16 @@ window.MyoApp = {
   usualOf, rangeOf, readinessText, sleepText, clarityText, PLAN_WORD, PLAN_ADVICE,
   cnsValue: typeof cnsValue === 'function' ? cnsValue : null,
   brainScores: typeof brainScores === 'function' ? brainScores : null,
-  sbSignIn: typeof sbSignIn === 'function' ? sbSignIn : null
+  sbSignIn: typeof sbSignIn === 'function' ? sbSignIn : null,
+  get MD_EX() { return MD_EX; },
+  get MD_CATS() { return MD_CATS; },
+  get MC() { return MC; },
+  get MC_CATS() { return MC_CATS; },
+  get MCS() { return MCS; },
+  mcSave, mcToggle,
+  sbClient: typeof sbClient === 'function' ? sbClient : null,
+  sbProviders: typeof sbProviders === 'function' ? sbProviders : null,
+  signReturn: typeof signReturn === 'function' ? signReturn : null
 };
 })();
 // ---------- liquid glass ----------
@@ -20809,6 +20820,8 @@ window.MyoApp = {
 <script>window.MyoBody3DImport = () => import("./src/body/body3d.js?v=4d971f4880"); window.MyoBodyBytes = 1736296; window.MyoHead3DImport = () => import("./src/myo3d.js?v=671ee3d9de"); window.MyoLiftImport = () => import("./src/lift.js?v=7bf26fa264");</script>
 <script>window.MyoNSBodyImport = () => import("./src/nsbody.js?v=71352eb687"); window.MyoNSModel = "models/ns-body.glb?v=a46eff19d1";</script>
 <script src="src/figma-rings.js"></script>
+<script src="src/fg-deck.js"></script>
+<script src="src/fg-guide.js"></script>
 <script src="src/figma.js"></script>
 </body>
 </html>
