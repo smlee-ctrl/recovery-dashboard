@@ -32,10 +32,26 @@ test('Figma assets used by the screens are in the repo', () => {
     'assets/figma/icon-home.svg',
     'assets/figma/icon-calendar.svg',
     'assets/figma/icon-mental.svg',
-    'assets/figma/myo-face.png'
+    'assets/figma/myo-face.png',
+    'assets/figma/icon-info.svg',
+    'assets/figma/icon-chevron-left.svg',
+    'assets/figma/icon-chevron-right.svg',
+    'src/figma-rings.js'
   ]) {
     assert.equal(existsSync(new URL('../' + file, import.meta.url)), true, file);
   }
+});
+
+test('particle rings use the Figma 396-dot master and overview labels', () => {
+  const rings = readFileSync(new URL('../src/figma-rings.js', import.meta.url), 'utf8');
+  assert.match(app, /src\/figma-rings\.js/);
+  assert.match(rings, /MYO_RING_PARTICLES/);
+  assert.equal((rings.match(/\[/g) || []).length > 396, true);
+  assert.match(js, /Readiness/);
+  assert.match(js, /fg-pager/);
+  assert.match(js, /#A6B89A/);
+  assert.doesNotMatch(js, /planWord\(r\.recovery\), FG\.ring === 'readiness'/);
+  assert.match(css, /--fg-bg: #ffffff/);
 });
 
 test('waitlist page is unchanged by the app shell', () => {
