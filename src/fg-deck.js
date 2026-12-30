@@ -54,6 +54,11 @@
     left: '<path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     right: '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     shuffle: '<path d="M4 7h3.5c1.6 0 2.6.7 3.5 2l2 3c.9 1.3 1.9 2 3.5 2H20M17 11.5 20 14l-3 2.5M4 17h3.5c1.3 0 2.1-.4 2.9-1.3M13.6 8.3c.8-.9 1.6-1.3 2.9-1.3H20M17 4.5 20 7l-3 2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+,
+    sort: '<path d="M6 9h12M8.5 12h7M11 15h2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+    chev: '<path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+    close: '<path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+    back: '<path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
   };
   function h(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function icon(name) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICON[name]; return s; }
@@ -217,7 +222,7 @@ function mount(opts) {
     function measure() {
       const w = stage.clientWidth || root.clientWidth || 360;
       m = widthMult(w); hm = heightMult(window.innerWidth);
-      cw = Math.round(Math.max(196, Math.min(280, w * 0.64)));
+      cw = Math.round(Math.max(196, Math.min(280, w * (w < 480 ? 0.7 : 0.64))));
       chh = Math.round(cw * 1.42);
       root.style.setProperty('--cw', cw + 'px');
       root.style.setProperty('--ch', chh + 'px');
@@ -241,7 +246,7 @@ function mount(opts) {
         const vis = Math.abs(d) <= HALF && (n >= 7 || Math.abs(d) <= Math.floor(n / 2));
         let x, y, rot, s, z, op = 1;
         if (gather) {
-          x = 0; y = 0.2 * Math.abs(d); rot = ((i * 37) % 9) - 4; s = 0.92; z = 10 - Math.abs(d); if (!vis) op = 0;
+          x = 0; y = 0.2 * Math.abs(d); rot = d === 0 ? 0 : (((i * 37) % 9) - 4) * 0.6; s = 0.92; z = 10 - Math.abs(d); if (!vis) op = 0;
         } else if (vis) {
           const f = slot(d);
           x = f.x * m; y = f.y * hm; rot = f.rot; s = f.scale; z = 10 - Math.abs(d);
@@ -308,6 +313,7 @@ function mount(opts) {
       if (busy || n < 2) return;
       busy = true; flipped = null; hoverD = null; pressD = null; dragX = 0;
       stage.classList.add('is-shuffling');
+      root.dispatchEvent(new CustomEvent('mdeck:shuffle', { bubbles: true, detail: { busy: true } }));
       if (navigator.vibrate && src !== 'button') { try { navigator.vibrate(src === 'shake' ? [12, 40, 12] : 14); } catch (e) {} }
       if (!still()) {
         gather = true; place(false);
@@ -334,6 +340,7 @@ function mount(opts) {
       order.forEach((id) => { els.get(id).style.transitionDelay = '0ms'; });
       stage.classList.remove('is-shuffling');
       busy = false;
+      root.dispatchEvent(new CustomEvent('mdeck:shuffle', { bubbles: true, detail: { busy: false } }));
       say('Shuffled. 1 of ' + n + '. ' + current().say);
     }
 
@@ -440,5 +447,88 @@ function mount(opts) {
     return root;
   }
 
-  window.MyoDeck = { mount, version: 1 };
+
+  // ---------- page parts that sit around the deck (Figma Mind / Cards) ----------
+  // Section header for the phone layout. Desktop already has its own section title.
+  function intro() {
+    const w = h('div', 'mdeck-head');
+    w.append(h('h2', 'mdeck-h', 'Motivation cards'), h('p', 'mdeck-sub', 'One idea for today\u2019s session.'));
+    return w;
+  }
+  // Back to the previous screen, shown left of the page title on phones.
+  function backButton(onBack) {
+    const b = h('button', 'mdeck-backbtn'); b.type = 'button'; b.setAttribute('aria-label', 'Back'); b.append(icon('back'));
+    b.addEventListener('click', onBack);
+    return b;
+  }
+  // Sort or filter the deck in a glass bottom sheet (MyoMotion.sheet), one radio row per option.
+  function openSort(o) {
+    const M = window.MyoMotion;
+    if (!M || typeof M.sheet !== 'function') { if (o.fallback) o.fallback(); return null; }
+    let cur = o.value;
+    const list = h('div', 'mdeck-opts');
+    list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', 'Sort cards by');
+    const rows = o.options.map(([k, t, sr]) => {
+      const b = h('button', 'mdeck-opt'); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'radio');
+      if (sr) b.setAttribute('aria-label', t + ', ' + sr);
+      b.append(h('span', 'mdeck-opt-t', t), h('span', 'mdeck-radio'));
+      b.addEventListener('click', () => pick(k, true));
+      return b;
+    });
+    list.append(...rows);
+    const sync = () => rows.forEach((b) => { const on = b.dataset.k === cur; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    sync();
+    let api = null;
+    const pick = (k, close) => {
+      cur = k; sync();
+      if (close) setTimeout(() => { if (api) api.close(); o.onPick(k); }, still() ? 0 : 200);
+    };
+    list.addEventListener('keydown', (e) => {
+      const i = rows.findIndex((b) => b.dataset.k === cur);
+      const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); const b = rows[(i + d + rows.length) % rows.length]; pick(b.dataset.k, false); b.focus(); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(cur, true); }
+    });
+    api = M.sheet({ title: o.title || 'Sort cards by', body: [list] });
+    const sh = list.closest('.fg-sheet');
+    if (sh) {
+      sh.classList.add('mdeck-sheet');
+      const x = h('button', 'mdeck-sheet-close'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.append(icon('close'));
+      x.addEventListener('click', () => api.close());
+      const title = sh.querySelector('.fg-sheet-title');
+      if (title) title.after(x); else sh.prepend(x);
+    }
+    setTimeout(() => { const on = rows.find((b) => b.dataset.k === cur) || rows[0]; try { on.focus({ preventScroll: true }); } catch (e) {} }, 80);
+    return api;
+  }
+  // The row above the deck: Sort by on the left, a glass Shuffle control on the right.
+  function toolbar(o) {
+    const bar = h('div', 'mdeck-bar');
+    const sort = h('button', 'mdeck-sort'); sort.type = 'button';
+    sort.setAttribute('aria-haspopup', 'dialog');
+    const name = (o.options.find((x) => x[0] === o.value) || o.options[0])[1];
+    sort.setAttribute('aria-label', 'Sort by: ' + name + '. Change');
+    sort.append(icon('sort'), h('span', null, 'Sort by'));
+    if (o.value !== o.options[0][0]) sort.append(h('b', null, name));
+    sort.append(icon('chev'));
+    sort.addEventListener('click', () => openSort(o));
+    bar.append(sort);
+    if (o.shuffle !== false) {
+      const chip = h('button', 'mdeck-chip'); chip.type = 'button';
+      const label = h('span', null, 'Shuffle');
+      chip.append(icon('shuffle'), label);
+      chip.setAttribute('aria-label', 'Shuffle the deck');
+      chip.addEventListener('click', () => { const d = bar.parentElement && bar.parentElement.querySelector('.mdeck'); if (d && d._deck) { askMotion(); d._deck.shuffle('button'); } });
+      const onShuf = (e) => {
+        if (!bar.isConnected) { document.removeEventListener('mdeck:shuffle', onShuf); return; }
+        const on = !!(e.detail && e.detail.busy);
+        label.textContent = on ? 'Shuffling' : 'Shuffle'; chip.classList.toggle('is-on', on); chip.setAttribute('aria-busy', String(on));
+      };
+      document.addEventListener('mdeck:shuffle', onShuf);
+      bar.append(chip);
+    }
+    return bar;
+  }
+
+  window.MyoDeck = { mount, toolbar, openSort, intro, backButton, version: 2 };
 })();

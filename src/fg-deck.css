@@ -70,7 +70,102 @@ body.fg-desk .mdeck, .rx-cards .mdeck { margin-inline: 0; }
 body.fg-desk .mdeck-ctl, body.fg-desk .mdeck-foot { padding-inline: 0; }
 @media (min-width: 900px) { .mdeck { margin-inline: 0; } .mdeck-ctl, .mdeck-foot { padding-inline: 0; } }
 
+/* ---------- around the deck: Figma Mind / Cards (452:54315, 452:54418, 481:37829) ---------- */
+.mdeck-head { display: grid; gap: 6px; }
+.mdeck-h { margin: 0; font: 500 24px/30px var(--fg-display, "Outfit", sans-serif); color: var(--fg-ink, #242522); letter-spacing: 0; }
+.mdeck-sub { margin: 0; font: 400 14px/21px var(--fg-sans, "Manrope", sans-serif); color: var(--fg-muted, #777873); }
+.mdeck-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.mdeck-sort {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; box-sizing: border-box; padding: 8px 10px 8px 12px;
+  border: 1px solid var(--fg-line, #e6e6e8); border-radius: var(--r-ctl, 8px); background: #fff; cursor: pointer;
+  font: 500 12px/16px var(--fg-sans, "Manrope", sans-serif); color: var(--fg-muted, #777873);
+}
+.mdeck-sort svg { width: 18px; height: 18px; flex: none; color: var(--fg-muted, #777873); }
+.mdeck-sort svg:last-child { width: 16px; height: 16px; }
+.mdeck-sort b { font-weight: 600; color: var(--fg-ink, #242522); }
+.mdeck-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; box-sizing: border-box; padding: 8px 12px; cursor: pointer;
+  border: 1px solid rgba(36, 37, 34, .08); border-radius: var(--r-ctl, 8px);
+  background: rgba(255, 255, 255, .84); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: 0 6px 18px rgba(36, 37, 34, .08);
+  font: 600 12px/16px var(--fg-sans, "Manrope", sans-serif); color: var(--fg-ink, #242522);
+}
+.mdeck-chip svg { width: 16px; height: 16px; color: var(--fg-sage, #5f7553); }
+.mdeck-chip.is-on svg { animation: mdeck-spin .9s ease-in-out infinite; }
+@keyframes mdeck-spin { 50% { transform: translateX(2px); } }
+.mdeck-sort:focus-visible, .mdeck-chip:focus-visible, .mdeck-backbtn:focus-visible, .mdeck-opt:focus-visible, .mdeck-sheet-close:focus-visible { outline: 2px solid var(--fg-sage, #5f7553); outline-offset: 2px; }
+.mdeck-sort:active, .mdeck-chip:active, .mdeck-backbtn:active { transform: scale(.97); }
+.mdeck-backbtn {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; cursor: pointer;
+  border: 1px solid rgba(36, 37, 34, .08); border-radius: var(--r-ctl, 8px); background: #fff; color: var(--fg-ink, #242522);
+}
+.mdeck-backbtn svg { width: 18px; height: 18px; }
+
+/* sort sheet: the glass sheet from MyoMotion with Figma 452:54528 rows */
+.fg-sheet.mdeck-sheet { padding: 20px 16px calc(36px + env(safe-area-inset-bottom)); gap: 8px; }
+.fg-sheet.mdeck-sheet { max-height: min(88dvh, 760px); }
+.fg-sheet.mdeck-sheet .fg-sheet-handle { display: none; }
+body:has(.fg-sheet.mdeck-sheet) .fg-sheet-back { background: rgba(36, 37, 34, .32); }
+.fg-sheet.mdeck-sheet .fg-sheet-title { display: flex; align-items: center; min-height: 40px; padding: 0 52px 4px 8px; box-sizing: border-box; font: 500 16px/22px var(--fg-display, "Outfit", sans-serif); color: var(--fg-ink, #242522); }
+.mdeck-sheet-close {
+  position: absolute; top: 20px; right: 16px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 0 !important; border-radius: var(--r-ctl, 8px) !important; background: #f4f4f5 !important; color: #777873; cursor: pointer;
+}
+.mdeck-sheet-close svg { width: 18px; height: 18px; }
+.fg-sheet.mdeck-sheet .fg-sheet-body { gap: 8px; }
+.mdeck-opts { display: grid; gap: 8px; }
+.mdeck-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 14px 14px 14px 16px;
+  border: 1px solid var(--fg-line, #e6e6e8); border-radius: var(--r-card, 16px); background: #fff; cursor: pointer; text-align: left;
+  box-shadow: 0 10px 28px rgba(36, 37, 34, .16), 0 1px 2px rgba(36, 37, 34, .04);
+  transition: border-color .2s ease;
+}
+.mdeck-opt[aria-checked="true"] { border-color: var(--fg-sage, #5f7553); }
+.mdeck-opt-t { flex: 1; font: 600 16px/21px var(--fg-sans, "Manrope", sans-serif); color: var(--fg-ink, #242522); }
+.mdeck-radio { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 1.5px solid #a3a39c; display: grid; place-items: center; }
+.mdeck-opt[aria-checked="true"] .mdeck-radio { border: 2px solid var(--fg-sage, #5f7553); }
+.mdeck-opt[aria-checked="true"] .mdeck-radio::after { content: ""; width: 10px; height: 10px; border-radius: 5px; background: var(--fg-sage, #5f7553); }
+
+/* phone page skin while the deck is showing in the older Mind screen */
+@media (max-width: 899px) {
+  html:has(body.fg-legacy #mobPage .mdeck-bar) { background: #fff !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) { background: #fff !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .gw-topbar, body.fg-legacy:has(#mobPage .mdeck-bar) .demobar, body.fg-legacy:has(#mobPage .mdeck-bar) .fg-legacy-back, body.fg-legacy:has(#mobPage .mdeck-bar) .mb-dategrp, body.fg-legacy:has(#mobPage .mdeck-bar) .md-tagline { display: none !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .gw-main { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 4px 8px 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage { display: flex !important; flex-direction: column !important; gap: 16px !important; padding-bottom: 128px !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > * { margin: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .mb-head { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; min-height: 38px !important; padding: 4px 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .mb-head .mb-title { margin: 0 !important; font: 500 24px/30px var(--fg-display, "Outfit", sans-serif) !important; color: var(--fg-ink, #242522) !important; letter-spacing: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .md-tabs {
+    display: flex !important; justify-content: space-between !important; gap: 0 !important; height: auto !important; margin-top: -12px !important; padding: 0 !important; overflow-x: auto !important;
+    background: none !important; border: 0 !important; border-bottom: 1px solid var(--fg-line, #e6e6e8) !important; border-radius: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .md-tabs .lq-lens { display: none !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .md-tabs button {
+    height: auto !important; margin: 0 0 -1px !important; padding: 8px 0 10px !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    font: 600 11px/14px var(--fg-sans, "Manrope", sans-serif) !important; letter-spacing: 0 !important; text-transform: uppercase !important; color: var(--fg-muted, #777873) !important;
+  }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .md-tabs button { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-row > * { color: var(--fg-ink, #242522) !important; font: inherit !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) #mobPage > .md-tabs button[aria-pressed="true"] { color: var(--fg-ink, #242522) !important; box-shadow: inset 0 -2px 0 var(--fg-sage, #5f7553) !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mdeck { margin-inline: 0 !important; gap: 16px !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mdeck-ctl, body.fg-legacy:has(#mobPage .mdeck-bar) .mdeck-foot { padding-inline: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum { display: grid !important; gap: 10px !important; padding: 16px !important; background: #fff !important; border: 1px solid var(--fg-line, #e6e6e8) !important; border-radius: var(--r-card, 16px) !important; box-shadow: none !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum > * { margin: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-head { display: grid !important; gap: 2px !important; margin: 0 !important; padding: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-head h3, body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-head h2, body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-head b { margin: 0 !important; font: 500 16px/22px var(--fg-display, "Outfit", sans-serif) !important; color: var(--fg-ink, #242522) !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-head p, body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-head span { margin: 0 !important; font: 400 12px/17px var(--fg-sans, "Manrope", sans-serif) !important; color: var(--fg-muted, #777873) !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-rows { display: grid !important; gap: 10px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-row { min-height: 0 !important; padding: 0 !important; border: 0 !important; font: 400 14px/21px var(--fg-sans, "Manrope", sans-serif) !important; color: var(--fg-ink, #242522) !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-row > :last-child { font-weight: 600 !important; color: var(--fg-ink, #242522) !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .mc-done { display: grid !important; gap: 4px !important; padding-top: 4px !important; }
+  body.fg-legacy:has(#mobPage .mdeck-bar) .mc-sum .rx-p { margin: 0 !important; font: 400 12px/17px var(--fg-sans, "Manrope", sans-serif) !important; color: var(--fg-muted, #777873) !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mdeck-chip.is-on svg { animation: none; }
+  .mdeck-opt { transition: none; }
   .mdeck-card { transition: opacity .2s ease; }
   .mdeck-inner, .mdeck-card.is-flipped .mdeck-inner { transform: none; transition: none; }
   .mdeck-back { transform: none; opacity: 0; transition: opacity .2s ease; }

@@ -70,3 +70,17 @@ test('visible deck copy stays short', () => {
   assert.match(js, /'Tap to flip\. Hold to shuffle\.'/);
   assert.match(js, /Why it matters: ' \+ cur\.apply/, 'screen readers still get the full reasoning');
 });
+
+test('sort sheet and Figma page parts around the deck', () => {
+  assert.match(js, /function openSort\(/);
+  assert.match(js, /M\.sheet\(\{ title: o\.title \|\| 'Sort cards by'/, 'reuses the glass sheet from fg-motion');
+  assert.match(js, /setAttribute\('role', 'radiogroup'\)/);
+  assert.match(js, /setAttribute\('role', 'radio'\)/);
+  assert.match(js, /'Shuffling' : 'Shuffle'/);
+  assert.match(js, /window\.MyoDeck = \{ mount, toolbar, openSort, intro, backButton/);
+  assert.match(app, /D\.toolbar\(\{title: 'Sort cards by'/);
+  assert.match(app, /onPick: k => \{ MCS\.cat = k; MCS\.i = 0; MCS\.flip = false; mcSave\(\); renderAll\(\); \}/, 'the choice persists through mcSave');
+  assert.match(css, /\.mdeck-opt \{[^}]*border-radius: var\(--r-card, 16px\)/);
+  assert.match(css, /\.mdeck-chip \{[^}]*backdrop-filter: blur\(20px\)/);
+  assert.doesNotMatch(css, /999px|italic/);
+});

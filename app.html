@@ -18210,7 +18210,7 @@ function mcSummary(){
   const done = Object.entries(MCS.done).map(([id, ds]) => [MC.find(c => c.id === id), ds.length, ds[ds.length - 1]]).filter(x => x[0]).sort((a, b) => a[2] < b[2] ? 1 : -1);
   return rxCard('mc-sum', rxHead('Your practice', 'Self-reported · stored on this device'),
     rxRows([['Saved cards', String(MCS.fav.length)], ['Bookmarked exercises', String(MCS.book.length)], ['Exercises completed', String(done.reduce((s, x) => s + x[1], 0))]]),
-    done.length ? hx('div', 'mc-done', ...done.slice(0, 5).map(([c, n, last]) => hx('p', 'rx-p', c.say + ' · ' + n + '× · last ' + dkShort(last)))) : rxP('Mark a card’s exercise as done to keep a record here.'));
+    done.length ? hx('div', 'mc-done', ...done.slice(0, 5).map(([c, n, last]) => hx('p', 'rx-p', c.say + ' · ' + n + (n === 1 ? ' time' : ' times') + ' · last ' + dkShort(last)))) : rxP('Mark a card’s exercise as done to keep a record here.'));
 }
 function flCards(L, R){
   rxBar('Mental Performance', '', RX_MT, 'mcards', 'Mental Performance sections');
@@ -19384,7 +19384,36 @@ if (typeof mcDeck === 'function') {
     const nav = parts.find(n => n && n.classList && n.classList.contains('mc-nav'));
     const deck = D.mount({list, cats: MC_CATS, state: MCS, today: TODAY, key: MCS.cat, save: mcSave, toggle: mcToggle, rerender: renderAll,
       art: id => 'assets/myo/deck/' + id + '.webp'});
-    return parts.filter(n => n !== nav).map(n => n === stage ? deck : n);
+    return mcDeckBar(parts.filter(n => n !== nav).map(n => n === stage ? deck : n));
+  };
+  // Figma Mind / Cards: Sort by opens a glass sheet; the card count gives way to a glass Shuffle control.
+  const mcDeckBar = (parts) => {
+    const D = window.MyoDeck;
+    if (!D || typeof D.toolbar !== 'function') return parts;
+    const all = [['all', 'All cards'], ...MC_CATS, ['saved', 'Saved']];
+    const nOf = k => k === 'all' ? MC.length : k === 'saved' ? MC.filter(c => MCS.fav.includes(c.id) || MCS.book.includes(c.id)).length : MC.filter(c => c.cat === k).length;
+    const old = parts.find(n => n && n.classList && n.classList.contains('px-sortbar'));
+    const bar = D.toolbar({title: 'Sort cards by', value: MCS.cat, shuffle: mcList().length > 1,
+      options: all.map(([k, t]) => [k, t, nOf(k) + (nOf(k) === 1 ? ' card' : ' cards')]),
+      onPick: k => { MCS.cat = k; MCS.i = 0; MCS.flip = false; mcSave(); renderAll(); },
+      fallback: old ? () => old.querySelector('button').click() : null});
+    const out = old ? parts.map(n => n === old ? bar : n) : [bar, ...parts];
+    if (typeof deskOn === 'function' && deskOn()) return out;
+    return [D.intro(), ...out];
+  };
+  // the empty Saved filter keeps the same bar, so the sheet can switch back
+  const pxDeckFull = mcDeck;
+  mcDeck = function(){ const parts = pxDeckFull(); return parts.some(n => n && n.classList && n.classList.contains('mdeck-bar')) ? parts : mcDeckBar(parts); };
+}
+// Figma Mind header on phones: a back button left of the title while the deck is showing.
+if (typeof mdMind === 'function') {
+  const pxMindDeck = mdMind;
+  mdMind = function(){
+    const parts = pxMindDeck();
+    if (MD.tab !== 'cards' || (typeof deskOn === 'function' && deskOn()) || !window.MyoDeck || !document.body.classList.contains('fg-legacy')) return parts;
+    const head = parts.find(n => n && n.classList && n.classList.contains('mb-head'));
+    if (head && !head.querySelector('.mdeck-backbtn')) head.prepend(window.MyoDeck.backButton(() => { const b = document.querySelector('.fg-legacy-back'); if (b) b.click(); else setView('today'); }));
+    return parts;
   };
 }
 
