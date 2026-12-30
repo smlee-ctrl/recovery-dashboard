@@ -1,5 +1,5 @@
-/* Myo motivation cards: fanned deck (src/fg-deck.js). Tokens come from figma.css.
-   Cards 16px corners, controls 8px, white surfaces, sage accent. No glow, no pills. */
+/* Myo motivation cards: a horizontal row by default, with a fanned layout after Shuffle.
+   Tokens come from figma.css. Cards 16px corners, controls 8px, white surfaces, sage accent. */
 .mdeck { display: grid; gap: 12px; margin-inline: calc(var(--sp-page, 16px) * -1); min-width: 0; }
 .mdeck-stage {
   position: relative; height: var(--stage-h, 460px); overflow: hidden; overflow: clip;
@@ -9,7 +9,7 @@
 .mdeck-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--fg-sage, #5f7553); }
 .mdeck-fan { position: absolute; inset: 0; }
 .mdeck-card {
-  position: absolute; left: 50%; top: 48px; width: var(--cw, 240px); height: var(--ch, 340px);
+  position: absolute; left: 50%; top: var(--fan-top, 48px); width: var(--cw, 240px); height: var(--ch, 340px);
   margin-left: calc(var(--cw, 240px) / -2); transform-origin: 50% 50%; perspective: 1400px;
   transition: transform .95s var(--mdeck-spring, cubic-bezier(.3, 1.35, .45, 1)), opacity .4s ease;
   will-change: transform; cursor: pointer;
@@ -27,7 +27,7 @@
   box-shadow: 0 1px 2px rgba(36, 37, 34, .05), 0 12px 28px rgba(36, 37, 34, .10);
   -webkit-backface-visibility: hidden; backface-visibility: hidden;
 }
-.mdeck-card.is-centre .mdeck-face { box-shadow: 0 1px 2px rgba(36, 37, 34, .06), 0 18px 40px rgba(36, 37, 34, .14); }
+.mdeck-card.is-centre .mdeck-face, .mdeck.is-row .mdeck-card.is-flipped .mdeck-face { box-shadow: 0 1px 2px rgba(36, 37, 34, .06), 0 18px 40px rgba(36, 37, 34, .14); }
 .mdeck-front { display: flex; flex-direction: column; }
 .mdeck-art { flex: 1 1 auto; min-height: 0; background: var(--fg-sage-soft, #e9efe5); }
 .mdeck-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; pointer-events: none; -webkit-user-drag: none; }
@@ -42,7 +42,7 @@
   background: #fff; color: var(--fg-ink, #242522); font: var(--t-label-strong, 600 12px/16px "Manrope", sans-serif); cursor: pointer;
 }
 .mdeck-btn[aria-pressed="true"] { background: var(--fg-sage-soft, #e9efe5); border-color: transparent; color: var(--fg-sage-ink, #3f5338); }
-.mdeck-btn:focus-visible, .mdeck-arrow:focus-visible, .mdeck-shuffle:focus-visible { outline: 2px solid var(--fg-sage, #5f7553); outline-offset: 2px; }
+.mdeck-btn:focus-visible, .mdeck-arrow:focus-visible, .mdeck-shuffle:focus-visible, .mdeck-modes button:focus-visible { outline: 2px solid var(--fg-sage, #5f7553); outline-offset: 2px; }
 
 .mdeck-ctl { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 12px; padding-inline: var(--sp-page, 16px); }
 .mdeck-arrow {
@@ -65,9 +65,44 @@
 .mdeck-shuffle svg { width: 18px; height: 18px; }
 .mdeck-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+.mdeck-modes {
+  display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: #f4f4f5; margin-inline: var(--sp-page, 16px);
+}
+.mdeck-modes button {
+  flex: 1; border: 0; background: none; min-height: 32px; padding: 0 10px; border-radius: 6px;
+  font: 600 12px/16px var(--fg-sans, "Manrope", sans-serif); color: var(--fg-faint, #777873); cursor: pointer;
+}
+.mdeck-modes button[aria-pressed="true"] { background: #fff; color: var(--fg-ink, #242522); }
+
+/* Default phone layout: a straight, snapping row. Cards stay upright and full size. */
+.mdeck.is-row .mdeck-stage {
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 16px;
+  touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch;
+}
+.mdeck.is-row .mdeck-fan {
+  position: relative; inset: auto; display: flex; align-items: stretch; gap: 12px;
+  width: max-content; height: 100%; padding: 8px 16px; box-sizing: border-box;
+}
+.mdeck.is-row:not(.is-morph) .mdeck-card {
+  position: relative; left: auto; top: auto; margin: 0; flex: 0 0 var(--cw, 240px);
+  scroll-snap-align: start; scroll-snap-stop: always; transform: none; transition: none;
+}
+.mdeck.is-row:not(.is-morph) .mdeck-card.is-off { pointer-events: auto; }
+
+/* Layout morph uses transforms only. Resting row and fan rules resume after it finishes. */
+.mdeck.is-morph .mdeck-stage { overflow: hidden; overflow: clip; touch-action: none; scroll-snap-type: none; }
+.mdeck.is-morph .mdeck-fan { position: absolute; inset: 0; display: block; width: auto; height: auto; padding: 0; }
+.mdeck.is-morph .mdeck-card {
+  position: absolute; left: 0; top: 0; margin: 0; flex: none;
+  transition: none; scroll-snap-align: none;
+}
+
 /* The deck is a phone screen. Desktop keeps the existing Mind cards. */
 @media (min-width: 1100px) { .mdeck { display: none !important; } }
-@media (min-width: 900px) and (max-width: 1099px) { .mdeck { margin-inline: 0; } .mdeck-ctl, .mdeck-foot { padding-inline: 0; } }
+@media (min-width: 900px) and (max-width: 1099px) {
+  .mdeck { margin-inline: 0; }
+  .mdeck-ctl, .mdeck-foot, .mdeck-modes { padding-inline: 0; margin-inline: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .mdeck-card { transition: opacity .2s ease; }
@@ -77,4 +112,5 @@
   .mdeck-card.is-flipped .mdeck-back { opacity: 1; }
   .mdeck-card.is-flipped .mdeck-front { opacity: 0; }
   .mdeck-fill { transition: none; }
+  .mdeck-stage { transition: opacity .16s ease; }
 }
