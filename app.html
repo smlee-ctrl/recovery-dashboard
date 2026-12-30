@@ -22,6 +22,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="src/figma.css">
+<link rel="stylesheet" href="src/fg-guide.css">
 <style>#desk[data-p="you"] .dk-grid{align-items:start;max-width:1320px;margin-inline:auto;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr)}
 #desk[data-p="you"] :is(.dk-l,.dk-r)>*{flex:none;min-height:0}
 #desk[data-p="you"] :is(.dk-l,.dk-r){gap:14px!important}
@@ -20284,6 +20285,14 @@ boot();
   // ?no-intro skips it, and anyone already signed in never sees it). MyoOnboarding.open() shows it again.
   start();
 })();
+// Mental training guide (src/fg-guide.js) reads the drills and hooks the Train tab, the exercise carousel and Start through this.
+window.MyoMind = {
+  get MD() { return MD; }, get TODAY() { return TODAY; }, MD_EX, MD_CATS, msAdd, pxFromDrill,
+  refresh() { mdRefresh(); },
+  wrapLibrary(fn) { const prev = mdLibrary; mdLibrary = function () { return fn(prev()); }; },
+  wrapDetail(fn) { const prev = pxDetail; pxDetail = function (items, startId, fromEl) { const r = prev(items, startId, fromEl); fn(items); return r; }; },
+  wrapOpen(fn) { const prev = mdOpenEx; mdOpenEx = function (id) { return fn(id, prev); }; }
+};
 window.MyoApp = {
   get S() { return S; },
   get BYDATE() { return BYDATE; },
@@ -20811,5 +20820,6 @@ window.MyoApp = {
 <script src="src/figma-rings.js"></script>
 <script src="src/fg-motion.js"></script>
 <script src="src/figma.js"></script>
+<script src="src/fg-guide.js"></script>
 </body>
 </html>
