@@ -92,7 +92,7 @@ body.fg-legacy .fg-legacy-back { display: flex; }
   width: min(100%, 393px);
   margin: 0 auto;
   min-height: 100dvh;
-  padding: 12px 16px calc(var(--fg-tab) + 56px);
+  padding: 12px 16px calc(var(--fg-tab) + 56px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
 }
 body.fg-checkin .fg-tabs { display: none; }
@@ -279,7 +279,7 @@ a.fg-item span { color: var(--fg-muted); }
 .fg-actions .fg-btn { flex: 1; }
 
 .fg-tabs {
-  position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   width: min(calc(100% - 24px), 361px);
   display: grid; grid-template-columns: 1fr 57px; gap: 12px;
   z-index: 40;
@@ -468,7 +468,7 @@ body.fg-desk .fg-tabs { width: min(calc(100% - 48px), 520px); }
   .fg-signin-myo { width: 88px; height: 88px; object-fit: contain; }
   .fg-field { width: 100%; height: 48px; padding: 0 14px; border: 0.5px solid #e6e6e8; border-radius: 8px; font: 400 16px/20px var(--fg-sans); box-sizing: border-box; }
   .fg-btn.ghost { background: none; color: var(--fg-sage); }
-  .fg-cardscreen { padding-bottom: 28px; }
+  .fg-cardscreen { padding-bottom: calc(var(--fg-tab) + env(safe-area-inset-bottom, 0px)); }
   .fg-shell.fg-push { animation: fg-push 300ms ease-out; }
   @keyframes fg-push { from { transform: translateX(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {

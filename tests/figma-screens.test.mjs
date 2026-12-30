@@ -79,6 +79,19 @@ test('motivation cards flip in 3d and crossfade when motion is reduced', () => {
   assert.doesNotMatch(js, /Sort by/);
 });
 
+test('motivation cards default to a snapping row and fan after shuffle', () => {
+  const deckCss = readFileSync(new URL('../src/fg-deck.css', import.meta.url), 'utf8');
+  const deckJs = readFileSync(new URL('../src/fg-deck.js', import.meta.url), 'utf8');
+  assert.match(deckCss, /scroll-snap-type:\s*x mandatory/);
+  assert.match(deckCss, /@media \(min-width: 1100px\) \{ \.mdeck \{ display: none !important; \} \}/);
+  assert.match(deckJs, /mem\.layout === 'fan' \? 'fan' : 'row'/);
+  assert.match(deckJs, /morphTo\('fan', shuffleOrder\(\)\)/);
+  assert.match(deckJs, /'Row'/);
+  assert.match(deckJs, /'Fan'/);
+  assert.match(css, /safe-area-inset-bottom/);
+  assert.match(css, /\.fg-cardscreen \{ padding-bottom: calc\(var\(--fg-tab\) \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
+});
+
 test('waitlist page is unchanged by the app shell', () => {
   const wait = readFileSync(new URL('../waitlist.html', import.meta.url), 'utf8');
   assert.match(wait, /Join the Myo waitlist/);
