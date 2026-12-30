@@ -987,17 +987,22 @@
     const tools = el('div', 'fg-sec');
     tools.append(el('h2', null, 'Before your session'));
     root.append(tools);
+    const cards = el('button', 'fg-item plain');
+    cards.type = 'button';
+    cards.append(el('div'), el('span', null, '›'));
+    cards.firstChild.append(el('b', null, 'Motivation cards'), el('span', null, 'One idea for today’s session'));
+    cards.onclick = () => openLegacy('mind:cards', 'mind');
     const breath = el('button', 'fg-item plain');
     breath.type = 'button';
     breath.append(el('div'), el('span', null, '›'));
     breath.firstChild.append(el('b', null, 'Box breathing'), el('span', null, '4 min reset from the mindset library'));
-    breath.onclick = () => openLegacy('mind', 'mind');
+    breath.onclick = () => openLegacy('mind:library', 'mind');
     const journal = el('button', 'fg-item plain');
     journal.type = 'button';
     journal.append(el('div'), el('span', null, '›'));
     journal.firstChild.append(el('b', null, 'Journal'), el('span', null, 'Log the session after training'));
-    journal.onclick = () => openLegacy('mind', 'mind');
-    root.append(breath, journal);
+    journal.onclick = () => openLegacy('mind:journal', 'mind');
+    root.append(cards, breath, journal);
     return root;
   }
 
@@ -1382,8 +1387,11 @@
     FG.legacyBack = back || 'you';
     document.body.classList.add('fg-legacy');
     document.body.classList.remove('fg-on');
-    if (typeof A().openPage === 'function') A().openPage(page);
-    else A().setView(page === 'mind' ? 'mind' : 'you');
+    // 'mind' and 'mind:<tab>' are app views, not pages: openPage('mind') used to fall through to Devices & data
+    const mind = /^mind(?::(\w+))?$/.exec(page);
+    if (mind && typeof A().openMind === 'function') A().openMind(mind[1] || 'today');
+    else if (typeof A().openPage === 'function') A().openPage(page);
+    else A().setView(mind ? 'mind' : 'you');
   }
 
   function render() {

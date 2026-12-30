@@ -283,11 +283,11 @@ function mcSummary(){
   const done = Object.entries(MCS.done).map(([id, ds]) => [MC.find(c => c.id === id), ds.length, ds[ds.length - 1]]).filter(x => x[0]).sort((a, b) => a[2] < b[2] ? 1 : -1);
   return rxCard('mc-sum', rxHead('Your practice', 'Self-reported · stored on this device'),
     rxRows([['Saved cards', String(MCS.fav.length)], ['Bookmarked exercises', String(MCS.book.length)], ['Exercises completed', String(done.reduce((s, x) => s + x[1], 0))]]),
-    done.length ? hx('div', 'mc-done', ...done.slice(0, 5).map(([c, n, last]) => hx('p', 'rx-p', c.say + ' · ' + n + '× · last ' + dkShort(last)))) : rxP('Mark a card’s exercise as done to keep a record here.'));
+    done.length ? hx('div', 'mc-done', ...done.slice(0, 5).map(([c, n, last]) => hx('p', 'rx-p', c.say + ' · ' + n + (n === 1 ? ' time' : ' times') + ' · last ' + dkShort(last)))) : rxP('Mark a card’s exercise as done to keep a record here.'));
 }
 function flCards(L, R){
   rxBar('Mental Performance', '', RX_MT, 'mcards', 'Mental Performance sections');
-  rxPage(L, R, 'rx-cards', [rxSection('Motivation cards', 'One idea from sports psychology, how it applies to lifting, and something to try. Swipe, or use the arrow keys.'), ...mcDeck(), mcSummary()]);
+  rxPage(L, R, 'rx-cards', [rxSection('Motivation cards', 'One idea for today’s session.'), ...mcDeck(), mcSummary()]);
 }
 
 /* ---------- Today (top of Neurological Recovery): mental card + one coach insight ---------- */
