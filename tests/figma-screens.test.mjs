@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const app = readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+const js = readFileSync(new URL('../src/figma.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/figma.css', import.meta.url), 'utf8');
+
+test('app loads the Figma screen layer', () => {
+  assert.match(app, /src\/figma\.css/);
+  assert.match(app, /src\/figma\.js/);
+  assert.match(css, /--fg-sage: #5f7553/);
+});
+
+test('every Figma phone frame has a route', () => {
+  for (const page of [
+    'overview', 'weekly', 'readiness', 'readiness-detail', 'sleep', 'sleep-detail', 'heart', 'body', 'clarity',
+    'checkin', 'mind', 'mind-clarity', 'training', 'plan',
+    'session-run', 'session-run-live', 'session-strength', 'session-weight',
+    'lift-readiness', 'coach', 'you', 'settings', 'account', 'notifications',
+    'units', 'support', 'mydata', 'streak', 'devices', 'calendar', 'sheets'
+  ]) {
+    assert.match(js, new RegExp("['\"]" + page + "['\"]"));
+  }
+});
+
+test('Figma assets used by the screens are in the repo', () => {
+  for (const file of [
+    'assets/figma/figure.png',
+    'assets/figma/torchbearer.png',
+    'assets/figma/weather-band.png',
+    'assets/figma/icon-home.svg',
+    'assets/figma/icon-calendar.svg',
+    'assets/figma/icon-mental.svg',
+    'assets/figma/myo-face.png'
+  ]) {
+    assert.equal(existsSync(new URL('../' + file, import.meta.url)), true, file);
+  }
+});
+
+test('waitlist page is unchanged by the app shell', () => {
+  const wait = readFileSync(new URL('../waitlist.html', import.meta.url), 'utf8');
+  assert.match(wait, /Join the Myo waitlist/);
+  assert.doesNotMatch(wait, /src\/figma\.js/);
+});

@@ -21,6 +21,7 @@
 <meta property="og:image" content="https://recovery-dashboard-update.vercel.app/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="src/figma.css">
 <style>#desk[data-p="you"] .dk-grid{align-items:start;max-width:1320px;margin-inline:auto;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr)}
 #desk[data-p="you"] :is(.dk-l,.dk-r)>*{flex:none;min-height:0}
 #desk[data-p="you"] :is(.dk-l,.dk-r){gap:14px!important}
@@ -20282,6 +20283,28 @@ boot();
   // ?no-intro skips it, and anyone already signed in never sees it). MyoOnboarding.open() shows it again.
   start();
 })();
+window.MyoApp = {
+  get S() { return S; },
+  get BYDATE() { return BYDATE; },
+  get TODAY() { return TODAY; },
+  get LASTW() { return LASTW; },
+  get WD() { return WD; },
+  get DAYS() { return DAYS; },
+  get DEMO() { return DEMO; },
+  get SHEETS() { return SHEETS; },
+  get MS() { return MS; },
+  get COACH() { return COACH; },
+  get COACH_ME() { return COACH_ME; },
+  get APPLE() { return APPLE; },
+  get INS() { return INS; },
+  get IMPORT() { return IMPORT; },
+  setView, renderAll, nightData, clarityOn, stressOn, hm, addDays, dayPlan, mdCheck, mdRows, openPage, setDemo,
+  msAdd, msPatch, h24, stressWord, clock, coachSend, addLog, logPlanned, actsRows, actsDone, workOn, calDay,
+  usualOf, rangeOf, readinessText, sleepText, clarityText, PLAN_WORD, PLAN_ADVICE,
+  cnsValue: typeof cnsValue === 'function' ? cnsValue : null,
+  brainScores: typeof brainScores === 'function' ? brainScores : null,
+  sbSignIn: typeof sbSignIn === 'function' ? sbSignIn : null
+};
 })();
 // ---------- liquid glass ----------
 (function(){
@@ -20784,5 +20807,6 @@ boot();
 </script>
 <script>window.MyoBody3DImport = () => import("./src/body/body3d.js?v=4d971f4880"); window.MyoBodyBytes = 1736296; window.MyoHead3DImport = () => import("./src/myo3d.js?v=671ee3d9de"); window.MyoLiftImport = () => import("./src/lift.js?v=7bf26fa264");</script>
 <script>window.MyoNSBodyImport = () => import("./src/nsbody.js?v=71352eb687"); window.MyoNSModel = "models/ns-body.glb?v=a46eff19d1";</script>
+<script src="src/figma.js"></script>
 </body>
 </html>
