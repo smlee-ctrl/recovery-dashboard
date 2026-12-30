@@ -54,6 +54,13 @@ test('particle rings use the Figma 396-dot master and overview labels', () => {
   assert.match(css, /--fg-bg: #ffffff/);
 });
 
+test('desktop widths keep the sidebar shell and phone widths keep the Figma shell', () => {
+  assert.match(js, /max-width: 1099px/);
+  assert.match(css, /@media \(max-width: 1099px\)/);
+  assert.match(css, /@media \(min-width: 1100px\)/);
+  assert.match(app, /min-width: 1100px/);
+});
+
 test('waitlist page is unchanged by the app shell', () => {
   const wait = readFileSync(new URL('../waitlist.html', import.meta.url), 'utf8');
   assert.match(wait, /Join the Myo waitlist/);
