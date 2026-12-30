@@ -10,10 +10,18 @@
     liftStart: 0,
     keypad: '',
     mindTab: 'today',
+    cardFilter: 'all',
+    cardSort: 'today',
+    signMode: 'in',
+    signEmail: '',
+    signMsg: '',
     coachDraft: '',
     loading: true,
-    ring: 'readiness'
+    ring: 'readiness',
+    slide: false
   };
+  const DRILL = new Set(['readiness', 'readiness-detail', 'sleep', 'sleep-detail', 'heart', 'body', 'clarity', 'mind-clarity', 'lift-readiness', 'weekly', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight', 'mind-train-course']);
+  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const PREF_KEY = 'myo.figma.prefs.v1';
   const BODY_KEY = 'myo.bodycheck.v1';
   const A = () => window.MyoApp || {};
@@ -269,6 +277,7 @@
   }
 
   function go(page) {
+    FG.slide = DRILL.has(page) && !reduceMotion();
     FG.page = page;
     const map = {
       overview: 'overview', weekly: 'overview', readiness: 'detail', 'readiness-detail': 'detail', sleep: 'detail', 'sleep-detail': 'detail', heart: 'detail', body: 'overview',
@@ -276,7 +285,8 @@
       'session-run': 'session', 'session-run-live': 'session', 'session-strength': 'session', 'session-weight': 'session',
       'lift-readiness': 'training', coach: 'coach', you: 'you', settings: 'you', account: 'page', notifications: 'page',
       units: 'you', support: 'you', mydata: 'page', streak: 'you', devices: 'page', calendar: 'page', sheets: 'page',
-      checkin: 'mind'
+      checkin: 'mind', 'mind-cards': 'mind', 'mind-train': 'mind', 'mind-prepare': 'mind', 'mind-journal': 'mind', 'mind-insights': 'mind',
+      signin: 'overview', signup: 'overview', 'sign-link': 'overview', 'sign-error': 'overview'
     };
     const view = map[page] || 'overview';
     if (page === 'sleep' || page === 'sleep-detail' || page === 'readiness' || page === 'readiness-detail' || page === 'clarity' || page === 'heart') {
@@ -349,7 +359,7 @@
     ];
     const current = ['training', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight', 'lift-readiness'].includes(FG.page)
       ? 'training'
-      : ['mind', 'mind-clarity', 'checkin', 'clarity'].includes(FG.page) ? 'mind' : 'overview';
+      : ['mind', 'mind-clarity', 'mind-cards', 'mind-train', 'mind-prepare', 'mind-journal', 'mind-insights', 'checkin', 'clarity'].includes(FG.page) ? 'mind' : 'overview';
     items.forEach(([id, label, src]) => {
       const b = el('button', 'fg-tab');
       b.type = 'button';
@@ -740,23 +750,46 @@
     return vals.length ? String(Math.round(avg(vals))) : '—';
   }
 
+  function mascotSay(text) {
+    const row = el('div', 'fg-mascot');
+    const img = el('img'); img.src = 'assets/figma/torchbearer.png'; img.alt = '';
+    const say = el('p', null, text);
+    row.append(img, say);
+    return row;
+  }
   function screenCheckin() {
     const root = el('div');
     const steps = [
-      { title: 'Your body today', qs: [['sleep', 'How well did you sleep?', 'Poorly', 'Very well'], ['sore', 'How sore are you?', 'Not sore', 'Very sore'], ['energy', 'How much energy do you have?', 'Drained', 'Full']] },
-      { title: 'Your head today', qs: [['motivation', 'How motivated are you to train?', 'Not at all', 'Very'], ['confidence', 'How confident do you feel?', 'Not at all', 'Very'], ['focus', 'How easy is it to focus?', 'Scattered', 'Sharp']] },
-      { title: 'Stress and fatigue', qs: [['stress', 'How stressed do you feel?', 'Calm', 'Very'], ['fatigue', 'How mentally tired are you?', 'Fresh', 'Worn out']] }
+      { title: 'Your sleep', say: 'Start with last night. Sleep is the first thing I look at.', qs: [['sleep', 'How well did you sleep?', 'Poorly', 'Very well'], ['rested', 'How rested do you feel?', 'Worn out', 'Fresh']] },
+      { title: 'Your body today', say: 'Now your body. Soreness and energy tell me how hard today can be.', qs: [['sore', 'How sore are you?', 'Not sore', 'Very sore'], ['energy', 'How much energy do you have?', 'Drained', 'Full']] },
+      { title: 'Your head today', say: 'Motivation, confidence and focus shape the session as much as the body.', qs: [['motivation', 'How motivated are you to train?', 'Not at all', 'Very'], ['confidence', 'How confident do you feel?', 'Not at all', 'Very'], ['focus', 'How easy is it to focus?', 'Scattered', 'Sharp']] },
+      { title: 'Stress and load', say: 'Last questions. Stress and mental tiredness change the plan.', qs: [['stress', 'How stressed do you feel?', 'Calm', 'Very'], ['fatigue', 'How mentally tired are you?', 'Fresh', 'Worn out']] }
     ];
-    const step = steps[FG.checkStep - 1];
+    const total = 5;
     root.append(headerNav('Morning check-in', 'overview'));
     const prog = el('div', 'fg-checkhead');
     const dots = el('div', 'fg-progress');
-    for (let i = 1; i <= 3; i++) dots.append(el('i', i <= FG.checkStep ? 'on' : ''));
-    const close = iconBtn('Close check-in', null, () => go(FG.checkStep > 1 ? 'checkin' : 'overview'));
+    for (let i = 1; i <= total; i++) dots.append(el('i', i < FG.checkStep ? 'done' : i === FG.checkStep ? 'on' : ''));
+    const close = iconBtn('Close check-in', null, () => go('overview'));
     close.textContent = FG.checkStep > 1 ? '‹' : '×';
     close.onclick = () => { if (FG.checkStep > 1) { FG.checkStep--; render(); } else go('overview'); };
-    prog.append(close, dots, el('span', 'fg-meta', FG.checkStep + ' of 3'));
-    root.append(prog, el('h2', 'fg-title', step.title));
+    prog.append(close, dots, el('span', 'fg-meta', FG.checkStep + ' of ' + total));
+    root.append(prog);
+    if (FG.checkStep === 5) {
+      root.append(mascotSay('That’s today’s check-in. I’ll use it with your recovery data.'));
+      root.append(el('h2', 'fg-title', 'Check-in saved'));
+      const sum = card();
+      [['Sleep', FG.check.sleep], ['Rested', FG.check.rested], ['Soreness', FG.check.sore], ['Energy', FG.check.energy], ['Motivation', FG.check.motivation], ['Confidence', FG.check.confidence], ['Focus', FG.check.focus], ['Stress', FG.check.stress], ['Mental tiredness', FG.check.fatigue]].forEach(([k, v]) => {
+        sum.append(kv(k, v ? v + ' of 5' : '—'));
+      });
+      if (FG.check.note) sum.append(el('p', 'fg-muted', FG.check.note));
+      root.append(sum);
+      root.append(btn('See my readiness', 'primary block', () => go('overview')));
+      root.append(el('p', 'fg-meta', 'Your answers only tune today’s plan. They are not a diagnosis.'));
+      return root;
+    }
+    const step = steps[FG.checkStep - 1];
+    root.append(mascotSay(step.say), el('h2', 'fg-title', step.title));
     const box = card();
     step.qs.forEach(([key, q, lo, hi]) => {
       const block = el('div', 'fg-q');
@@ -773,7 +806,7 @@
       block.append(scale, an);
       box.append(block);
     });
-    if (FG.checkStep === 3) {
+    if (FG.checkStep === 4) {
       const note = el('input', 'fg-note');
       note.placeholder = 'Add a note, if you want';
       note.value = FG.check.note || '';
@@ -782,17 +815,18 @@
     }
     root.append(box);
     const readyStep = step.qs.every(([k]) => FG.check[k]);
-    const next = btn(FG.checkStep === 3 ? 'See my readiness' : 'Next', 'primary block', async () => {
+    const next = btn(FG.checkStep === 4 ? 'Save check-in' : 'Next', 'primary block', async () => {
       if (!readyStep) return;
-      if (FG.checkStep < 3) { FG.checkStep++; render(); return; }
-      saveBody(day(), { sleep: FG.check.sleep, sore: FG.check.sore, energy: FG.check.energy });
+      if (FG.checkStep < 4) { FG.checkStep++; render(); return; }
+      saveBody(day(), { sleep: FG.check.sleep, rested: FG.check.rested, sore: FG.check.sore, energy: FG.check.energy });
       const row = { date: day(), motivation: FG.check.motivation, confidence: FG.check.confidence, focus: FG.check.focus, stress: FG.check.stress, fatigue: FG.check.fatigue, note: FG.check.note || '', ts: new Date().toISOString() };
       const existing = checkToday();
       try {
         if (existing && typeof A().msPatch === 'function') await A().msPatch('mental_checkins', existing.id, row);
         else if (typeof A().msAdd === 'function') await A().msAdd('mental_checkins', row);
       } catch (e) {}
-      go('overview');
+      FG.checkStep = 5;
+      render();
     });
     next.disabled = !readyStep;
     root.append(next);
@@ -800,21 +834,157 @@
     return root;
   }
 
-  function screenMind() {
-    if (FG.page === 'mind-clarity') return screenMetricDetail('clarity');
-    const root = el('div');
-    const top = el('div', 'fg-top');
-    top.append(el('h1', 'fg-hello', 'Mindset'), iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
-    root.append(top);
+  function mindTabs(current) {
     const seg = el('div', 'fg-seg');
-    [['today', 'Today'], ['clarity', 'Clarity']].forEach(([id, label]) => {
+    [['mind', 'Today'], ['mind-cards', 'Cards'], ['mind-prepare', 'Prepare'], ['mind-train', 'Train'], ['mind-journal', 'Journal'], ['mind-insights', 'Insights']].forEach(([id, label]) => {
       const b = el('button', null, label);
       b.type = 'button';
-      if (id === 'today') b.setAttribute('aria-current', 'page');
-      b.onclick = () => go(id === 'clarity' ? 'mind-clarity' : 'mind');
+      if (id === current) b.setAttribute('aria-current', 'page');
+      b.onclick = () => go(id);
       seg.append(b);
     });
-    root.append(seg);
+    return seg;
+  }
+  function mindHead(root, tab) {
+    const top = el('div', 'fg-top');
+    top.append(el('h1', 'fg-hello', 'Mindset'), iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
+    root.append(top, mindTabs(tab));
+  }
+  function screenMindCards() {
+    const root = el('div');
+    mindHead(root, 'mind-cards');
+    root.append(el('h2', 'fg-title', 'Motivation cards'), el('p', 'fg-muted', 'One idea for today’s session.'));
+    const tools = el('div', 'fg-cardtools');
+    const filters = el('div', 'fg-segctl');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'Show cards');
+    [['all', 'All cards'], ['saved', 'Saved'], ['done', 'Done']].forEach(([id, label]) => {
+      const b = el('button', null, label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(FG.cardFilter === id));
+      b.onclick = () => { FG.cardFilter = id; render(); };
+      filters.append(b);
+    });
+    const sort = el('button', 'fg-btn secondary', FG.cardSort === 'today' ? 'Today first' : 'Saved first');
+    sort.type = 'button';
+    sort.onclick = () => { FG.cardSort = FG.cardSort === 'today' ? 'saved' : 'today'; render(); };
+    tools.append(filters, sort);
+    root.append(tools);
+    const host = el('div', 'fg-deckhost');
+    root.append(host);
+    const MCS = A().MCS || { fav: [], book: [], done: {}, i: 0 };
+    const MC = A().MC || [];
+    let list = MC.slice();
+    if (FG.cardFilter === 'saved') list = list.filter((c) => (MCS.fav || []).includes(c.id));
+    if (FG.cardFilter === 'done') list = list.filter((c) => ((MCS.done || {})[c.id] || []).length);
+    if (FG.cardSort === 'saved') list = list.slice().sort((a, b) => Number((MCS.fav || []).includes(b.id)) - Number((MCS.fav || []).includes(a.id)));
+    const savedN = (MCS.fav || []).length;
+    const bookN = (MCS.book || []).length;
+    const doneN = Object.values(MCS.done || {}).reduce((n, arr) => n + (arr && arr.length ? 1 : 0), 0);
+    queueMicrotask(() => {
+      if (!host.isConnected || !window.MyoDeck) return;
+      if (!list.length) { host.append(el('p', 'fg-muted', 'No cards in this filter yet.')); return; }
+      const deck = window.MyoDeck.mount({
+        list,
+        cats: A().MC_CATS || [],
+        state: MCS,
+        today: A().TODAY,
+        save: () => A().mcSave && A().mcSave(),
+        toggle: (arr, id) => A().mcToggle && A().mcToggle(arr, id),
+        rerender: () => render(),
+        art: (id) => 'assets/myo/deck/' + id + '.webp',
+        key: FG.cardFilter + ':' + FG.cardSort
+      });
+      if (deck) host.append(deck);
+    });
+    const practice = card(el('h2', 'fg-h', 'Your practice'), el('p', 'fg-meta', 'Saved on this device'));
+    practice.append(kv('Saved cards', String(savedN)), kv('Bookmarked exercises', String(bookN)), kv('Cards marked done', String(doneN)));
+    root.append(practice);
+    return root;
+  }
+  function screenMindTrain() {
+    const root = el('div');
+    mindHead(root, 'mind-train');
+    root.append(el('h2', 'fg-title', 'Mental training'));
+    if (window.MyoGuide && typeof window.MyoGuide.startCard === 'function') {
+      const cardEl = window.MyoGuide.startCard();
+      if (cardEl) root.append(cardEl);
+    }
+    const open = btn('Browse exercises', 'secondary block', () => window.MyoGuide && window.MyoGuide.library());
+    root.append(open);
+    root.append(el('p', 'fg-meta', 'Short courses with Myo. Pick a length, then play the next session.'));
+    return root;
+  }
+  function screenMindSimple(tab, title, body) {
+    const root = el('div');
+    mindHead(root, tab);
+    root.append(el('h2', 'fg-title', title), el('p', 'fg-muted', body));
+    return root;
+  }
+  function screenSign(kind) {
+    const root = el('div', 'fg-signin');
+    const img = el('img', 'fg-signin-myo'); img.src = 'assets/figma/torchbearer.png'; img.alt = '';
+    root.append(img);
+    if (kind === 'sign-link') {
+      root.append(el('h1', 'fg-title', 'Link sent'), el('p', 'fg-muted', 'Check your inbox for a sign-in link. Open it on this device.'));
+      root.append(btn('Back to sign in', 'secondary block', () => go('signin')));
+      return root;
+    }
+    if (kind === 'sign-error') {
+      root.append(el('h1', 'fg-title', 'That link didn’t work'), el('p', 'fg-muted', FG.signMsg || 'The sign-in link didn’t start here or has expired. Request a new one.'));
+      root.append(btn('Send a new link', 'primary block', () => go('signin')));
+      return root;
+    }
+    const up = kind === 'signup';
+    root.append(el('h1', 'fg-title', up ? 'Create your account' : 'Sign in to Myo'));
+    root.append(el('p', 'fg-muted', up ? 'A password of 6 or more characters is enough.' : 'Hi, I’m Myo. Sign in and I’ll pick up where you left off.'));
+    const email = el('input', 'fg-field'); email.type = 'email'; email.placeholder = 'Email'; email.value = FG.signEmail || ''; email.autocomplete = 'email';
+    const pw = el('input', 'fg-field'); pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = up ? 'new-password' : 'current-password';
+    const msg = el('p', 'fg-meta'); msg.setAttribute('aria-live', 'polite'); msg.textContent = FG.signMsg || '';
+    const submit = btn(up ? 'Create account' : 'Sign in', 'primary block', async () => {
+      FG.signEmail = email.value.trim();
+      const c = typeof A().sbClient === 'function' ? A().sbClient() : null;
+      if (!c) { FG.signMsg = 'Sign-in isn’t available here.'; render(); return; }
+      if (!email.value.trim() || !email.checkValidity()) { FG.signMsg = 'Enter an email address like name@example.com.'; render(); return; }
+      if (pw.value.length < 6) { FG.signMsg = 'Use a password of at least 6 characters.'; render(); return; }
+      FG.signMsg = up ? 'Creating your account…' : 'Signing in…';
+      msg.textContent = FG.signMsg;
+      if (up) {
+        const { data, error } = await c.auth.signUp({ email: FG.signEmail, password: pw.value, options: { emailRedirectTo: (A().signReturn && A().signReturn()) || location.href } });
+        if (error) { FG.signMsg = error.message; render(); return; }
+        if (data && data.session) await c.auth.signOut().catch(() => {});
+        FG.signMsg = '';
+        go('sign-link');
+        return;
+      }
+      const { data, error } = await c.auth.signInWithPassword({ email: FG.signEmail, password: pw.value });
+      if (error || !data.session) { FG.signMsg = error ? error.message : 'Check your email and confirm your account before signing in.'; go('sign-error'); return; }
+      location.reload();
+    });
+    const magic = btn('Email me a sign-in link instead', 'secondary block', async () => {
+      FG.signEmail = email.value.trim();
+      const c = typeof A().sbClient === 'function' ? A().sbClient() : null;
+      if (!c) { FG.signMsg = 'Sign-in isn’t available here.'; render(); return; }
+      if (!FG.signEmail || !email.checkValidity()) { FG.signMsg = 'Enter your email first, then we’ll send the link.'; render(); return; }
+      const { error } = await c.auth.signInWithOtp({ email: FG.signEmail, options: { emailRedirectTo: (A().signReturn && A().signReturn()) || location.href } });
+      if (error) { FG.signMsg = error.message; go('sign-error'); return; }
+      FG.signMsg = '';
+      go('sign-link');
+    });
+    root.append(email, pw, submit, msg, magic);
+    root.append(btn(up ? 'Already have an account? Sign in' : 'New here? Create account', 'ghost block', () => { FG.signMsg = ''; go(up ? 'signin' : 'signup'); }));
+    root.append(btn('Look around first', 'ghost block', () => go('overview')));
+    return root;
+  }
+  function screenMind() {
+    if (FG.page === 'mind-clarity') return screenMetricDetail('clarity');
+    if (FG.page === 'mind-cards') return screenMindCards();
+    if (FG.page === 'mind-train') return screenMindTrain();
+    if (FG.page === 'mind-prepare') return screenMindSimple('mind-prepare', 'Prepare', 'A short routine before the session. Open Train to start one with Myo.');
+    if (FG.page === 'mind-journal') return screenMindSimple('mind-journal', 'Journal', 'Log the session after training. Your notes stay with your account.');
+    if (FG.page === 'mind-insights') return screenMindSimple('mind-insights', 'Insights', 'Check-ins and sessions build a picture of how your mind and body line up.');
+    const root = el('div');
+    mindHead(root, 'mind');
     const c = checkToday();
     const box = card(el('div', 'fg-row'));
     box.firstChild.append(el('h2', 'fg-h', "This morning's check-in"), btn(c ? 'Redo' : 'Start', 'ghost', () => { FG.checkStep = 1; go('checkin'); }));
@@ -1220,7 +1390,7 @@
     root.append(el('p', 'fg-meta fg-center', 'Logged in as'), el('p', 'fg-h fg-center', fullName()));
     const signed = $('statusText') && /saved|signed in/i.test($('statusText').textContent || '');
     root.append(btn(signed ? 'Sign out' : 'Sign in', 'secondary block', () => {
-      if (!signed && typeof A().sbSignIn === 'function') A().sbSignIn();
+      if (!signed) go('signin');
       else { const b = $('acct'); if (b) b.click(); else if (typeof A().sbSignIn === 'function') A().sbSignIn(); }
     }));
     return root;
@@ -1269,6 +1439,15 @@
         checkin: screenCheckin,
         mind: screenMind,
         'mind-clarity': screenMind,
+        'mind-cards': screenMind,
+        'mind-train': screenMind,
+        'mind-prepare': screenMind,
+        'mind-journal': screenMind,
+        'mind-insights': screenMind,
+        signin: () => screenSign('signin'),
+        signup: () => screenSign('signup'),
+        'sign-link': () => screenSign('sign-link'),
+        'sign-error': () => screenSign('sign-error'),
         training: screenTraining,
         plan: screenPlan,
         'session-run': () => screenRun(false),
@@ -1413,8 +1592,10 @@
       };
       const fn = screens[page] || screenOverview;
       shell.append(fn());
+      if (FG.slide) shell.classList.add('fg-push');
+      FG.slide = false;
     }
-    const hideTabs = FG.page === 'checkin' || FG.page === 'session-weight';
+    const hideTabs = FG.page === 'checkin' || FG.page === 'session-weight' || ['signin', 'signup', 'sign-link', 'sign-error'].includes(FG.page);
     document.body.classList.toggle('fg-checkin', hideTabs);
     host.append(sky, shell);
     if (!hideTabs) host.append(tabs());
@@ -1425,7 +1606,7 @@
     const nested = {
       overview: ['overview', 'weekly', 'body', 'checkin'],
       training: ['training', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight', 'lift-readiness'],
-      mind: ['mind', 'mind-clarity', 'checkin', 'clarity'],
+      mind: ['mind', 'mind-clarity', 'mind-cards', 'mind-train', 'mind-prepare', 'mind-journal', 'mind-insights', 'checkin', 'clarity'],
       coach: ['coach'],
       you: ['you', 'settings', 'streak', 'units', 'support'],
       page: ['devices', 'calendar', 'sheets', 'account', 'notifications', 'mydata'],
@@ -1480,6 +1661,8 @@
       const q = new URLSearchParams(location.search);
       const v = q.get('view');
       if (v) FG.page = v;
+      if (PHONE_MQ.matches && q.has('signin')) FG.page = 'signin';
+      if (PHONE_MQ.matches && (q.has('error') || q.has('error_code'))) { FG.page = 'sign-error'; FG.signMsg = q.get('error_description') || ''; }
     } catch (e) {}
     const orig = window.renderAll;
     if (typeof orig === 'function' && !orig._fg) {

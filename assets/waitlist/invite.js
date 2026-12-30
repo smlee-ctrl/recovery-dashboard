@@ -33,6 +33,8 @@
       sub: 'Links work once and expire after a while. Sign in with your email, or join the waitlist if you haven’t been let in yet.'},
     accepted: {kicker: 'You’re invited', title: 'Check your inbox',
       sub: 'Account created. Check your email and open the confirmation link to get into Myo.'},
+    linksent: {kicker: 'You’re invited', title: 'Link sent',
+      sub: 'Check your inbox for a sign-in link. Open it on this device.'},
     signedin: {kicker: 'You’re invited', title: 'Welcome back',
       sub: 'You’re already signed in on this device.'}
   };
@@ -44,7 +46,7 @@
     $('kicker').textContent = c.kicker; $('title').textContent = c.title; $('sub').textContent = c.sub;
     $('form').hidden = state !== 'landing';
     $('expired').hidden = state !== 'expired';
-    $('accepted').hidden = state !== 'accepted';
+    $('accepted').hidden = state !== 'accepted' && state !== 'linksent';
     $('signedIn').hidden = state !== 'signedin';
     $('legal').hidden = state === 'signedin' || state === 'accepted';
   }
@@ -60,7 +62,7 @@
   // ?state=expired|accepted|signedin shows a state for design review only. It changes nothing else.
   function previewState(){
     const s = new URLSearchParams(location.search).get('state');
-    return ['expired', 'accepted', 'signedin'].includes(s) ? s : null;
+    return ['expired', 'accepted', 'signedin', 'linksent'].includes(s) ? s : null;
   }
 
   // ---------- sign-in ----------
@@ -121,7 +123,8 @@
     $('magic').disabled = true; note('Sending…');
     const {error} = await client.auth.signInWithOtp({email: addr, options: {emailRedirectTo: APP}});
     $('magic').disabled = false;
-    note(error ? 'Couldn’t send the link: ' + error.message : 'Check your inbox for a sign-in link. Open it on this device.', error ? 'err' : 'ok');
+    if (error) { note('Couldn’t send the link: ' + error.message, 'err'); return; }
+    show('linksent');
   });
 
   $('expiredSignIn').addEventListener('click', e => {

@@ -1,0 +1,126 @@
+/* Myo mental training guide (src/fg-guide.js). Myo tokens: white, ink #242522, muted #777873, sage #5f7553 / #849a76,
+   soft #e9efe5, surface #f4f4f5, border #e6e6e8. Outfit for headings, Manrope for text. Cards 16px, buttons and chips 8px. */
+.mg-layer{--mg-ink:#242522;--mg-muted:#777873;--mg-sage:#5f7553;--mg-sage-2:#849a76;--mg-soft:#e9efe5;--mg-surface:#f4f4f5;--mg-line:#e6e6e8;
+  position:fixed;inset:0;z-index:1100;overflow-y:auto;overscroll-behavior:contain;color:var(--mg-ink);font-family:"Manrope",system-ui,sans-serif;
+  opacity:0;transform:translateY(12px);transition:opacity .24s ease,transform .32s cubic-bezier(.32,.72,0,1)}
+.mg-layer.on{opacity:1;transform:none}
+.mg-layer button{font:inherit;color:inherit}
+.mg-layer :focus-visible{outline:2px solid var(--mg-sage);outline-offset:2px}
+body.mg-open{overflow:hidden}
+
+/* course page */
+.mg-sheet{background:#fff}
+.mg-course{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
+.mg-ctop{display:flex;align-items:center;min-height:40px}
+.mg-iconbtn{width:40px;height:40px;border-radius:8px;border:1px solid var(--mg-line);background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.mg-iconbtn svg{width:20px;height:20px}
+.mg-hero{border-radius:16px;background:var(--mg-soft);overflow:hidden;aspect-ratio:3/2}
+.mg-hero img,.mg-lhero img,.mg-card-pic img{display:block;width:100%;height:100%;object-fit:contain}
+.mg-ctext{display:flex;flex-direction:column;gap:6px}
+.mg-title{font:600 24px/30px "Outfit","Manrope",sans-serif;margin:0}
+.mg-meta{font:400 12px/16px "Manrope",sans-serif;color:var(--mg-muted);margin:0}
+.mg-desc{font:400 14px/21px "Manrope",sans-serif;color:var(--mg-muted);margin:0}
+.mg-rule{border:0;border-top:1px solid var(--mg-line);margin:0}
+.mg-block{display:flex;flex-direction:column;gap:12px}
+.mg-row{display:flex;align-items:center;justify-content:space-between}
+.mg-h3{font:500 16px/22px "Outfit","Manrope",sans-serif;margin:0}
+.mg-small{font:400 12px/16px "Manrope",sans-serif;color:var(--mg-muted)}
+.mg-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:8px;background:var(--mg-surface)}
+.mg-seg button{min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--mg-muted);font:500 13px/16px "Manrope",sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.mg-seg button[aria-checked="true"]{background:#fff;color:var(--mg-ink);box-shadow:0 1px 2px rgba(36,37,34,.08)}
+.mg-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);row-gap:14px;justify-items:center}
+.mg-grid li{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mg-tile{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--mg-line);background:#fff;color:var(--mg-muted);cursor:pointer;padding:0}
+.mg-tile svg{width:20px;height:20px}
+.mg-tile.done{background:var(--mg-sage);border-color:var(--mg-sage);color:#fff}
+.mg-tile.current{background:var(--mg-ink);border-color:var(--mg-ink);color:#fff}
+.mg-tile.current svg,.mg-tile.upcoming svg{fill:currentColor;stroke:none}
+.mg-tile.current svg{fill:#fff}
+.mg-tile:disabled{cursor:default}
+.mg-tile.upcoming svg{fill:none;stroke:currentColor}
+.mg-tnum{font:500 12px/16px "Manrope",sans-serif;color:var(--mg-muted)}
+.mg-primary,.mg-secondary{min-height:48px;width:100%;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 14px/20px "Manrope",sans-serif;cursor:pointer;padding:0 16px}
+.mg-primary{background:var(--mg-sage);color:#fff !important;border:0}
+.mg-primary svg{width:18px;height:18px}
+.mg-secondary{background:#fff;border:1px solid var(--mg-line)}
+.mg-note{font:400 12px/16px "Manrope",sans-serif;color:var(--mg-muted);text-align:center;margin:0}
+
+/* live player: full-bleed soft sage */
+.mg-full{background:var(--mg-soft)}
+.mg-player{min-height:100%;max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;box-sizing:border-box;outline:none}
+.mg-ptop{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;min-height:48px}
+.mg-spacer{width:40px}
+.mg-plabel{margin:0;text-align:center;font:500 12px/16px "Manrope",sans-serif;color:var(--mg-muted)}
+.mg-full .mg-iconbtn{border-color:transparent}
+.mg-pmid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:24px 0}
+.mg-pname{font:600 24px/30px "Outfit","Manrope",sans-serif;margin:0}
+.mg-step{font:500 12px/16px "Manrope",sans-serif;color:var(--mg-sage);margin:0}
+.mg-cue{font:400 16px/24px "Manrope",sans-serif;margin:0;max-width:340px;min-height:48px}
+.mg-ctl{position:relative;width:232px;height:232px;margin-top:32px}
+.mg-ring{position:absolute;inset:0;width:100%;height:100%}
+.mg-track{fill:none;stroke:rgba(255,255,255,.75);stroke-width:12}
+.mg-prog{fill:none;stroke:var(--mg-sage);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.mg-play{position:absolute;inset:24px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 16px rgba(36,37,34,.06);transition:transform .2s ease}
+.mg-play:active{transform:scale(.97)}
+.mg-play svg{width:44px;height:44px}
+.mg-play:not([aria-pressed="true"]) svg{fill:var(--mg-ink);stroke:var(--mg-ink);margin-left:4px}
+.mg-player.done .mg-play svg{fill:none;stroke:var(--mg-sage);margin-left:0}
+.mg-play:disabled{cursor:default}
+.mg-timer{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:24px}
+.mg-time{font:500 32px/38px "Outfit","Manrope",sans-serif;font-variant-numeric:tabular-nums}
+.mg-cap{font:400 12px/16px "Manrope",sans-serif;color:var(--mg-muted)}
+.mg-pbot{padding-top:16px}
+
+/* Train tab card */
+.mg-card{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left;padding:16px;border-radius:16px;border:1px solid #e6e6e8;background:#fff;color:#242522;cursor:pointer;font-family:"Manrope",system-ui,sans-serif;box-sizing:border-box;margin:0 0 16px}
+.mg-card-h{display:flex;flex-direction:column;gap:4px}
+.mg-card-h b{font:500 20px/26px "Outfit","Manrope",sans-serif}
+.mg-card-h span{font:400 14px/21px "Manrope",sans-serif;color:#777873}
+.mg-card-pic{position:relative;display:block;border-radius:12px;overflow:hidden;background:#e9efe5;aspect-ratio:16/9}
+.mg-tag{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;background:#fff}
+.mg-tag b{font:600 14px/20px "Manrope",sans-serif}
+.mg-tag span{font:400 12px/16px "Manrope",sans-serif;color:#777873}
+.mg-card:focus-visible{outline:2px solid #5f7553;outline-offset:2px}
+
+
+/* exercise library: grouped carousels of large cards (MyFitnessPal routines layout, Myo style) */
+.mg-lib{max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 0 calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:32px;box-sizing:border-box}
+.mg-ltop{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding:0 16px;margin-bottom:-16px}
+.mg-ltitle{margin:0;text-align:center;font:500 16px/22px "Outfit","Manrope",sans-serif}
+.mg-lhero{margin:0 16px;border-radius:16px;background:var(--mg-soft);overflow:hidden;aspect-ratio:9/5}
+.mg-xgroup{display:flex;flex-direction:column;gap:14px}
+.mg-xhead{display:flex;flex-direction:column;gap:6px;padding:0 16px}
+.mg-xh{margin:0;font:600 22px/28px "Outfit","Manrope",sans-serif}
+.mg-xblurb{margin:0;font:400 14px/21px "Manrope",sans-serif;color:var(--mg-muted)}
+.mg-xrail{list-style:none;margin:0;padding:2px 16px 16px;display:grid;grid-auto-flow:column;grid-auto-columns:min(330px,85vw);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mg-xrail::-webkit-scrollbar{display:none}
+.mg-xrail li{scroll-snap-align:start;display:flex}
+.mg-xcard{display:flex;flex-direction:column;width:100%;padding:0;border:0;border-radius:16px;background:#fff;text-align:left;cursor:pointer;overflow:hidden;
+  box-shadow:0 4px 16px rgba(36,37,34,.08),0 1px 2px rgba(36,37,34,.04);transition:transform .2s ease,box-shadow .2s ease}
+.mg-xcard:hover{box-shadow:0 8px 24px rgba(36,37,34,.10),0 1px 2px rgba(36,37,34,.04)}
+.mg-xcard:active{transform:scale(.985)}
+.mg-ximg{display:block;aspect-ratio:330/186;background:var(--mg-soft)}
+.mg-ximg img{display:block;width:100%;height:100%;object-fit:cover}
+.mg-xbody{display:flex;flex-direction:column;gap:6px;padding:16px}
+.mg-xmeta{display:flex;align-items:center;gap:6px;font:500 13px/18px "Manrope",sans-serif;color:var(--mg-muted)}
+.mg-xmeta svg{width:16px;height:16px;flex:none}
+.mg-xdiv{width:1px;height:12px;background:#c9cac6}
+.mg-xtitle{font:600 18px/24px "Outfit","Manrope",sans-serif;color:var(--mg-ink)}
+.mg-xdesc{font:400 14px/21px "Manrope",sans-serif;color:var(--mg-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:42px}
+
+@media (min-width:1100px){
+  .mg-layer{display:none !important}
+}
+@media (min-width:900px) and (max-width:1099px){
+  .mg-lib{max-width:1120px;padding-top:24px}
+  .mg-ltop,.mg-xhead{padding:0 24px}
+  .mg-lhero{margin:0 24px;aspect-ratio:auto;height:260px}
+  .mg-xrail{padding:2px 24px 16px;scroll-padding-inline:24px;grid-auto-columns:calc((100% - 24px) / 3)}
+  .mg-course{padding-top:32px}
+  .mg-player{max-width:640px}
+  .mg-ctl{width:264px;height:264px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mg-layer,.mg-prog,.mg-play,.mg-seg button,.mg-xcard{transition:none}
+  .mg-layer{transform:none}
+}
