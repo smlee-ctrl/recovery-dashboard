@@ -217,14 +217,15 @@ function mount(opts) {
     function measure() {
       const w = stage.clientWidth || root.clientWidth || 360;
       m = widthMult(w); hm = heightMult(window.innerWidth);
-      cw = Math.round(Math.max(196, Math.min(280, w * 0.64)));
-      chh = Math.round(cw * 1.42);
+      cw = Math.round(Math.max(156, Math.min(w < 420 ? 188 : 280, w * 0.52)));
+      chh = Math.round(cw * 1.28);
       root.style.setProperty('--cw', cw + 'px');
       root.style.setProperty('--ch', chh + 'px');
       // room for the centre card, the lift on hover and the lower outer cards
       const sc = n >= 7 ? FAN[0].scale : slot(-Math.floor(n / 2)).scale, rad = 21 * Math.PI / 180;
       const lowest = chh / 2 + 7.3 * 16 * hm + (chh * sc / 2) * Math.cos(rad) + (cw * sc / 2) * Math.sin(rad);
-      root.style.setProperty('--stage-h', Math.round(TOP + Math.max(chh + 24, lowest) + 16) + 'px');
+      const stageH = Math.round(TOP + Math.max(chh + 24, lowest) + 16);
+      root.style.setProperty('--stage-h', Math.min(stageH, w < 420 ? 300 : stageH) + 'px');
     }
     function slot(d) {
       // slots that exist for this many cards; fewer than seven spread the same arc evenly

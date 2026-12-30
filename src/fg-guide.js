@@ -110,7 +110,7 @@
         h('div', 'mg-hero', heroImg()),
         h('div', 'mg-ctext',
           h('h2', 'mg-title', x.name),
-          h('p', 'mg-meta', '3-10 min · Course · ' + catName(x)),
+          h('p', 'mg-meta', '3-10 min, Course, ' + catName(x)),
           h('p', 'mg-desc', x.goal + ' ' + SESSIONS + ' short sessions build the habit one day at a time.')),
         h('hr', 'mg-rule'),
         h('div', 'mg-block', h('h3', 'mg-h3', 'Session length'), len),
@@ -255,7 +255,7 @@
     const st = courseState(store, pick.id), n = nextSession(st.done);
     const b = button('mg-card', [
       h('span', 'mg-card-h', h('b', null, n === 1 ? 'Ready to begin?' : 'Pick up where you left off'), h('span', null, 'Start session ' + n + ' of ' + pick.name + '.')),
-      h('span', 'mg-card-pic', heroImg(), h('span', 'mg-tag', h('b', null, pick.name), h('span', null, '3-10 min · Course')))
+      h('span', 'mg-card-pic', heroImg(), h('span', 'mg-tag', h('b', null, pick.name), h('span', null, '3-10 min, Course')))
     ], () => { fromLib = false; course(pick.id); }, pick.name + ' course, session ' + n + ' of ' + SESSIONS);
     return b;
   }

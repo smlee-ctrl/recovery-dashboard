@@ -277,6 +277,8 @@
   }
 
   function go(page) {
+    document.querySelectorAll('.mg-layer').forEach((n) => n.remove());
+    document.body.classList.remove('mg-open');
     FG.slide = DRILL.has(page) && !reduceMotion();
     FG.page = page;
     const map = {
@@ -851,7 +853,7 @@
     root.append(top, mindTabs(tab));
   }
   function screenMindCards() {
-    const root = el('div');
+    const root = el('div', 'fg-cardscreen');
     mindHead(root, 'mind-cards');
     root.append(el('h2', 'fg-title', 'Motivation cards'), el('p', 'fg-muted', 'One idea for today’s session.'));
     const tools = el('div', 'fg-cardtools');
