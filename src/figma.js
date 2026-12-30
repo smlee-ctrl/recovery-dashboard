@@ -987,11 +987,22 @@
     const tools = el('div', 'fg-sec');
     tools.append(el('h2', null, 'Before your session'));
     root.append(tools);
+    // Mental training guide (src/fg-guide.js): the course card with the Myo hero
+    const guide = window.MyoGuide && window.MyoGuide.startCard ? window.MyoGuide.startCard() : null;
+    if (guide) root.append(guide);
+    if (window.MyoGuide && window.MyoGuide.library) {
+      const lib = el('button', 'fg-item plain');
+      lib.type = 'button';
+      lib.append(el('div'), el('span', null, '›'));
+      lib.firstChild.append(el('b', null, 'All mental training'), el('span', null, 'Imagery, self-talk, focus, breathing and more'));
+      lib.onclick = () => window.MyoGuide.library();
+      root.append(lib);
+    }
     const breath = el('button', 'fg-item plain');
     breath.type = 'button';
     breath.append(el('div'), el('span', null, '›'));
     breath.firstChild.append(el('b', null, 'Box breathing'), el('span', null, '4 min reset from the mindset library'));
-    breath.onclick = () => openLegacy('mind', 'mind');
+    breath.onclick = () => (window.MyoGuide && window.MyoGuide.course ? window.MyoGuide.course('box') : openLegacy('mind', 'mind'));
     const journal = el('button', 'fg-item plain');
     journal.type = 'button';
     journal.append(el('div'), el('span', null, '›'));
