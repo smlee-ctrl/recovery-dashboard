@@ -988,6 +988,14 @@
     // Mental training guide (src/fg-guide.js): the course card with the Myo hero
     const guide = window.MyoGuide && window.MyoGuide.startCard ? window.MyoGuide.startCard() : null;
     if (guide) root.append(guide);
+    if (window.MyoGuide && window.MyoGuide.library) {
+      const lib = el('button', 'fg-item plain');
+      lib.type = 'button';
+      lib.append(el('div'), el('span', null, '›'));
+      lib.firstChild.append(el('b', null, 'All mental training'), el('span', null, 'Imagery, self-talk, focus, breathing and more'));
+      lib.onclick = () => window.MyoGuide.library();
+      root.append(lib);
+    }
     const breath = el('button', 'fg-item plain');
     breath.type = 'button';
     breath.append(el('div'), el('span', null, '›'));

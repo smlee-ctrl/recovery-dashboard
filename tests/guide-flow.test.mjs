@@ -62,3 +62,16 @@ test('guide follows Myo rules', () => {
   assert.doesNotMatch(js, /[\u{1F300}-\u{1FAFF}\u2728]/u, 'no emoji or sparkles');
   assert.doesNotMatch(js, /\bquiet\b/i);
 });
+
+test('every mental drill has a Myo card image for the library carousels', () => {
+  const ids = [...app.matchAll(/\{id: '([a-z]+)', cat: '(imagery|selftalk|focus|arousal|goals|confidence|pressure)'/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 14);
+  for (const id of ids) {
+    const p = new URL('../assets/myo/guide-cards/' + id + '.webp', import.meta.url);
+    assert.ok(existsSync(p), id);
+    assert.ok(statSync(p).size < 30000, id + ' card image is small');
+  }
+  assert.match(js, /loading = 'lazy'/);
+  assert.match(css, /scroll-snap-type:x mandatory/);
+  assert.match(css, /grid-auto-columns:min\(330px,85vw\)/);
+});

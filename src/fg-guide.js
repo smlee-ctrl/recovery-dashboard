@@ -47,7 +47,8 @@
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z"/>',
     pause: '<path d="M9 6.5v11M15 6.5v11"/>',
-    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2 1.5M10 3h4M18.5 6.5l1.2-1.2"/>'
   };
   const icon = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.75'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICON[name]; return s; };
   const heroImg = (cls) => { const i = h('img', cls); i.src = HERO; i.alt = HERO_ALT; i.decoding = 'async'; i.width = 960; i.height = 640; return i; };
@@ -55,6 +56,7 @@
 
   // One overlay at a time (course or player)
   let layer = null;
+  let fromLib = false; // the course was opened from the library, so back returns there
   function open(node, cls, label, onEsc) {
     closeLayer(true);
     const prev = document.activeElement;
@@ -92,7 +94,7 @@
         grid.append(h('li', null, t, h('span', 'mg-tnum', String(n))));
       }
       view.replaceChildren(
-        h('div', 'mg-ctop', button('mg-iconbtn', icon('back'), () => closeLayer(), 'Back to library')),
+        h('div', 'mg-ctop', button('mg-iconbtn', icon('back'), () => back(id), 'Back to library')),
         h('div', 'mg-hero', heroImg()),
         h('div', 'mg-ctext',
           h('h2', 'mg-title', x.name),
@@ -106,8 +108,66 @@
         h('p', 'mg-note', 'A sport-psychology skill, not a treatment.'));
     };
     paint();
-    open(view, 'mg-sheet', x.name + ' course', () => closeLayer());
+    open(view, 'mg-sheet', x.name + ' course', () => back(id));
     const first = view.querySelector('.mg-primary'); if (first) first.focus({ preventScroll: true });
+  }
+
+  function back(id) { if (fromLib) { fromLib = false; library(id); } else closeLayer(); }
+
+  // ---------- 1b. Exercise library: grouped carousels of large cards ----------
+  const CAT_TEXT = {
+    imagery: ['Imagery', 'Picture the lift before you do it. Rehearsing it in your head makes the real attempt feel familiar.'],
+    selftalk: ['Self-talk', 'Swap unhelpful thoughts for short lines that tell you what to do next.'],
+    focus: ['Focus', 'Point your attention at the one thing that matters, and bring it back fast after a miss.'],
+    arousal: ['Breathing', 'Use your breath to settle nerves or lift your energy before a heavy set.'],
+    goals: ['Goals', 'Set small process goals for today and look back on your block to plan the next one.'],
+    confidence: ['Confidence', 'Build belief from what you have already done, and carry yourself like it.'],
+    pressure: ['Pressure', 'Plan for what could go wrong and practise staying steady when it counts.']
+  };
+  function exCard(x) {
+    const img = h('img'); img.src = 'assets/myo/guide-cards/' + x.id + '.webp'; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.width = 660; img.height = 372;
+    const short = (CAT_TEXT[x.cat] || [catName(x)])[0];
+    const meta = h('span', 'mg-xmeta', icon('timer'), h('span', null, x.mins + ' min'), h('i', 'mg-xdiv'), h('span', null, short));
+    const b = button('mg-xcard', [h('span', 'mg-ximg', img), h('span', 'mg-xbody', meta, h('b', 'mg-xtitle', x.name), h('span', 'mg-xdesc', x.goal))],
+      () => { fromLib = true; course(x.id); }, x.name + ', ' + x.mins + ' minutes, ' + short + '. ' + x.goal);
+    b.dataset.ex = x.id;
+    return b;
+  }
+  function rail(list) {
+    const ul = h('ul', 'mg-xrail');
+    list.forEach((x) => ul.append(h('li', null, exCard(x))));
+    ul.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const cards = [...ul.querySelectorAll('.mg-xcard')], k = cards.indexOf(document.activeElement);
+      if (k < 0) return;
+      const n = cards[k + (e.key === 'ArrowRight' ? 1 : -1)];
+      if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ block: 'nearest', inline: 'start', behavior: reduce() ? 'auto' : 'smooth' }); }
+    });
+    return ul;
+  }
+  function library(focusId) {
+    stopTimer(); fromLib = false;
+    const view = h('div', 'mg-lib');
+    const groups = M.MD_CATS.map(([k, name]) => {
+      const list = M.MD_EX.filter((e) => e.cat === k); if (!list.length) return null;
+      const hid = 'mgLib-' + k, sec = h('section', 'mg-xgroup');
+      sec.setAttribute('aria-labelledby', hid);
+      const t = h('h3', 'mg-xh', name); t.id = hid;
+      sec.append(h('div', 'mg-xhead', t, h('p', 'mg-xblurb', (CAT_TEXT[k] || [, ''])[1])), rail(list));
+      return sec;
+    });
+    view.append(
+      h('div', 'mg-ltop', button('mg-iconbtn', icon('back'), () => closeLayer(), 'Close library'), h('h2', 'mg-ltitle', 'Mental training'), h('span', 'mg-spacer')),
+      h('div', 'mg-lhero', heroImg()),
+      ...groups.filter(Boolean));
+    open(view, 'mg-sheet', 'Mental training library', () => closeLayer());
+    const target = focusId && view.querySelector('.mg-xcard[data-ex="' + focusId + '"]');
+    if (target) {
+      const g = target.closest('.mg-xgroup');
+      if (g) g.scrollIntoView({ block: 'start' });
+      target.scrollIntoView({ block: 'nearest', inline: 'start' });
+      target.focus({ preventScroll: true });
+    } else { const f = view.querySelector('.mg-iconbtn'); if (f) f.focus({ preventScroll: true }); }
   }
 
   // ---------- 2. Live player ----------
@@ -184,7 +244,7 @@
     const b = button('mg-card', [
       h('span', 'mg-card-h', h('b', null, n === 1 ? 'Ready to begin?' : 'Pick up where you left off'), h('span', null, 'Start session ' + n + ' of ' + pick.name + '.')),
       h('span', 'mg-card-pic', heroImg(), h('span', 'mg-tag', h('b', null, pick.name), h('span', null, '3-10 min · Course')))
-    ], () => course(pick.id), pick.name + ' course, session ' + n + ' of ' + SESSIONS);
+    ], () => { fromLib = false; course(pick.id); }, pick.name + ' course, session ' + n + ' of ' + SESSIONS);
     return b;
   }
   M.wrapLibrary((parts) => {
@@ -194,12 +254,12 @@
     return parts;
   });
   // Exercise carousel: the shared hero sits on top of the rail
-  M.wrapDetail((items) => {
-    const panels = document.querySelectorAll('.px-panel');
-    const hero = panels.length && panels[panels.length - 1].querySelector('.px-hero');
-    if (hero && items.some((q) => q.src === 'drill') && !hero.querySelector('.mg-railhero')) hero.prepend(h('div', 'mg-railhero', heroImg()));
+  // Exercise carousel: a mental drill opens the library of large cards (hero on top) instead of the small-tile panel
+  M.wrapDetail((items, startId, fromEl, prev) => {
+    if (items.some((q) => q.src === 'drill') && ex(startId)) return library(startId);
+    return prev(items, startId, fromEl);
   });
   // Start on a drill opens its course instead of the old step-by-step card
-  M.wrapOpen((id, prev) => { if (ex(id)) { course(id); return; } return prev(id); });
-  window.MyoGuide = Object.assign(helpers, { course, player, startCard });
+  M.wrapOpen((id, prev) => { if (ex(id)) { fromLib = false; course(id); return; } return prev(id); });
+  window.MyoGuide = Object.assign(helpers, { course, player, startCard, library });
 })();

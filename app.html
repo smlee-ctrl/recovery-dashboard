@@ -20290,7 +20290,7 @@ window.MyoMind = {
   get MD() { return MD; }, get TODAY() { return TODAY; }, MD_EX, MD_CATS, msAdd, pxFromDrill,
   refresh() { mdRefresh(); },
   wrapLibrary(fn) { const prev = mdLibrary; mdLibrary = function () { return fn(prev()); }; },
-  wrapDetail(fn) { const prev = pxDetail; pxDetail = function (items, startId, fromEl) { const r = prev(items, startId, fromEl); fn(items); return r; }; },
+  wrapDetail(fn) { const prev = pxDetail; pxDetail = function (items, startId, fromEl) { return fn(items, startId, fromEl, prev); }; },
   wrapOpen(fn) { const prev = mdOpenEx; mdOpenEx = function (id) { return fn(id, prev); }; }
 };
 window.MyoApp = {
