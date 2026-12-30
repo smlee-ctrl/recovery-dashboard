@@ -242,7 +242,12 @@
       else if (!rec(d)) mark.style.visibility = 'hidden';
       b.append(mark);
       if (d === sel) b.setAttribute('aria-current', 'date');
-      b.onclick = () => { if (S()) { S().sel = d; A().renderAll(); } };
+      b.onclick = () => {
+        if (!S()) return;
+        S().sel = d;
+        try { if (typeof A().renderAll === 'function') A().renderAll(); } catch (e) {}
+        render();
+      };
       wrap.append(b);
     }
     return wrap;
@@ -771,7 +776,7 @@
         ck.type = 'button';
         ck.setAttribute('aria-pressed', String(!!done));
         ck.setAttribute('aria-label', (done ? 'Uncheck ' : 'Check ') + x.name);
-        ck.onclick = () => { if (typeof A().logPlanned === 'function' && !done) A().logPlanned(day(), x); A().renderAll(); };
+        ck.onclick = () => { if (typeof A().logPlanned === 'function' && !done) A().logPlanned(day(), x); try { if (typeof A().renderAll === 'function') A().renderAll(); } catch (e) {} render(); };
         row.append(el('span', null, x.name), ck);
         acts.append(row);
       });
@@ -942,7 +947,12 @@
         };
         pad.append(b);
       });
-      root.append(pad, btn('Done', 'primary block', () => go('session-strength')));
+      const done = btn('Done', 'primary', () => go('session-strength'));
+      const bar = el('div', 'fg-keybar');
+      bar.append(done);
+      const wrap = el('div', 'fg-padwrap');
+      wrap.append(bar, pad);
+      root.append(wrap);
     }
     return root;
   }
@@ -1321,6 +1331,10 @@
   function start() {
     if (!ready()) { setTimeout(start, 40); return; }
     document.body.classList.add('fg-on');
+    ['signin', 'noteLimit'].forEach((id) => {
+      const dlg = $(id);
+      if (dlg && dlg.parentElement !== document.body) document.body.append(dlg);
+    });
     const desk = () => document.body.classList.toggle('fg-desk', window.innerWidth >= 900);
     desk();
     addEventListener('resize', desk);

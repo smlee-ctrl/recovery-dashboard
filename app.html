@@ -7415,9 +7415,10 @@ function runModel(logs){
 }
 function model(){
   if (!REF) { const base = runModel([]); REF = {}; MUS.forEach(m => { const v = Object.values(base).map(o => o.F[m]).sort((a, b) => a - b); REF[m] = Math.max(v[Math.floor(v.length * .85)] || 1, .5); }); }
-  const day = runModel(S.logs.workouts.concat(SHEETS.work))[S.sel];
-  const ready = {}; MUS.forEach(m => ready[m] = 100 * Math.exp(-day.F[m] / REF[m]));
-  return {ready, src: day.src};
+  const modelled = runModel(S.logs.workouts.concat(SHEETS.work));
+  const day = modelled[S.sel] || modelled[TODAY] || modelled[DAYS[DAYS.length - 1]];
+  const ready = {}; MUS.forEach(m => ready[m] = day && day.F ? 100 * Math.exp(-day.F[m] / REF[m]) : 100);
+  return {ready, src: day && day.src ? day.src : {}};
 }
 function heatColor(v){ const t = clamp(v / 100, 0, 1), lo = css('--bad'), mi = css('--warn'), hi = css('--ok'); return t < .5 ? d3.interpolateRgb(lo, mi)(t / .5) : d3.interpolateRgb(mi, hi)((t - .5) / .5); }
 const hoursBack = (v, m) => { const x = -Math.log(Math.max(v, .1) / 100), t = -Math.log(.8); return x <= t ? 0 : TAU[m] * 24 * Math.log(x / t); };
