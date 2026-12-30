@@ -33,7 +33,7 @@
 .mdeck-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; pointer-events: none; -webkit-user-drag: none; }
 .mdeck-txt { display: grid; gap: 4px; align-content: start; padding: 12px 16px 16px; }
 .mdeck-cat { margin: 0; font: var(--t-label, 500 12px/16px "Manrope", sans-serif); color: var(--fg-muted, #777873); }
-.mdeck-say { margin: 0; font: 500 18px/23px var(--fg-display, "Outfit", sans-serif); letter-spacing: -.01em; color: var(--fg-ink, #242522); text-wrap: balance; }
+.mdeck-say { margin: 0; font: var(--t-card, 500 16px/22px "Outfit", sans-serif); color: var(--fg-ink, #242522); text-wrap: balance; }
 .mdeck-back { transform: rotateY(180deg); display: flex; flex-direction: column; gap: 8px; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
 .mdeck-concept { margin: 0; font: var(--t-label-strong, 600 12px/16px "Manrope", sans-serif); color: var(--fg-sage, #5f7553); }
 .mdeck-k { margin: 0; font: var(--t-label, 500 12px/16px "Manrope", sans-serif); color: var(--fg-muted, #777873); }

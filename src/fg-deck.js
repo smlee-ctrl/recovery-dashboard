@@ -167,7 +167,7 @@
       const tryBox = h('div', 'mdeck-try');
       tryBox.append(h('p', 'mdeck-k', 'Try this'), h('p', 'mdeck-v', card.ex));
       back.append(
-        h('p', 'mdeck-concept', catName(card.cat) + ' · ' + card.concept),
+        h('p', 'mdeck-concept', card.concept),
         h('p', 'mdeck-k', 'Why it matters'),
         h('p', 'mdeck-v', card.apply),
         tryBox,
@@ -192,7 +192,7 @@
     pos.append(num, track);
     ctl.append(prev, pos, next);
     const foot = h('div', 'mdeck-foot');
-    const hint = h('p', 'mdeck-hint', coarse() ? 'Tap the card to flip it. Long-press the deck or shake your phone to shuffle.' : 'Click the card to flip it. Press and hold the deck to shuffle.');
+    const hint = h('p', 'mdeck-hint', coarse() ? 'Tap the card to flip it. Long-press the deck or shake your phone to shuffle.' : 'Click the card to flip it. Press and hold the deck to shuffle. Arrow keys move, Enter flips.');
     const shufBtn = h('button', 'mdeck-shuffle'); shufBtn.type = 'button'; shufBtn.append(icon('shuffle'), document.createTextNode('Shuffle'));
     foot.append(hint, shufBtn);
     root.append(stage, ctl, foot, live);
