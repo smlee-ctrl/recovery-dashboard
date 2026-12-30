@@ -7,7 +7,7 @@
   --fg-sage: #5f7553;
   --fg-sage-soft: #e7efe3;
   --fg-sage-ink: #3f5338;
-  --fg-bg: #f6f5f1;
+  --fg-bg: #ffffff;
   --fg-card: #ffffff;
   --fg-well: #f2efe8;
   --fg-line: #eae6dd;
@@ -22,8 +22,9 @@
   --fg-tab: 96px;
 }
 
+html:has(body.fg-on),
 body.fg-on {
-  background: var(--fg-bg);
+  background: #fff !important;
   color: var(--fg-ink);
   font-family: var(--fg-sans);
   font-variant-numeric: tabular-nums;
@@ -79,10 +80,9 @@ body.fg-legacy .fg-legacy-back { display: flex; }
 
 #fgRoot { display: none; min-height: 100dvh; position: relative; z-index: 30; }
 .fg-sky {
-  position: absolute; inset: 0 0 auto; height: 560px;
+  position: absolute; left: 50%; top: 0; width: min(100%, 393px); height: 560px;
+  transform: translateX(-50%);
   background: url("../assets/figma/weather-band.png") center top / cover no-repeat;
-  -webkit-mask-image: linear-gradient(#000 62%, transparent);
-  mask-image: linear-gradient(#000 62%, transparent);
   pointer-events: none; z-index: 0;
 }
 .fg-shell {
@@ -96,7 +96,7 @@ body.fg-legacy .fg-legacy-back { display: flex; }
 body.fg-checkin .fg-tabs { display: none; }
 body.fg-checkin .fg-shell { padding-bottom: 28px; }
 body.fg-desk .fg-shell { width: min(100%, 760px); padding-top: 28px; }
-body.fg-desk .fg-sky { height: 420px; }
+body.fg-desk .fg-sky { width: min(100%, 760px); height: 560px; }
 body.fg-desk .fg-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
 
 .fg-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
@@ -161,15 +161,62 @@ body.fg-desk .fg-split { display: grid; grid-template-columns: 1.15fr 0.85fr; ga
   cursor: pointer; padding: 0;
 }
 
-.fg-rings { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 8px; }
+.fg-ready {
+  padding: 17px;
+  border-radius: 16px;
+  border: 0.5px solid #e6e6e8;
+  box-shadow: 0 1px 2px #2425220a, 0 10px 28px -20px #24252229;
+  overflow: hidden;
+}
+.fg-ready-head {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 16px; margin: 0;
+}
+.fg-ready-kicker {
+  margin: 0; font: 500 12px/16px var(--fg-sans); letter-spacing: 0.2px; color: #d0c9bf;
+}
+.fg-ready-info {
+  width: 16px; height: 16px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.fg-ready-info img { display: block; width: 16px; height: 16px; }
+.fg-rings {
+  position: relative; width: 327px; max-width: calc(100% + 34px); height: 156px;
+  margin: 14px auto 0; overflow: hidden;
+}
+.fg-ring-nav {
+  position: absolute; top: 69px; width: 18px; height: 18px; padding: 0;
+  border: 0; background: none; cursor: pointer; z-index: 2;
+}
+.fg-ring-nav img { display: block; width: 18px; height: 18px; }
+.fg-ring-nav { left: 0; }
+.fg-ring-nav.next { left: auto; right: 0; }
 .fg-ring { position: relative; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
-.fg-ring svg { display: block; }
-.fg-ring .n { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.fg-ring .n b { font: 500 28px/32px var(--fg-display); letter-spacing: -0.03em; }
-.fg-ring.lg .n b { font-size: 32px; line-height: 36px; }
-.fg-ring.lg .n b.long { font-size: 22px; line-height: 26px; }
-.fg-ring.sm .n b { font-size: 14px; line-height: 16px; }
-.fg-ring .n span { font: 500 12px/14px var(--fg-sans); color: var(--fg-muted); }
+.fg-ring svg { display: block; overflow: visible; }
+.fg-ring.side { position: absolute; top: 44px; width: 68px; height: 68px; }
+.fg-ring.side.left { left: 18px; }
+.fg-ring.side.right { right: 18px; left: auto; }
+.fg-ring.main { position: absolute; left: 50%; top: 0; width: 156px; height: 156px; transform: translateX(-50%); }
+.fg-ring .n { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.fg-ring .n b { font: 500 37.44px/40.56px var(--fg-display); letter-spacing: -0.78px; color: #242522; }
+.fg-ring.lg .n b { font-size: 37.44px; line-height: 40.56px; }
+.fg-ring.xl .n b { font: 500 34px/40px var(--fg-display); letter-spacing: -0.03em; }
+.fg-ring.lg .n b.long, .fg-ring.xl .n b.long { font-size: 22px; line-height: 26px; }
+.fg-ring.sm .n b { font: 500 8.16px/10.2px var(--fg-display); letter-spacing: -0.102px; }
+.fg-ring.xs .n b { font: 500 14px/16px var(--fg-display); }
+.fg-ring .n span { font: 500 9.36px/12.48px var(--fg-sans); letter-spacing: 0.156px; color: #a6b89a; }
+.fg-ring.sm .n span { font: 500 4.08px/5.44px var(--fg-sans); letter-spacing: 0.068px; }
+.fg-ring.xl .n span { font: 600 12px/16px var(--fg-sans); color: #777873; }
+.fg-pager {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 6px; margin: 14px 0 0;
+}
+.fg-pager i { display: block; width: 6px; height: 6px; border-radius: 3px; background: #d0c9bf99; }
+.fg-pager i.on { width: 22px; background: #a6b89a; }
+.fg-ready-copy {
+  margin: 14px 0 0; font: 400 15px/22px var(--fg-sans); color: #323330;
+}
+.fg-ready .fg-metrics { margin-top: 14px; }
+.fg-card .fg-ring.xl, .fg-card .fg-ring.lg { margin: 0 auto; }
 .fg-chip {
   display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
   border-radius: 999px; font: 500 12px/16px var(--fg-sans);

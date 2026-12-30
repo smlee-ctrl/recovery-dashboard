@@ -128,30 +128,116 @@
   }
   function demoOn() { return !!(A().DEMO && A().DEMO.on); }
 
-  function particleRing(value, max, label, size, color, big) {
-    const wrap = el('button', 'fg-ring' + (size < 100 ? ' sm' : size > 140 ? ' lg' : ''));
+  const RING_TONE = {
+    readiness: { fill: '#A6B89A', label: '#A6B89A' },
+    sleep: { fill: '#7C8CFF', label: '#7C8CFF' },
+    clarity: { fill: '#FF5E8A', label: '#FF5E8A' }
+  };
+  let RING_SEQ = 0;
+  function ringTone(tone) {
+    if (RING_TONE[tone]) return tone;
+    if (tone === '#7C8CFF' || tone === '#8C9BAA' || tone === '#8c9baa') return 'sleep';
+    if (tone === '#FF5E8A' || tone === '#C47F72' || tone === '#c47f72') return 'clarity';
+    return 'readiness';
+  }
+  function ringBlur(size) {
+    if (size <= 56) return 0.14 * (size / 56);
+    if (size <= 68) return 0.34 * (size / 68);
+    if (size <= 156) return 0.78 * (size / 156);
+    return 0.45 * (size / 180);
+  }
+  function ringMaskPath(size, frac) {
+    const cx = size / 2, cy = size / 2, r = size;
+    if (frac <= 0) return '';
+    if (frac >= 0.999) return 'M0 0H' + size + 'V' + size + 'H0Z';
+    const a1 = -Math.PI / 2 + frac * Math.PI * 2;
+    const x1 = cx + r * Math.cos(a1);
+    const y1 = cy + r * Math.sin(a1);
+    const large = frac > 0.5 ? 1 : 0;
+    return 'M' + cx + ' ' + cy + 'L' + cx + ' ' + (cy - r) + 'A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1 + 'Z';
+  }
+  function particleRing(value, max, label, size, tone, big) {
+    const kind = ringTone(tone);
+    const colors = RING_TONE[kind];
+    const wrap = el('button', 'fg-ring' + (size < 64 ? ' xs' : size < 100 ? ' sm' : size > 160 ? ' xl' : ' lg'));
     wrap.type = 'button';
-    const frac = value == null ? 0 : Math.max(0, Math.min(1, value / max));
+    wrap.dataset.tone = kind;
+    const frac = value == null || max == null ? 0 : Math.max(0, Math.min(1, value / max));
     const ns = 'http://www.w3.org/2000/svg';
     const s = document.createElementNS(ns, 'svg');
-    s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
-    const cx = size / 2, cy = size / 2, r = size / 2 - 5;
-    const n = size > 120 ? 96 : 48;
-    const filled = Math.round(n * frac);
-    for (let i = 0; i < n; i++) {
-      const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
-      const c = document.createElementNS(ns, 'circle');
-      c.setAttribute('cx', String(cx + Math.cos(a) * r));
-      c.setAttribute('cy', String(cy + Math.sin(a) * r));
-      c.setAttribute('r', size > 120 ? '1.7' : '1.35');
-      c.setAttribute('fill', i < filled ? color : '#d5d8d0');
-      s.append(c);
+    s.setAttribute('width', String(size));
+    s.setAttribute('height', String(size));
+    s.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+    s.setAttribute('aria-hidden', 'true');
+    const uid = 'fgRing' + (++RING_SEQ);
+    const scale = size / 156;
+    const parts = window.MYO_RING_PARTICLES || [];
+    const track = document.createElementNS(ns, 'g');
+    track.setAttribute('class', 'fg-ring-track');
+    const fill = document.createElementNS(ns, 'g');
+    fill.setAttribute('class', 'fg-ring-fill');
+    const glow = document.createElementNS(ns, 'g');
+    glow.setAttribute('filter', 'url(#' + uid + 'Blur)');
+    const dots = document.createElementNS(ns, 'g');
+    parts.forEach((p) => {
+      const cx = p[0] * scale, cy = p[1] * scale;
+      const t = document.createElementNS(ns, 'circle');
+      t.setAttribute('cx', String(cx)); t.setAttribute('cy', String(cy));
+      t.setAttribute('r', String(p[2] * scale)); t.setAttribute('opacity', String(p[3]));
+      t.setAttribute('fill', '#242522');
+      track.append(t);
+      const g = document.createElementNS(ns, 'circle');
+      g.setAttribute('cx', String(cx)); g.setAttribute('cy', String(cy));
+      g.setAttribute('r', String(p[4] * scale)); g.setAttribute('opacity', '0.3');
+      g.setAttribute('fill', colors.fill);
+      glow.append(g);
+      const d = document.createElementNS(ns, 'circle');
+      d.setAttribute('cx', String(cx)); d.setAttribute('cy', String(cy));
+      d.setAttribute('r', String(p[5] * scale));
+      d.setAttribute('fill', colors.fill);
+      dots.append(d);
+    });
+    fill.append(glow, dots);
+    const defs = document.createElementNS(ns, 'defs');
+    const filt = document.createElementNS(ns, 'filter');
+    filt.setAttribute('id', uid + 'Blur');
+    filt.setAttribute('x', '-4'); filt.setAttribute('y', '-4');
+    filt.setAttribute('width', String(size + 8)); filt.setAttribute('height', String(size + 8));
+    filt.setAttribute('filterUnits', 'userSpaceOnUse');
+    filt.setAttribute('color-interpolation-filters', 'sRGB');
+    const blur = document.createElementNS(ns, 'feGaussianBlur');
+    blur.setAttribute('stdDeviation', String(ringBlur(size)));
+    filt.append(blur);
+    defs.append(filt);
+    const maskPath = ringMaskPath(size, frac);
+    if (maskPath) {
+      const mask = document.createElementNS(ns, 'mask');
+      mask.setAttribute('id', uid + 'Mask');
+      mask.setAttribute('maskUnits', 'userSpaceOnUse');
+      mask.setAttribute('mask-type', 'alpha');
+      mask.style.maskType = 'alpha';
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', maskPath);
+      path.setAttribute('fill', '#fff');
+      mask.append(path);
+      defs.append(mask);
+      fill.setAttribute('mask', 'url(#' + uid + 'Mask)');
+    } else {
+      fill.setAttribute('display', 'none');
     }
+    s.append(defs, track, fill);
     wrap.append(s);
     const nbox = el('div', 'n');
     const shown = big != null ? String(big) : value == null ? '—' : String(Math.round(value));
     const num = el('b', shown.length > 4 ? 'long' : null, shown);
-    nbox.append(num, el('span', null, label));
+    nbox.append(num);
+    if (label) {
+      const cap = el('span', null, label);
+      if (size < 100) cap.style.color = colors.label;
+      else if (size >= 160) cap.style.color = '#777873';
+      else cap.style.color = colors.label;
+      nbox.append(cap);
+    }
     wrap.append(nbox);
     return wrap;
   }
@@ -301,26 +387,53 @@
       root.append(card(el('h2', 'fg-h', 'Readiness'), el('p', 'fg-muted', 'No recovery reading for this day yet.'), btn('Try sample data', 'primary block', () => { A().setDemo(true); render(); })));
     } else {
       const sleepPct = n && n.need ? Math.round(100 * n.asleep / n.need) : (r.asleep && r.need ? Math.round(100 * r.asleep / r.need) : null);
-      const head = el('div', 'fg-row');
-      head.append(el('h2', 'fg-h', FG.ring === 'sleep' ? 'Sleep' : FG.ring === 'clarity' ? 'Clarity' : 'Readiness'), iconBtn('Open details', 'assets/figma/icon-info.svg', () => go(FG.ring === 'sleep' ? 'sleep-detail' : FG.ring === 'clarity' ? 'clarity' : 'readiness-detail')));
+      const titles = { sleep: 'Sleep', readiness: 'Readiness', clarity: 'Clarity' };
+      const details = { sleep: 'sleep-detail', readiness: 'readiness-detail', clarity: 'clarity' };
+      const orderKeys = ['sleep', 'readiness', 'clarity'];
+      const head = el('div', 'fg-ready-head');
+      const info = el('button', 'fg-ready-info');
+      info.type = 'button';
+      info.setAttribute('aria-label', 'Open details');
+      const infoImg = el('img'); infoImg.src = 'assets/figma/icon-info.svg'; infoImg.alt = '';
+      info.append(infoImg);
+      info.onclick = () => go(details[FG.ring] || 'readiness-detail');
+      head.append(el('p', 'fg-ready-kicker', titles[FG.ring] || 'Readiness'), info);
       const rings = el('div', 'fg-rings');
-      const order = FG.ring === 'sleep' ? ['clarity', 'sleep', 'readiness'] : FG.ring === 'clarity' ? ['readiness', 'clarity', 'sleep'] : ['sleep', 'readiness', 'clarity'];
+      const idx = Math.max(0, orderKeys.indexOf(FG.ring));
+      const leftKey = orderKeys[(idx + 2) % 3];
+      const rightKey = orderKeys[(idx + 1) % 3];
       const spec = {
-        sleep: [sleepPct, 100, FG.ring === 'sleep' ? 'Sleep' : (sleepPct == null ? '—' : sleepPct + '%'), 68, '#8C9BAA', sleepPct == null ? '—' : sleepPct + '%'],
-        readiness: [r.recovery, 100, planWord(r.recovery), FG.ring === 'readiness' ? 156 : 68, '#5F7553', r.recovery],
-        clarity: [c, 100, 'Clarity', FG.ring === 'clarity' ? 156 : 68, '#C47F72', c]
+        sleep: [sleepPct, 100, 'Sleep', sleepPct == null ? '—' : sleepPct + '%'],
+        readiness: [r.recovery, 100, 'Readiness', r.recovery],
+        clarity: [c, 100, 'Clarity', c == null ? '—' : c]
       };
-      order.forEach((k) => {
-        const [val, max, label, size, color, big] = spec[k];
-        const ring = particleRing(val, max, k === FG.ring ? (k === 'readiness' ? planWord(r.recovery) : label) : (k === 'sleep' ? 'Sleep' : k === 'clarity' ? 'Clarity' : 'Readiness'), size, color, big);
-        if (k !== FG.ring && k === 'sleep') ring.querySelector('.n b').textContent = sleepPct == null ? '—' : sleepPct + '%';
-        ring.onclick = () => { if (FG.ring === k) go(k === 'sleep' ? 'sleep-detail' : k === 'clarity' ? 'clarity' : 'readiness-detail'); else { FG.ring = k; render(); } };
-        rings.append(ring);
-      });
-      const chip = el('div', 'fg-row');
-      chip.append(el('span'), el('span', 'fg-chip good', planWord(r.recovery)));
-      const copy = el('p', 'fg-muted', FG.ring === 'sleep' && typeof A().sleepText === 'function' ? A().sleepText(day()) : FG.ring === 'clarity' && typeof A().clarityText === 'function' ? A().clarityText(day()) : advice());
-      copy.style.marginTop = '10px';
+      function ringFor(key, size) {
+        const [val, max, label, big] = spec[key];
+        const ring = particleRing(val, max, label, size, key, big);
+        ring.setAttribute('aria-label', label + (big == null || big === '—' ? '' : ', ' + big));
+        ring.onclick = () => { if (FG.ring === key) go(details[key]); else { FG.ring = key; render(); } };
+        return ring;
+      }
+      const prev = el('button', 'fg-ring-nav');
+      prev.type = 'button';
+      prev.setAttribute('aria-label', 'Previous ring');
+      const prevImg = el('img'); prevImg.src = 'assets/figma/icon-chevron-left.svg'; prevImg.alt = '';
+      prev.append(prevImg);
+      prev.onclick = () => { FG.ring = leftKey; render(); };
+      const next = el('button', 'fg-ring-nav next');
+      next.type = 'button';
+      next.setAttribute('aria-label', 'Next ring');
+      const nextImg = el('img'); nextImg.src = 'assets/figma/icon-chevron-right.svg'; nextImg.alt = '';
+      next.append(nextImg);
+      next.onclick = () => { FG.ring = rightKey; render(); };
+      const left = ringFor(leftKey, 68); left.classList.add('side', 'left');
+      const mid = ringFor(FG.ring, 156); mid.classList.add('main');
+      const right = ringFor(rightKey, 68); right.classList.add('side', 'right');
+      rings.append(prev, left, mid, right, next);
+      const pager = el('div', 'fg-pager');
+      pager.setAttribute('aria-hidden', 'true');
+      orderKeys.forEach((k) => pager.append(el('i', k === FG.ring ? 'on' : '')));
+      const copy = el('p', 'fg-ready-copy', FG.ring === 'sleep' && typeof A().sleepText === 'function' ? A().sleepText(day()) : FG.ring === 'clarity' && typeof A().clarityText === 'function' ? A().clarityText(day()) : advice());
       const mets = el('div', 'fg-metrics');
       const sleepShort = n && n.need && n.asleep < n.need - 15;
       mets.append(
@@ -328,7 +441,9 @@
         metric('HRV', dash(r.hrv, ' ms'), r.hrv && r.hrv30 && r.hrv >= r.hrv30 * 0.95 ? '↔ Steady' : r.hrv ? '↓ Low' : ''),
         metric('Stress', dash(st), st != null && typeof A().stressWord === 'function' ? (st < 34 ? '↓ ' : '↑ ') + A().stressWord(st) : '')
       );
-      root.append(card(head, rings, chip, copy, mets));
+      const readyCard = card(head, rings, pager, copy, mets);
+      readyCard.classList.add('fg-ready');
+      root.append(readyCard);
     }
     const ck = el('button', 'fg-item plain');
     ck.type = 'button';
@@ -540,7 +655,7 @@
   function screenReadinessBody() {
     const wrap = el('div');
     const r = rec(day());
-    wrap.append(card(particleRing(r && r.recovery, 100, planWord(r && r.recovery), 156, '#5F7553', r && r.recovery), el('p', 'fg-muted', advice())));
+    wrap.append(card(particleRing(r && r.recovery, 100, planWord(r && r.recovery), 180, 'readiness', r && r.recovery), el('p', 'fg-muted', advice())));
     const noticed = card(el('p', 'fg-meta', 'Myo noticed'), el('h2', 'fg-h', advice()));
     noticed.classList.add('fg-notice');
     wrap.append(noticed);
@@ -582,7 +697,7 @@
     const n = night(day());
     const usualA = usual('asleep');
     root.append(card(
-      particleRing(n && usualA ? 100 * n.asleep / usualA : n && n.need ? 100 * n.asleep / n.need : null, 100, 'Time asleep', 156, '#8C9BAA', n ? hmSafe(n.asleep) : '—'),
+      particleRing(n && usualA ? 100 * n.asleep / usualA : n && n.need ? 100 * n.asleep / n.need : null, 100, 'Time asleep', 180, 'sleep', n ? hmSafe(n.asleep) : '—'),
       el('p', 'fg-hero-n', n && usualA ? Math.round(100 * n.asleep / usualA) + '% of your usual' : ''),
       el('p', 'fg-muted', n && typeof A().sleepText === 'function' ? A().sleepText(day()) : 'No sleep recorded for this day.')
     ));
@@ -606,7 +721,7 @@
     const c = clarity(day());
     const st = stress(day());
     root.append(card(
-      particleRing(c, 100, st != null && A().stressWord ? A().stressWord(st) : 'Clarity', 156, '#C47F72', c),
+      particleRing(c, 100, st != null && A().stressWord ? A().stressWord(st) : 'Clarity', 180, 'clarity', c),
       el('p', 'fg-muted', c == null ? 'Clarity needs last night’s sleep and this morning’s HRV.' : (typeof A().clarityText === 'function' ? A().clarityText(day()) : 'Clarity is ' + c + ' today.'))
     ));
     const noticed = card(el('p', 'fg-meta', 'Myo noticed'), el('p', null, st != null && st >= 34 ? 'Stress stayed above your calm range today.' : 'Stress stayed in your calm range today.'));
@@ -748,7 +863,7 @@
     const r = rec(day());
     const readyCard = el('button', 'fg-item');
     readyCard.type = 'button';
-    readyCard.append(particleRing(r && r.recovery, 100, '', 56, '#5F7553', r && r.recovery), el('div'), el('span', 'fg-chip good', checkToday() ? '+2 check-in' : 'Check in'));
+    readyCard.append(particleRing(r && r.recovery, 100, '', 56, 'readiness', r && r.recovery), el('div'), el('span', 'fg-chip good', checkToday() ? '+2 check-in' : 'Check in'));
     readyCard.children[1].append(el('b', null, r ? 'Readiness, ' + planWord(r.recovery).toLowerCase() : 'No readiness yet'), el('span', null, 'Sleep, clarity and load'));
     readyCard.onclick = () => go('readiness-detail');
     root.append(readyCard);
@@ -961,7 +1076,7 @@
     root.append(headerNav('Lift readiness', 'training'));
     const r = rec(day());
     const score = typeof A().cnsValue === 'function' ? A().cnsValue() : (r && r.recovery != null ? r.recovery : null);
-    root.append(card(particleRing(score, 100, score != null && score < 60 ? 'Lift light' : 'CNS', 156, '#5F7553', score), el('p', 'fg-muted', score == null ? 'Needs a recovery reading.' : 'Your nervous system score from today’s recovery. Save top sets if it is below your usual.')));
+    root.append(card(particleRing(score, 100, score != null && score < 60 ? 'Lift light' : 'CNS', 180, 'readiness', score), el('p', 'fg-muted', score == null ? 'Needs a recovery reading.' : 'Your nervous system score from today’s recovery. Save top sets if it is below your usual.')));
     const noticed = card(el('p', 'fg-meta', 'Myo noticed'), el('p', null, score != null && score < 60 ? 'Keep today’s lifts submaximal. Technique work or Zone 2 will recover your CNS faster than heavy singles.' : 'Readiness supports the planned session.'));
     noticed.classList.add('fg-notice');
     root.append(noticed);
@@ -993,7 +1108,7 @@
     const ready = el('button', 'fg-item');
     ready.type = 'button';
     const copy = el('div', 'fg-copy');
-    ready.append(particleRing(r && r.recovery, 100, '', 56, '#5F7553', r && r.recovery), copy, el('span', 'fg-chip good', checkToday() ? 'Checked in' : 'Check in'));
+    ready.append(particleRing(r && r.recovery, 100, '', 56, 'readiness', r && r.recovery), copy, el('span', 'fg-chip good', checkToday() ? 'Checked in' : 'Check in'));
     copy.append(el('b', null, r ? 'Readiness, ' + planWord(r.recovery).toLowerCase() : 'No readiness'), el('span', null, advice()));
     ready.onclick = () => go('readiness-detail');
     root.append(ready);
