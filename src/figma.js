@@ -43,7 +43,8 @@
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.6-7 10-7 10z"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-    bike: '<circle cx="6" cy="16" r="3"/><circle cx="18" cy="16" r="3"/><path d="M6 16 10 8h5l3 8M10 8l2 8"/>'
+    bike: '<circle cx="6" cy="16" r="3"/><circle cx="18" cy="16" r="3"/><path d="M6 16 10 8h5l3 8M10 8l2 8"/>',
+    check: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6M9 12l2 2 4-4"/>'
   };
   const prefs = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (e) { return {}; } };
   const savePrefs = (p) => { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) {} };
@@ -256,11 +257,61 @@
     return b;
   }
   function card(...kids) { const c = el('section', 'fg-card'); kids.forEach((k) => k && c.append(k)); return c; }
-  function metric(label, value, note, warn) {
-    const d = el('div');
+  function metric(label, value, note, warn, onTap) {
+    const d = el(onTap ? 'button' : 'div');
+    if (onTap) { d.type = 'button'; d.onclick = onTap; d.setAttribute('aria-label', label + ' ' + value + (note ? ', ' + note.replace(/^[^A-Za-z]+/, '') : '') + '. More about ' + label); }
     d.append(el('span', null, label), el('b', null, value));
     if (note) d.append(el('small', warn ? 'warn' : null, note));
     return d;
+  }
+  function link(label, fn) {
+    const b = el('button', 'fg-link', label);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+  function chipTone(v) { return v == null ? '' : v >= 67 ? 'good' : v >= 34 ? 'warn' : 'low'; }
+  // The coach card asks about today instead of repeating the readiness summary shown just above it.
+  function coachPrompt(r, sess) {
+    if (!r || r.recovery == null) return 'Ask Myo how to plan today once your recovery data is in.';
+    const word = planWord(r.recovery).toLowerCase();
+    return sess && sess.name ? 'Want help fitting ' + sess.name + ' into a ' + word + ' day?' : 'Want a plan for a ' + word + ' day?';
+  }
+  function sheetText(t) { return el('p', null, t); }
+  function infoSheet(kind) {
+    const M = window.MyoMotion;
+    const target = kind === 'sleep' ? 'sleep-detail' : kind === 'clarity' ? 'clarity' : 'readiness-detail';
+    const copy = {
+      readiness: ['Readiness', 'Readiness blends last night’s sleep, your heart rate variability and resting heart rate against your own 30-day usual. 67 and up means train as planned, 34 to 66 means keep it light, under 34 means rest.'],
+      sleep: ['Sleep', 'Sleep is how much of your sleep need you got last night. Need grows after hard training days and short nights.'],
+      clarity: ['Clarity', 'Clarity comes from your morning check-in and daytime stress. It shows how ready your mind is for focused training.']
+    }[kind] || ['Readiness', ''];
+    if (!M) { go(target); return; }
+    const sh = M.sheet({ title: copy[0], body: [sheetText(copy[1]), btn('See the full breakdown', 'primary block', () => { sh.close(true); go(target); })] });
+  }
+  function metricSheet(kind) {
+    const M = window.MyoMotion;
+    if (!M) return;
+    const r = rec(day()) || {};
+    const n = night(day());
+    const st = stress(day());
+    const rows = el('div');
+    let title = '', text = '', target = 'readiness-detail';
+    if (kind === 'sleep') {
+      title = 'Sleep'; target = 'sleep-detail';
+      text = 'Time asleep last night compared with what your body asked for.';
+      rows.append(kv('Last night', n ? hmSafe(n.asleep) : '—'), kv('Your need', n && n.need ? hmSafe(n.need) : '—'), kv('Your usual', usual('asleep') ? hmSafe(usual('asleep')) : '—'));
+    } else if (kind === 'hrv') {
+      title = 'Heart rate variability'; target = 'heart';
+      text = 'Higher than your usual means your nervous system has recovered. Lower means it is still working.';
+      rows.append(kv('This morning', dash(r.hrv, ' ms')), kv('30-day usual', r.hrv30 ? Math.round(r.hrv30) + ' ms' : '—'), kv('Resting HR', r.rhr != null ? Math.round(r.rhr) + ' bpm' : '—'));
+    } else {
+      title = 'Stress'; target = 'clarity';
+      text = 'Stress from 0 to 100, from your check-in and daytime readings. Under 34 is calm.';
+      rows.append(kv('Today', dash(st)), kv('Level', st != null && typeof A().stressWord === 'function' ? A().stressWord(st) : '—'));
+    }
+    const sh = M.sheet({ title, body: [sheetText(text), rows, btn('Open details', 'secondary block', () => { sh.close(true); go(target); })] });
+    M.rollAll(rows, 'sheet-' + kind);
   }
   function kv(k, v) {
     const r = el('div', 'fg-kv');
@@ -290,20 +341,17 @@
   }
 
   function headerHome() {
-    const top = el('div', 'fg-top');
+    const top = el('div', 'fg-top fg-topbar');
     const left = el('div');
     left.append(el('h1', 'fg-hello', greeting()), el('p', 'fg-date', fmtDate(day())));
     top.append(left, iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
     return top;
   }
   function headerNav(title, back, brand) {
-    const wrap = el('div');
-    if (brand) {
-      const row = el('div', 'fg-brandrow');
-      const img = el('img'); img.src = 'assets/brand/myo-lockup.svg'; img.alt = 'Myo';
-      row.append(img);
-      wrap.append(row);
-    }
+    // One header row per screen. The Myo lockup used to sit above some of these as a second header, which split the
+    // hierarchy between two titles; brand is kept as an argument so existing calls still work.
+    const wrap = el('div', 'fg-topbar');
+    void brand;
     const h = el('div', 'fg-navh');
     h.append(iconBtn('Back', 'assets/figma/icon-back.svg', () => go(back || 'overview')), el('h1', null, title), el('span', 'fg-side'));
     wrap.append(h);
@@ -393,10 +441,10 @@
       const head = el('div', 'fg-ready-head');
       const info = el('button', 'fg-ready-info');
       info.type = 'button';
-      info.setAttribute('aria-label', 'Open details');
+      info.setAttribute('aria-label', 'About this score');
       const infoImg = el('img'); infoImg.src = 'assets/figma/icon-info.svg'; infoImg.alt = '';
       info.append(infoImg);
-      info.onclick = () => go(details[FG.ring] || 'readiness-detail');
+      info.onclick = () => infoSheet(FG.ring);
       head.append(el('p', 'fg-ready-kicker', titles[FG.ring] || 'Readiness'), info);
       const rings = el('div', 'fg-rings');
       const idx = Math.max(0, orderKeys.indexOf(FG.ring));
@@ -436,24 +484,27 @@
       const copy = el('p', 'fg-ready-copy', FG.ring === 'sleep' && typeof A().sleepText === 'function' ? A().sleepText(day()) : FG.ring === 'clarity' && typeof A().clarityText === 'function' ? A().clarityText(day()) : advice());
       const mets = el('div', 'fg-metrics');
       const sleepShort = n && n.need && n.asleep < n.need - 15;
+      const hrvLow = !!(r.hrv && r.hrv30 && r.hrv < r.hrv30 * 0.95);
       mets.append(
-        metric('Sleep', n ? hmSafe(n.asleep) : '—', sleepShort ? '↓ Short' : n ? '↔ Need met' : '', sleepShort),
-        metric('HRV', dash(r.hrv, ' ms'), r.hrv && r.hrv30 && r.hrv >= r.hrv30 * 0.95 ? '↔ Steady' : r.hrv ? '↓ Low' : ''),
-        metric('Stress', dash(st), st != null && typeof A().stressWord === 'function' ? (st < 34 ? '↓ ' : '↑ ') + A().stressWord(st) : '')
+        metric('Sleep', n ? hmSafe(n.asleep) : '—', sleepShort ? '↓ Short' : n ? '↔ Need met' : '', sleepShort, () => metricSheet('sleep')),
+        metric('HRV', dash(r.hrv, ' ms'), r.hrv && !hrvLow ? '↔ Steady' : r.hrv ? '↓ Low' : '', hrvLow, () => metricSheet('hrv')),
+        metric('Stress', dash(st), st != null && typeof A().stressWord === 'function' ? (st < 34 ? '↓ ' : '↑ ') + A().stressWord(st) : '', st != null && st >= 34, () => metricSheet('stress'))
       );
       const readyCard = card(head, rings, pager, copy, mets);
       readyCard.classList.add('fg-ready');
       root.append(readyCard);
     }
-    const ck = el('button', 'fg-item plain');
+    const ck = el('button', 'fg-item prompt');
     ck.type = 'button';
-    ck.append(el('b', null, 'Morning check-in'), el('span', 'fg-chip', checkToday() ? 'Done' : 'Start'));
+    const ckIco = el('div', 'fg-ico sm'); ckIco.append(svg(ICO.check));
+    const ckTx = el('div'); ckTx.append(el('b', null, 'Morning check-in'), el('span', null, checkToday() ? 'Logged for today' : 'Body and mind, under a minute'));
+    ck.append(ckIco, ckTx, el('span', 'fg-act' + (checkToday() ? ' done' : ''), checkToday() ? 'Done' : 'Start'));
     ck.onclick = () => { FG.checkStep = 1; go('checkin'); };
     root.append(ck);
 
     const sess = sessionFor(day());
     const sec = el('div', 'fg-sec');
-    sec.append(el('h2', null, "Today's session"), btn('Workouts', 'ghost', () => go('training')));
+    sec.append(el('h2', null, "Today's session"), link('Workouts', () => go('training')));
     const sc = el('button', 'fg-item');
     sc.type = 'button';
     const ico = el('div', 'fg-ico'); ico.append(svg(sess.kind === 'lift' ? ICO.lift : ICO.run));
@@ -481,7 +532,7 @@
     const face = el('img'); face.src = 'assets/figma/torchbearer.png'; face.alt = '';
     const ht = el('div'); ht.append(el('b', null, "Myo's take"), el('div', 'fg-meta', 'Today'));
     ch.append(face, ht);
-    coach.append(ch, el('h2', 'fg-h', advice()), el('div', 'fg-actions'));
+    coach.append(ch, el('h2', 'fg-h', coachPrompt(r, sess)), el('div', 'fg-actions'));
     coach.lastChild.append(btn('Ask Coach', 'primary', () => go('coach')));
     root.append(coach);
     return root;
@@ -601,7 +652,10 @@
     const titles = { readiness: 'Readiness', sleep: 'Sleep', heart: 'Heart', body: 'Body', clarity: 'Clarity' };
     const heads = { readiness: 'Readiness', sleep: 'Sleep & Recovery', heart: 'Heart & Circulation', body: 'Body & Training Load', clarity: 'Mind & Clarity' };
     const root = el('div');
-    root.append(headerNav(titles[kind], kind === 'clarity' ? 'mind' : 'overview'), detailTabs(kind));
+    // The aspect tabs already name the section and the hero carries the full title, so the bar names the parent
+    // area instead of repeating "Sleep" above "Sleep & Recovery".
+    void titles;
+    root.append(headerNav(kind === 'clarity' ? 'Mindset' : 'Recovery', kind === 'clarity' ? 'mind' : 'overview'), detailTabs(kind));
     if (kind !== 'readiness') {
       const fig = el('img', 'fg-figure'); fig.src = 'assets/figma/figure.png'; fig.alt = '';
       root.append(fig, el('h2', 'fg-title', heads[kind]));
@@ -655,10 +709,10 @@
   function screenReadinessBody() {
     const wrap = el('div');
     const r = rec(day());
-    wrap.append(card(particleRing(r && r.recovery, 100, planWord(r && r.recovery), 180, 'readiness', r && r.recovery), el('p', 'fg-muted', advice())));
-    const noticed = card(el('p', 'fg-meta', 'Myo noticed'), el('h2', 'fg-h', advice()));
-    noticed.classList.add('fg-notice');
-    wrap.append(noticed);
+    // The summary used to appear twice here (under the ring and again as "Myo noticed"); it now appears once.
+    const heroCard = card(particleRing(r && r.recovery, 100, planWord(r && r.recovery), 180, 'readiness', r && r.recovery), el('p', 'fg-summary', advice()));
+    heroCard.classList.add('fg-hero', 'fg-center-ring');
+    wrap.append(heroCard);
     const drive = card(el('div', 'fg-row'));
     drive.firstChild.append(el('h2', 'fg-h', "What's driving it"), el('span', 'fg-meta', 'Points vs usual'));
     const box = el('div', 'fg-drive');
@@ -803,10 +857,10 @@
   function screenMind() {
     if (FG.page === 'mind-clarity') return screenMetricDetail('clarity');
     const root = el('div');
-    const top = el('div', 'fg-top');
+    const top = el('div', 'fg-top fg-topbar');
     top.append(el('h1', 'fg-hello', 'Mindset'), iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
     root.append(top);
-    const seg = el('div', 'fg-seg');
+    const seg = el('div', 'fg-seg left');
     [['today', 'Today'], ['clarity', 'Clarity']].forEach(([id, label]) => {
       const b = el('button', null, label);
       b.type = 'button';
@@ -857,7 +911,7 @@
 
   function screenTraining() {
     const root = el('div');
-    const top = el('div', 'fg-top');
+    const top = el('div', 'fg-top fg-topbar');
     top.append(el('h1', 'fg-hello', 'Workouts'), iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
     root.append(top);
     const r = rec(day());
@@ -898,7 +952,7 @@
       root.append(acts);
     }
     const sec = el('div', 'fg-sec');
-    sec.append(el('h2', null, 'This week'), btn('Full plan', 'ghost', () => go('plan')));
+    sec.append(el('h2', null, 'This week'), link('Full plan', () => go('plan')));
     root.append(sec);
     weekDays().forEach((d) => {
       const s = sessionFor(d);
@@ -1100,10 +1154,10 @@
   }
   function screenCoach() {
     const root = el('div');
-    const brand = el('div', 'fg-brandrow');
-    const face = el('img'); face.src = 'assets/brand/myo-lockup.svg'; face.alt = 'Myo';
-    brand.append(face);
-    root.append(brand, el('h1', 'fg-hello', 'Ask Myo'));
+    // Same header pattern as the other tab roots: one title row, no lockup stacked above it.
+    const top = el('div', 'fg-top fg-topbar');
+    top.append(el('h1', 'fg-hello', 'Ask Myo'), iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
+    root.append(top);
     const r = rec(day());
     const ready = el('button', 'fg-item');
     ready.type = 'button';
@@ -1412,12 +1466,38 @@
         })
       };
       const fn = screens[page] || screenOverview;
-      shell.append(fn());
+      const pageEl = fn();
+      pageEl.classList.add('fg-page');
+      // The screen header becomes a sticky top bar above the page so it can turn to glass on scroll.
+      const bar = pageEl.querySelector(':scope > .fg-topbar');
+      if (bar) shell.append(bar);
+      shell.append(pageEl);
     }
     const hideTabs = FG.page === 'checkin' || FG.page === 'session-weight';
     document.body.classList.toggle('fg-checkin', hideTabs);
+    Array.from(document.body.classList).forEach((c) => { if (c.indexOf('fg-p-') === 0) document.body.classList.remove(c); });
+    document.body.classList.add('fg-p-' + String(FG.page).replace(/[^a-z0-9-]/gi, ''));
+    // Desktop: card screens flow into the two Figma columns; forms and flows stay in one readable column.
+    const COLS = ['overview', 'weekly', 'readiness', 'readiness-detail', 'sleep', 'sleep-detail', 'heart', 'body', 'clarity', 'mind', 'mind-clarity', 'training', 'plan', 'lift-readiness'];
+    document.body.classList.toggle('fg-cols', COLS.includes(FG.page));
+    document.body.classList.toggle('fg-narrow', !COLS.includes(FG.page));
     host.append(sky, shell);
     if (!hideTabs) host.append(tabs());
+    afterRender(host);
+  }
+  // Motion that needs the screen laid out: the glass lens on the week strip, tab dock and aspect tabs, rolling
+  // digits on every stat, and the top bar's glass state.
+  function afterRender(host) {
+    const M = window.MyoMotion;
+    if (!M) return;
+    const group = ['training', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight', 'lift-readiness'].includes(FG.page) ? 'training'
+      : ['mind', 'mind-clarity', 'checkin', 'clarity'].includes(FG.page) ? 'mind' : 'recovery';
+    M.lens(host.querySelector('.fg-week'), { key: 'week', items: '.fg-day', active: '.fg-day[aria-current="date"]', drag: true });
+    M.lens(host.querySelector('.fg-tabbar'), { key: 'tabs', items: '.fg-tab', active: '.fg-tab[aria-current="page"]', drag: true });
+    host.querySelectorAll('.fg-seg').forEach((seg, i) => M.lens(seg, { key: 'seg-' + group + '-' + i, kind: 'line', items: 'button', active: 'button[aria-current="page"]' }));
+    host.querySelectorAll('.fg-sessiontabs').forEach((seg, i) => M.lens(seg, { key: 'session-' + i, kind: 'line', items: 'button', active: 'button[aria-current="page"]' }));
+    M.rollAll(host.querySelector('.fg-page'), FG.page);
+    M.topbar();
   }
 
   function syncFromApp() {
