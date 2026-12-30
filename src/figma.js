@@ -1443,16 +1443,27 @@
     else FG.page = 'overview';
   }
 
+  const PHONE_MQ = matchMedia('(max-width: 1099px)');
+  function syncShell() {
+    const phone = PHONE_MQ.matches;
+    const legacy = document.body.classList.contains('fg-legacy');
+    document.body.classList.toggle('fg-on', phone && !legacy);
+    document.body.classList.toggle('fg-desk', phone && window.innerWidth >= 900);
+    if (phone && !legacy) render();
+    else {
+      const root = $('fgRoot');
+      if (root) root.replaceChildren();
+    }
+  }
   function start() {
     if (!ready()) { setTimeout(start, 40); return; }
-    document.body.classList.add('fg-on');
     ['signin', 'noteLimit'].forEach((id) => {
       const dlg = $(id);
       if (dlg && dlg.parentElement !== document.body) document.body.append(dlg);
     });
-    const desk = () => document.body.classList.toggle('fg-desk', window.innerWidth >= 900);
-    desk();
-    addEventListener('resize', desk);
+    syncShell();
+    addEventListener('resize', syncShell);
+    PHONE_MQ.addEventListener('change', syncShell);
     let root = $('fgRoot');
     if (!root) {
       root = el('div');
@@ -1460,7 +1471,7 @@
       document.body.append(root);
     }
     if (!$('fgLegacyBack')) {
-      const back = btn('Back to Myo', 'primary', () => { document.body.classList.remove('fg-legacy'); document.body.classList.add('fg-on'); go(FG.legacyBack || 'you'); });
+      const back = btn('Back to Myo', 'primary', () => { document.body.classList.remove('fg-legacy'); syncShell(); if (PHONE_MQ.matches) go(FG.legacyBack || 'you'); });
       back.id = 'fgLegacyBack';
       back.className = 'fg-legacy-back';
       document.body.append(back);
