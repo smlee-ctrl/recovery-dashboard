@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Join the Myo waitlist</title>
+<meta name="description" content="Myo is a recovery coach for people who train. Join the waitlist and be first in when it opens.">
+<meta name="theme-color" content="#fbf8f2">
+<link rel="icon" href="assets/brand/myo-app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="preload" as="image" href="assets/myo/sprites/myo-landing.webp?v=20261226">
+<link rel="stylesheet" href="assets/waitlist/waitlist.css?v=20261226b">
+</head>
+<body>
+<header class="wl-top">
+  <a href="/" class="wl-logo" aria-label="Myo home"><img src="assets/brand/myo-lockup.svg" alt="Myo" height="28"></a>
+</header>
+
+<main class="wl">
+  <section class="wl-art" aria-label="Myo, the recovery coach">
+    <div class="wl-stage" id="stage">
+      <p class="wl-bubble" id="bubble" role="status" aria-live="polite"></p>
+      <button class="wl-myo" id="myo" type="button" aria-label="Myo. Press to say hi.">
+        <span class="wl-spr wl-land" id="land"></span>
+        <span class="wl-head" id="headWrap"><span class="wl-spr wl-dir" id="dir"></span><span class="wl-spr wl-face" id="face"></span></span>
+      </button>
+      <span class="wl-shadow" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <section class="wl-copy">
+    <h1>Train by how<br>you’ve recovered</h1>
+    <p class="wl-sub">Myo turns your training, sleep and recovery into a plan for the day. It opens soon: join the waitlist to be first in.</p>
+    <form class="wl-form" id="form" novalidate>
+      <label class="wl-sr" for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email" required maxlength="254">
+      <div class="wl-trap" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="company">Company</label><input id="company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
+      <button id="submit" type="submit">Get early access</button>
+      <p class="wl-msg" id="msg" aria-live="polite"></p>
+    </form>
+    <p class="wl-legal">We only use your email to tell you when Myo opens. See our <a href="privacy.html">Privacy Policy</a>.</p>
+  </section>
+</main>
+<footer class="wl-foot" aria-label="Legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="accessibility.html">Accessibility</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script src="src/supabaseClient.js"></script>
+<script src="assets/waitlist/waitlist.js?v=20261226"></script>
+</body>
+</html>

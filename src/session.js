@@ -6,7 +6,7 @@
 
 /* ---------- storage: these tables in Supabase when signed in (supabase/migrations/20261208000000_session_mode.sql),
    on this device otherwise. Rows made on the device are sent up the next time a signed-in session can reach the table. ---------- */
-const MS_TABLES = ['bar_speed_checks', 'arousal_ratings', 'missed_lifts', 'confidence_entries', 'meets', 'meet_checkins', 'tap_tests', 'cause_feedback'];
+const MS_TABLES = ['bar_speed_checks', 'arousal_ratings', 'missed_lifts', 'confidence_entries', 'meets', 'meet_checkins', 'tap_tests', 'cause_feedback', 'mental_checkins', 'mental_exercise_log', 'performance_journal', 'prep_routines', 'psych_goals'];
 const MS_KEY = 'myo.session.v1';
 const MS = {rows: {}, remote: {}, routine: null};
 MS_TABLES.forEach(t => { MS.rows[t] = []; });
@@ -15,10 +15,11 @@ MS_TABLES.forEach(t => { MS.rows[t] = []; });
 })();
 function msSave(){ try { localStorage.setItem(MS_KEY, JSON.stringify({...MS.rows, routine: MS.routine})); } catch (e) {} }
 const msKey = r => r.id || (r.date + '|' + r.kind);
+const msOrder = t => t === 'cause_feedback' ? ['date', 'kind'] : 'id';   // each table's key, for paging
 async function msSync(){
   const me = await myAccount(); if (!me) return;
   for (const t of MS_TABLES) {
-    const {data, error} = await me.c.from(t).select('*').eq('user_id', me.uid);
+    const {data, error} = await allRows(() => me.c.from(t).select('*').eq('user_id', me.uid), msOrder(t));   // allRows: src/app.js
     if (error) { MS.remote[t] = false; continue; }   // table not created yet (or the project is paused): stay on the device
     MS.remote[t] = true;
     const local = MS.rows[t].filter(r => r._local);
@@ -167,7 +168,7 @@ function renderBarSpeed(){
         const k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), ox = (r.width - v.videoWidth * k) / 2, oy = (r.height - v.videoHeight * k) / 2;
         const dot = (p, c) => { g.beginPath(); g.arc(ox + p.x * k, oy + p.y * k, 6, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); };
         (BS.plate || []).forEach(p => dot(p, '#B9A8FF'));
-        BS.reps.forEach(rp => { dot(rp.bottom, '#e1c383'); if (rp.top) { dot(rp.top, '#91d5b0'); g.beginPath(); g.moveTo(ox + rp.bottom.x * k, oy + rp.bottom.y * k); g.lineTo(ox + rp.top.x * k, oy + rp.top.y * k); g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); } });
+        BS.reps.forEach(rp => { dot(rp.bottom, '#D8A477'); if (rp.top) { dot(rp.top, '#91d5b0'); g.beginPath(); g.moveTo(ox + rp.bottom.x * k, oy + rp.bottom.y * k); g.lineTo(ox + rp.top.x * k, oy + rp.top.y * k); g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]); } });
       };
       v.addEventListener('loadedmetadata', draw); v.addEventListener('seeked', draw); new ResizeObserver(draw).observe(stage);
       cv.addEventListener('click', e => {

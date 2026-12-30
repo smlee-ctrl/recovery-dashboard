@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Myo accessibility statement</title>
+<meta name="description" content="How Myo works with assistive technology, what we know still falls short, and what we are doing about it.">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="icon" href="assets/brand/myo-app-icon.svg" type="image/svg+xml">
+<style>
+  :root{--bg:#fbf8f2;--ink:#2b2119;--muted:#5f5246;--line:#e7ddcd;--cream:#f6ecd8;--brown:#7a5f43}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 "Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .top{max-width:1200px;margin:0 auto;padding:24px 32px}
+  .top a{display:inline-flex;border-radius:8px}
+  .top img{display:block;height:28px;width:auto}
+  main{max-width:700px;margin:0 auto;padding:40px 24px 64px}
+  @media (max-width:700px){.top{padding:20px 20px}main{padding:24px 20px 48px}}
+  a{color:var(--brown);text-underline-offset:3px;text-decoration-thickness:1px}
+  a:hover{color:var(--ink)}
+  a:focus-visible{outline:2px solid var(--brown);outline-offset:3px;border-radius:4px}
+  h1{font-size:clamp(34px,5vw,48px);font-weight:600;line-height:1.08;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+  .date{color:var(--muted);font-size:15px;margin:0 0 40px}
+  h2{font-size:22px;font-weight:600;line-height:1.3;letter-spacing:-.01em;margin:48px 0 8px}
+  p,li{color:var(--muted)}
+  p{margin:0 0 16px}
+  strong{color:var(--ink);font-weight:600}
+  ul{padding-left:22px;margin:0 0 16px}
+  li{margin:8px 0}
+  li::marker{color:var(--brown)}
+  .foot{max-width:700px;margin:0 auto;padding:24px 24px 48px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--muted)}
+  @media (max-width:700px){.foot{padding:20px 20px 40px}}
+  .foot a{color:inherit}
+  .foot a[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<header class="top"><a href="/" aria-label="Back to Myo home"><img src="assets/brand/myo-lockup.svg" alt="Myo" height="28"></a></header>
+<main>
+  <h1>Accessibility statement</h1>
+  <p class="date">Updated December 26, 2026</p>
+
+  <p>Myo should work for everyone who trains, including people who use a screen reader, a keyboard, switch access, zoom or reduced motion. This page says what Myo does today, where we know it falls short, and what we are working on.</p>
+
+  <h2>Our goal</h2>
+  <p>We aim to meet the <a href="https://www.w3.org/TR/WCAG22/">Web Content Accessibility Guidelines (WCAG) 2.2</a> at level AA across the home page and the dashboard. Myo has not yet had an independent accessibility audit, so we don't claim full conformance. This statement is our own assessment.</p>
+
+  <h2>What works today</h2>
+  <ul>
+    <li><strong>Keyboard.</strong> Buttons, tabs, forms and the coach can be reached and used with a keyboard, and the focused control has a visible outline. In the intro screens, the arrow keys move between steps and Escape closes them.</li>
+    <li><strong>Screen readers.</strong> Pages declare their language, use headings and landmarks, and controls have spoken names. Rating controls such as the daily check-in are announced as groups of choices with the current choice marked. Status messages, like a saved check-in or a finished import, are announced as they appear.</li>
+    <li><strong>Motion.</strong> If your device asks for reduced motion, Myo turns off its animations, including the weather sky, the moving mascot and screen transitions, and shows the end state straight away.</li>
+    <li><strong>Decoration stays out of the way.</strong> The weather backdrop and other purely decorative images are hidden from screen readers. You can turn the weather backdrop off in Settings.</li>
+    <li><strong>Light and dark.</strong> Myo follows your system's light or dark setting, or you can choose one in Settings.</li>
+    <li><strong>Zoom and small screens.</strong> The layout adapts to phone screens and to browser zoom.</li>
+    <li><strong>Not colour alone.</strong> Main scores and statuses carry a word or a number next to their colour, so they still make sense without seeing it.</li>
+  </ul>
+
+  <h2>Known limitations</h2>
+  <ul>
+    <li><strong>3D anatomy.</strong> The rotating body and nervous-system models can't be explored with a screen reader. The same information is given as text labels and in the cards next to the model.</li>
+    <li><strong>Charts.</strong> Charts have a text label that sums up what they show, but most don't yet offer the underlying numbers as a table.</li>
+    <li><strong>Set videos.</strong> Videos you upload of your own lifts have no captions or descriptions, because they are your footage. The coach's feedback on them is given as text.</li>
+    <li><strong>No skip link yet.</strong> The dashboard doesn't yet have a "skip to content" link, so keyboard users pass the navigation on every page.</li>
+    <li><strong>Imports from other services.</strong> Signing in with Google and the WHOOP or Apple Health export steps happen on those companies' own pages, which we don't control.</li>
+  </ul>
+
+  <h2>What we are working on</h2>
+  <ul>
+    <li>A "skip to content" link and better focus handling when panels open and close.</li>
+    <li>Data tables behind charts, so every number can be read by a screen reader.</li>
+    <li>An independent audit against WCAG 2.2 AA, with the results reflected on this page.</li>
+  </ul>
+
+  <h2>Browsers and assistive technology</h2>
+  <p>Myo is built for current versions of Safari, Chrome, Edge and Firefox. It hasn't yet been tested end to end with every screen reader; testing with VoiceOver and NVDA is part of the audit above. Older browsers may not show every feature.</p>
+
+  <h2>Feedback</h2>
+  <p>If something in Myo doesn't work for you, we want to know. Myo doesn't publish a contact address yet; one will be added here before Myo opens to the public. Until then, the coach in the dashboard can explain any screen in words.</p>
+
+  <h2>Not medical advice</h2>
+  <p>Myo gives estimates from your data. It is not a medical service. See the <a href="terms.html">terms of service</a> and <a href="privacy.html">privacy policy</a>.</p>
+</main>
+<footer class="foot" aria-label="Legal">
+  <a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="accessibility.html" aria-current="page">Accessibility</a>
+</footer>
+</body>
+</html>

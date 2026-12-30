@@ -1,0 +1,666 @@
+{
+  "meta": {
+    "image": "myo-walk-wave.webp",
+    "fallback": "myo-walk-wave.png",
+    "size": {
+      "w": 2860,
+      "h": 1480
+    },
+    "cell": {
+      "w": 286,
+      "h": 296
+    },
+    "columns": 10,
+    "fps": 22,
+    "source": {
+      "clip": "Higgsfield job 882e09cc (Seedance 2.6, 5 s, 1280x720)",
+      "w": 1280,
+      "h": 720
+    },
+    "anchor": {
+      "x": 0.5,
+      "y": 0.9838,
+      "note": "feet; x is the frame's horizontal centre"
+    },
+    "x_note": "x = horizontal centre of the character across the source frame (0 left, 1 right). During walk_in, translate the sprite so its centre sits at x * stage width; it starts at 0.108, so begin off-stage and ease to the first frame's x if you want a full entrance.",
+    "credits": "Generated with Higgsfield (Seedance 2.6) from the Myo torchbearer sheet in Figma, keyed and packed locally.",
+    "scale": 0.6,
+    "scale_note": "cells are this fraction of the source clip size",
+    "timing_note": "Played about twice as fast as the 12 fps source: walk 40 ms, turn 45, wave 50, settle 45 per frame."
+  },
+  "frames": [
+    {
+      "i": 0,
+      "rect": [
+        0,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.1082
+    },
+    {
+      "i": 1,
+      "rect": [
+        286,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.1363
+    },
+    {
+      "i": 2,
+      "rect": [
+        572,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.1613
+    },
+    {
+      "i": 3,
+      "rect": [
+        858,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.1824
+    },
+    {
+      "i": 4,
+      "rect": [
+        1144,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.202
+    },
+    {
+      "i": 5,
+      "rect": [
+        1430,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.2246
+    },
+    {
+      "i": 6,
+      "rect": [
+        1716,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.2426
+    },
+    {
+      "i": 7,
+      "rect": [
+        2002,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.2645
+    },
+    {
+      "i": 8,
+      "rect": [
+        2288,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.2934
+    },
+    {
+      "i": 9,
+      "rect": [
+        2574,
+        0,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.3152
+    },
+    {
+      "i": 10,
+      "rect": [
+        0,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.3336
+    },
+    {
+      "i": 11,
+      "rect": [
+        286,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.3551
+    },
+    {
+      "i": 12,
+      "rect": [
+        572,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.3762
+    },
+    {
+      "i": 13,
+      "rect": [
+        858,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.3941
+    },
+    {
+      "i": 14,
+      "rect": [
+        1144,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.4285
+    },
+    {
+      "i": 15,
+      "rect": [
+        1430,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.4629
+    },
+    {
+      "i": 16,
+      "rect": [
+        1716,
+        296,
+        286,
+        296
+      ],
+      "duration": 40,
+      "phase": "walk_in",
+      "x": 0.4746
+    },
+    {
+      "i": 17,
+      "rect": [
+        2002,
+        296,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "turn",
+      "x": 0.4832
+    },
+    {
+      "i": 18,
+      "rect": [
+        2288,
+        296,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "turn",
+      "x": 0.491
+    },
+    {
+      "i": 19,
+      "rect": [
+        2574,
+        296,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "turn",
+      "x": 0.4887
+    },
+    {
+      "i": 20,
+      "rect": [
+        0,
+        592,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "turn",
+      "x": 0.4871
+    },
+    {
+      "i": 21,
+      "rect": [
+        286,
+        592,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "turn",
+      "x": 0.4879
+    },
+    {
+      "i": 22,
+      "rect": [
+        572,
+        592,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "turn",
+      "x": 0.4879
+    },
+    {
+      "i": 23,
+      "rect": [
+        858,
+        592,
+        286,
+        296
+      ],
+      "duration": 70,
+      "phase": "turn",
+      "x": 0.4879
+    },
+    {
+      "i": 24,
+      "rect": [
+        1144,
+        592,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5059
+    },
+    {
+      "i": 25,
+      "rect": [
+        1430,
+        592,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5152
+    },
+    {
+      "i": 26,
+      "rect": [
+        1716,
+        592,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.502
+    },
+    {
+      "i": 27,
+      "rect": [
+        2002,
+        592,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5059
+    },
+    {
+      "i": 28,
+      "rect": [
+        2288,
+        592,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5176
+    },
+    {
+      "i": 29,
+      "rect": [
+        2574,
+        592,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5145
+    },
+    {
+      "i": 30,
+      "rect": [
+        0,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5012
+    },
+    {
+      "i": 31,
+      "rect": [
+        286,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5059
+    },
+    {
+      "i": 32,
+      "rect": [
+        572,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5172
+    },
+    {
+      "i": 33,
+      "rect": [
+        858,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5145
+    },
+    {
+      "i": 34,
+      "rect": [
+        1144,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.502
+    },
+    {
+      "i": 35,
+      "rect": [
+        1430,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5051
+    },
+    {
+      "i": 36,
+      "rect": [
+        1716,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5176
+    },
+    {
+      "i": 37,
+      "rect": [
+        2002,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5145
+    },
+    {
+      "i": 38,
+      "rect": [
+        2288,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5035
+    },
+    {
+      "i": 39,
+      "rect": [
+        2574,
+        888,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5004
+    },
+    {
+      "i": 40,
+      "rect": [
+        0,
+        1184,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.516
+    },
+    {
+      "i": 41,
+      "rect": [
+        286,
+        1184,
+        286,
+        296
+      ],
+      "duration": 50,
+      "phase": "wave",
+      "x": 0.5066
+    },
+    {
+      "i": 42,
+      "rect": [
+        572,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 43,
+      "rect": [
+        858,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 44,
+      "rect": [
+        1144,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 45,
+      "rect": [
+        1430,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 46,
+      "rect": [
+        1716,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 47,
+      "rect": [
+        2002,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 48,
+      "rect": [
+        2288,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    },
+    {
+      "i": 49,
+      "rect": [
+        2574,
+        1184,
+        286,
+        296
+      ],
+      "duration": 45,
+      "phase": "settle",
+      "x": 0.4879
+    }
+  ],
+  "animations": {
+    "walk_in": {
+      "from": 0,
+      "to": 16,
+      "loop": false
+    },
+    "turn": {
+      "from": 17,
+      "to": 23,
+      "loop": false
+    },
+    "wave": {
+      "from": 24,
+      "to": 41,
+      "loop": false
+    },
+    "settle": {
+      "from": 42,
+      "to": 49,
+      "loop": false
+    },
+    "onboarding_intro": {
+      "sequence": [
+        "walk_in",
+        "turn",
+        "wave",
+        "settle"
+      ],
+      "loop": false,
+      "hold_last_frame": true,
+      "total_ms": 2280
+    }
+  }
+}
