@@ -419,6 +419,75 @@
     return nav;
   }
 
+  // Desktop sidebar (Figma Desktop / Today 205:2, "Sidebar - Myo navigation"): 240 px, brand block, grouped page
+  // list with indented sub-pages, a divider and the account row. Shown at 900 px and up instead of the tab dock.
+  const SIDE_ICO = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',
+    pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+    moon: ICO.moon,
+    heart: ICO.heart,
+    body: '<circle cx="12" cy="5" r="2"/><path d="M8 21l1.5-7L7 11l5-2 5 2-2.5 3L16 21"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    cal: ICO.cal,
+    lift: ICO.lift,
+    brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1Z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
+    check: ICO.check,
+    chat: '<path d="M4 5h16v11H9l-5 4V5Z"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.1a7.6 7.6 0 0 0 0-2.2l2-1.5-2-3.4-2.4 1a7.7 7.7 0 0 0-1.9-1.1L14.8 3h-5.6l-.4 2.9a7.7 7.7 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 2.2l-2 1.5 2 3.4 2.4-1a7.7 7.7 0 0 0 1.9 1.1l.4 2.9h5.6l.4-2.9a7.7 7.7 0 0 0 1.9-1.1l2.4 1 2-3.4-2-1.5Z"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>'
+  };
+  function sideIcon(d, size) { const i = svg(d); i.setAttribute('width', String(size || 16)); i.setAttribute('height', String(size || 16)); return i; }
+  function sidebar() {
+    const nav = el('nav', 'fg-sidebar');
+    nav.setAttribute('aria-label', 'Pages');
+    const brand = el('a', 'fg-side-brand');
+    brand.href = '?view=overview';
+    brand.onclick = (e) => { e.preventDefault(); go('overview'); };
+    const logo = el('img'); logo.src = 'assets/brand/myo-app-icon.svg'; logo.alt = '';
+    const bt = el('div'); bt.append(el('b', null, 'Myo'), el('span', null, 'Recovery & Training'));
+    brand.append(logo, bt);
+    nav.append(brand);
+    const page = FG.page;
+    const groups = [
+      ['Recovery', 'home', 'overview', [['overview', 'Today', 'pulse'], ['readiness', 'Readiness', 'chart', ['readiness', 'readiness-detail']], ['sleep', 'Sleep', 'moon', ['sleep', 'sleep-detail']], ['heart', 'Heart', 'heart'], ['body', 'Body', 'body'], ['weekly', 'Weekly review', 'cal']]],
+      ['Workouts', 'lift', 'training', [['training', 'This week', 'cal', ['training', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight']], ['lift-readiness', 'Lift readiness', 'lift']]],
+      ['Mental', 'brain', 'mind', [['mind', 'Mindset', 'brain', ['mind', 'mind-clarity']], ['clarity', 'Clarity', 'chart'], ['checkin', 'Morning check-in', 'check']]],
+    ];
+    const list = el('div', 'fg-side-list');
+    list.append(el('p', 'fg-side-label', 'Myo'));
+    const item = (id, label, ico, match, sub) => {
+      const b = el('button', 'fg-side-item' + (sub ? ' sub' : ''));
+      b.type = 'button';
+      b.append(sideIcon(SIDE_ICO[ico]), el('span', null, label));
+      if ((match || [id]).includes(page)) b.setAttribute('aria-current', 'page');
+      b.onclick = () => { if (id === 'checkin') FG.checkStep = 1; go(id); };
+      return b;
+    };
+    groups.forEach(([label, ico, id, kids]) => {
+      const head = item(id, label, ico, ['__none__']);
+      head.classList.add('group');
+      const open = kids.some((k) => (k[3] || [k[0]]).includes(page));
+      if (open) head.classList.add('open');
+      list.append(head);
+      const box = el('div', 'fg-side-sub');
+      kids.forEach(([kid, kl, ki, match]) => box.append(item(kid, kl, ki, match, true)));
+      list.append(box);
+    });
+    list.append(item('coach', 'AI Coach', 'chat'));
+    list.append(el('hr', 'fg-side-rule'));
+    list.append(item('settings', 'Settings', 'gear', ['settings', 'account', 'notifications', 'units', 'support', 'mydata']));
+    nav.append(list);
+    const acct = el('button', 'fg-side-acct');
+    acct.type = 'button';
+    if (['you', 'streak', 'devices', 'calendar', 'sheets'].includes(page)) acct.setAttribute('aria-current', 'page');
+    const av = el('span', 'fg-side-av', (fullName()[0] || 'Y').toUpperCase());
+    const at = el('span', 'fg-side-acct-t'); at.append(el('b', null, fullName()), el('small', null, demoOn() ? 'Sample data' : 'Signed in on this device'));
+    acct.append(av, at, sideIcon(SIDE_ICO.chev));
+    acct.onclick = () => go('you');
+    nav.append(acct);
+    return nav;
+  }
+
   function screenOverview() {
     const root = el('div');
     const r = rec(day());
@@ -660,6 +729,7 @@
       const fig = el('img', 'fg-figure'); fig.src = 'assets/figma/figure.png'; fig.alt = '';
       root.append(fig, el('h2', 'fg-title', heads[kind]));
     }
+    // heroRow() below turns the figure, title, number, range and note into one number-first hero.
     const r = rec(day()) || {};
     const n = night(day());
     if (kind === 'sleep') {
@@ -688,10 +758,30 @@
       root.append(lineCard('Load, last 7 days', last7('strain')));
       root.append(movers('load'));
     } else if (kind === 'clarity') {
-      return screenClarityPage(root);
+      return heroRow(screenClarityPage(root));
     } else {
       root.append(screenReadinessBody());
     }
+    return heroRow(root);
+  }
+  // Number first: the title, label, big number and range sit on the left and a small figure sits on the right,
+  // so the stat is no longer pushed below a 200 px image.
+  function heroRow(root) {
+    const fig = root.querySelector(':scope > .fg-figure');
+    if (!fig) return root;
+    const row = el('section', 'fg-herorow fg-span');
+    const left = el('div', 'fg-hero-l');
+    const below = el('div', 'fg-hero-b');
+    let n = fig.nextElementSibling;
+    while (n && (n.matches('.fg-title, .fg-meta, .fg-hero-n, .fg-range, p.fg-muted'))) {
+      const next = n.nextElementSibling;
+      (n.matches('.fg-range, p.fg-muted') ? below : left).append(n);
+      n = next;
+    }
+    fig.classList.add('sm');
+    row.append(left, fig);
+    if (below.childNodes.length) row.append(below);
+    root.insertBefore(row, n);
     return root;
   }
   function screenClarityPage(root) {
@@ -1200,14 +1290,15 @@
   }
   function screenYou() {
     const root = el('div');
+    // Same pattern as every other screen: back on the left, the screen's action (Settings) on the right.
+    const bar = el('div', 'fg-topbar');
     const top = el('div', 'fg-navh');
-    const close = iconBtn('Close', null, () => go('overview'));
-    close.textContent = '×';
-    close.style.font = '500 22px/1 var(--fg-sans)';
+    bar.append(top);
+    const back = iconBtn('Back', 'assets/figma/icon-back.svg', () => go('overview'));
     const gear = iconBtn('Settings', null, () => go('settings'));
     gear.append(svg('<path d="M12 15.2A3.2 3.2 0 1 0 12 8.8a3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 13.1a7.6 7.6 0 0 0 .1-2.2l2-1.5-2-3.4-2.4 1a7.7 7.7 0 0 0-1.9-1.1L14.8 3h-5.6l-.4 2.9a7.7 7.7 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.5a7.6 7.6 0 0 0 .1 2.2l-2 1.5 2 3.4 2.4-1a7.7 7.7 0 0 0 1.9 1.1l.4 2.9h5.6l.4-2.9a7.7 7.7 0 0 0 1.9-1.1l2.4 1 2-3.4-2-1.5Z"/>'));
-    top.append(gear, el('h1', null, 'You'), close);
-    root.append(top);
+    top.append(back, el('h1', null, 'You'), gear);
+    root.append(bar);
     const av = el('div', 'fg-center');
     av.append(el('div', 'fg-avatar-lg', (fullName()[0] || 'Y').toUpperCase()), el('h2', 'fg-h', fullName()), el('p', 'fg-meta', demoOn() ? 'Sample data' : 'Signed in on this device'));
     root.append(av);
@@ -1483,6 +1574,7 @@
     document.body.classList.toggle('fg-narrow', !COLS.includes(FG.page));
     host.append(sky, shell);
     if (!hideTabs) host.append(tabs());
+    host.append(sidebar());
     afterRender(host);
   }
   // Motion that needs the screen laid out: the glass lens on the week strip, tab dock and aspect tabs, rolling
