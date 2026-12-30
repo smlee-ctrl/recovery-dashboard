@@ -4,7 +4,11 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/", "destination": "/waitlist.html" },
-    { "source": "/app", "destination": "/app.html" }
+    { "source": "/app", "destination": "/app.html" },
+    { "source": "/invite", "destination": "/invite.html" },
+    { "source": "/invite/", "destination": "/invite.html" },
+    { "source": "/invite/:code", "destination": "/invite.html" },
+    { "source": "/invite/:code/", "destination": "/invite.html" }
   ],
   "redirects": [
     { "source": "/index.html", "destination": "/app", "permanent": false }
