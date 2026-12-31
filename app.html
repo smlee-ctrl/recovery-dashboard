@@ -12,13 +12,17 @@
 <style>[hidden]{display:none!important}body{margin:0}</style>
 <title>Myo — recovery coach for training, sleep and readiness</title>
 <meta name="description" content="Myo reads your WHOOP and Apple Health data to show how hard you can train today, what is holding you back, and how to recover.">
-<link rel="canonical" href="https://recovery-dashboard-update.vercel.app/">
+<link rel="canonical" href="https://www.myohealth.live/app">
 <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Myo — recovery coach">
-<meta property="og:description" content="How hard can you train today, and what's holding you back.">
-<meta property="og:url" content="https://recovery-dashboard-update.vercel.app/">
-<meta property="og:image" content="https://recovery-dashboard-update.vercel.app/assets/icons/icon-512.png">
+<meta property="og:description" content="How hard can you train today, and what's holding you back?">
+<meta property="og:url" content="https://www.myohealth.live/app">
+<meta property="og:image" content="https://www.myohealth.live/assets/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Myo app icon">
+<meta name="twitter:image" content="https://www.myohealth.live/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="src/figma.css">
@@ -3686,7 +3690,7 @@ body #coach.cx-on .cx-tool:focus-within{outline:2px solid color-mix(in srgb,var(
 .cnsx-stage.grabbing{cursor:grabbing}
 .cnsx-stage:focus-visible{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--cx-acc)}
 .cnsx-amb{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden}
-.cnsx-contours{width:min(118%,820px);height:auto;opacity:.9;animation:cnsxAir 22s ease-in-out infinite alternate}
+.cnsx-contours{width:min(118%,820px);height:auto;opacity:.9;animation:none}
 .cnsx-amb::after{content:"";position:absolute;left:30%;top:14%;width:52%;height:34%;border-radius:50%;background:radial-gradient(closest-side,#e67b6214,transparent);filter:blur(10px)}
 @keyframes cnsxAir{from{transform:scale(.97) rotate(-1deg)}to{transform:scale(1.03) rotate(1deg)}}
 .cnsx-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .7s ease}
@@ -3708,8 +3712,32 @@ body #coach.cx-on .cx-tool:focus-within{outline:2px solid color-mix(in srgb,var(
 .cnsx-tag span{transform:translateY(-50%);margin-top:-1px;background:color-mix(in srgb,var(--surface) 94.1%,transparent);border:.9px solid color-mix(in srgb,var(--fg) 12.2%,transparent);border-radius:999px;padding:3px 8px;font:500 11px/12px var(--mono);color:var(--cx-ink);white-space:nowrap;box-shadow:0 4px 14px color-mix(in srgb,var(--fg) 7.1%,transparent)}
 .cnsx-tag i{transform:translateY(0)}
 .cnsx-tag.hot span,.cnsx-tag.on span{border-color:#e67b6261;color:var(--cx-acc)}
-.cnsx-tag.on i{background:var(--cx-acc);box-shadow:0 0 0 1.5px var(--surface),0 0 0 6px #e67b6233;animation:cnsxPulse 2.4s ease-in-out infinite}
-@keyframes cnsxPulse{50%{box-shadow:0 0 0 1.5px var(--surface),0 0 0 10px #e67b6200}}
+.cnsx-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative;z-index:5}
+.cnsx-picker{position:relative;z-index:3;max-width:100%}
+.cnsx-choice,.cnsx-options{background:var(--surface);color:var(--fg);border:.5px solid var(--border);font:500 13px/18px var(--sans)}
+.cnsx-choice{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 14px;border-radius:24px;cursor:pointer}
+.cnsx-choice::before{content:"";width:13px;height:10px;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;border-block:1px solid;box-sizing:border-box}
+.cnsx-options{position:absolute;top:calc(100% + 6px);left:0;width:min(224px,75vw);padding:4px;border-radius:16px;box-shadow:0 8px 24px #18241b1a;max-height:min(332px,44svh);overflow:auto;overscroll-behavior:contain}
+.cnsx-options [role=option]{padding:10px 12px;border-radius:12px;cursor:pointer}
+.cnsx-options [aria-selected=true]{background:var(--surface-2);font-weight:600}
+.cnsx-options [aria-selected=true]::after{content:"";float:right;width:5px;height:10px;margin:2px 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cnsx-choice[aria-expanded=true]{background:var(--surface-2);border-color:var(--primary-ink)}
+.cnsx-choice,.cnsx-sigb,.cnsx-chip,.cnsx-lgtab{white-space:nowrap}
+.cnsx :is(button,[role=button]):focus-visible{outline:2px solid var(--primary-ink);outline-offset:-2px}
+.cnsx .cnsx-legend:not(.is-body){flex-wrap:wrap;overflow:visible;mask-image:none;padding-inline:4px}
+.cnsx .cnsx-lgtabs,.cnsx .cnsx-sig{flex-wrap:wrap;overflow:visible;border-radius:20px}
+.cnsx .cnsx-options{overflow-x:hidden;box-shadow:0 8px 24px color-mix(in srgb,var(--primary-ink) 14%,transparent)}
+:where(code,pre,kbd,samp){font-variant-numeric:slashed-zero}
+blockquote{hanging-punctuation:first last}
+@media(prefers-reduced-motion:reduce){.cnsx .cnsx-sigb,.cnsx .cnsx-chip,.cnsx .cnsx-tip{transition:none}}
+.cnsx-options [role=option]:hover{background:color-mix(in srgb,var(--fg) 7%,var(--surface))}
+.cnsx-choice:focus-visible,.cnsx-options [role=option]:focus-visible{outline:2px solid var(--primary-ink);outline-offset:-2px}
+.cnsx-tag.on i{background:var(--cx-acc);border:1px solid var(--surface);box-shadow:none}
+.cnsx-card.cnsx-swap{animation:none}
+body:not(#_) .cnsx :is(.cnsx-tag span,.cnsx-pct,.cnsx-hint,.cnsx-tip span,.cnsx-lgtab small,.cnsx-mlist small,.cnsx-stat small,.cnsx-cls span,.cnsx-sh,.cnsx-ck){font-size:12px!important;text-transform:none}
+body:not(#_) .cnsx .cnsx-title{font-size:20px!important}
+body:not(#_) .cnsx .cnsx-card h3{font-size:16px!important}
+body:not(#_) .cnsx .cnsx-card :is(.cnsx-role,.cnsx-why,.cnsx-mrow,summary){font-size:13px!important}
 .cnsx-tag.hide{opacity:0;pointer-events:none}
 .cnsx.has-sel .cnsx-tag:not(.on):not(.hot) span{opacity:.6}
 .cnsx-tip{position:absolute;left:0;top:0;pointer-events:none;display:flex;flex-direction:column;gap:1px;padding:7px 11px;border-radius:12px;background:color-mix(in srgb,var(--fg) 92.2%,transparent);color:var(--on-fg);box-shadow:0 10px 30px color-mix(in srgb,var(--fg) 20%,transparent);opacity:0;transition:opacity .18s ease;max-width:220px;z-index:3}
@@ -3727,7 +3755,7 @@ body #coach.cx-on .cx-tool:focus-within{outline:2px solid color-mix(in srgb,var(
 .cnsx-hint{position:absolute;right:18px;bottom:16px;max-width:34%;text-align:right;margin:0;font:500 11px/14px var(--mono);color:var(--cx-faint);pointer-events:none;transition:opacity .3s}
 .cnsx-stage.zoomed .cnsx-hint,.cnsx.has-sel .cnsx-hint{opacity:0}
 .cnsx-card{position:absolute;left:14px;bottom:14px;width:min(40%,268px);padding:16px 16px 14px;border-radius:20px;background:color-mix(in srgb,var(--surface) 90.2%,transparent);border:1px solid var(--cx-line);box-shadow:0 14px 40px color-mix(in srgb,var(--fg) 7.8%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:auto;user-select:text;-webkit-user-select:text;z-index:2}
-.cnsx-card.cnsx-swap{animation:cnsxCard .32s var(--ease-out)}
+
 @keyframes cnsxCard{from{opacity:0;transform:translateY(6px)}}
 .cnsx-ctop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .cnsx-ck{margin:0;font:500 11px/13px var(--mono);color:var(--cx-acc)}
@@ -15705,16 +15733,16 @@ const CNSX_MAX = 3.5, CNSX_BRAIN = 0.62;   // 100% frames the brain (the top 62%
 const CNSX_GROUPS = [['Cerebral cortex', ['prefrontal', 'motor', 'sensory', 'parietal', 'temporal', 'occipital']], ['Cerebellum', ['cerebellum']], ['Brainstem', ['brainstem']], ['Spinal cord', ['cord']]];
 const CNSX_TAGGED = ['prefrontal', 'motor', 'cerebellum', 'brainstem', 'cord'];   // labelled at the base zoom; the rest join when zoomed in
 const CNSX_REG = {
-  prefrontal: {name: 'Prefrontal cortex', short: 'Prefrontal', group: 'Cerebral cortex · frontal lobe',
+  prefrontal: {name: 'Prefrontal cortex', short: 'Prefrontal', group: 'Cerebral cortex / frontal lobe',
     role: 'Planning, decisions and holding attention on a task: the executive side of training, like pacing a set or sticking to a plan.',
     note: 'Outlined as the frontal gyri ahead of the motor strip, which also takes in premotor areas.', data: 'focus',
     loc: "Front of the frontal lobe, behind the forehead", train: "Pacing an effort, sticking to a plan and staying focused late in a session lean on these networks. Short sleep tends to show up first as slower decisions and weaker focus.",
     more: "The prefrontal cortex connects with most of the brain and holds goals and rules in mind while you act. It is sensitive to sleep loss: studies of sleep deprivation consistently find poorer attention and judgement."},
-  motor: {name: 'Motor cortex', short: 'Motor', group: 'Cerebral cortex · precentral gyrus',
+  motor: {name: 'Motor cortex', short: 'Motor', group: 'Cerebral cortex / precentral gyrus',
     role: 'Plans and sends the commands for voluntary movement. Each side drives the opposite side of the body.', data: 'motor',
     loc: "Precentral gyrus: a strip over the top of the brain, just ahead of the central groove", train: "Every rep starts here. Practising a lift or a skill reshapes how this area drives your muscles, and part of that refining is thought to happen during sleep.",
     more: "The body is laid out along the strip as a map, with large areas for the hands and face. In long or very hard efforts some fatigue is central: the drive from the brain and cord can drop, not only the muscle."},
-  sensory: {name: 'Somatosensory cortex', short: 'Sensory', group: 'Cerebral cortex · postcentral gyrus',
+  sensory: {name: 'Somatosensory cortex', short: 'Sensory', group: 'Cerebral cortex / postcentral gyrus',
     role: 'Processes touch, pressure, temperature and the sense of where your limbs are (proprioception).',
     loc: "Postcentral gyrus, just behind the central groove", train: "Feeling the bar path, your foot placement and where your limbs are without looking (proprioception) relies on this input, working with the motor strip beside it.",
     more: "Like the motor strip it is laid out as a map of the body. Balance and proprioception work trains the whole loop of receptors, cord, cerebellum and this cortex, not this area alone."},
@@ -15801,11 +15829,11 @@ function cnsxBuild(){
   viewBtn.setAttribute('aria-haspopup', 'menu'); viewBtn.setAttribute('aria-expanded', 'false');
   viewBtn.onclick = () => { views.hidden = !views.hidden; viewBtn.setAttribute('aria-expanded', String(!views.hidden)); if (!views.hidden) views.firstChild.focus(); };
   const ctl = hx('div', 'cnsx-ctl', zoomOut, pct, zoomIn, hx('span', 'cnsx-sep'), btn('reset', 'Reset view', () => cnsxReset(true)), hx('span', 'cnsx-sep cnsx-3o'), viewBtn, views);
-  const hint = hx('p', 'cnsx-hint', matchMedia('(pointer: coarse)').matches ? 'Pinch to zoom · tap a region' : 'Drag to pan · scroll to zoom · click a region');
+  const hint = hx('p', 'cnsx-hint', matchMedia('(pointer: coarse)').matches ? 'Pinch to zoom / tap a region' : 'Drag to pan / scroll to zoom / click a region');
   const card = hx('div', 'cnsx-card'); card.setAttribute('aria-live', 'polite');
   stage.append(amb, world, tags, tip, ctl, hint, card);
   const legend = hx('div', 'cnsx-legend'); legend.setAttribute('aria-label', 'Regions'); legend.setAttribute('role', 'group');
-  root.append(head, stage, legend, descs);
+  root.append(head, hx('div', 'cnsx-controls', cnsxPicker()), stage, legend, descs);
   Object.assign(CNSX, {el: root, stage, world, svg, img, tags, tip, pct, card, zoomIn, zoomOut, hint, views, viewBtn, legend});
   cnsxLegend();
   try { if (localStorage.getItem('myo.cnsx.used')) root.classList.add('used'); } catch (_) {}
@@ -15814,13 +15842,91 @@ function cnsxBuild(){
   return root;
 }
 
+// Shared by the still and WebGL views. Only expose regions the current model contains.
+function cnsxPicker(){
+  const trigger = hx('button', 'cnsx-choice', 'All regions');
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  const list = hx('div', 'cnsx-options');
+  list.id = 'cnsx-options';
+  list.hidden = true;
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Anatomical regions');
+  trigger.setAttribute('aria-controls', list.id);
+  const picker = hx('div', 'cnsx-picker', trigger, list);
+  const sync = () => {
+    trigger.textContent = CNSX.sel ? CNSX_REG[CNSX.sel].short : 'All regions';
+    for (const option of list.children) {
+      option.setAttribute('aria-selected', String(option.dataset.region === (CNSX.sel || '')));
+    }
+  };
+  list.onpointerleave = () => cnsxSetHover(null);
+  function close(restore){
+    if (!list.hidden) cnsxSetHover(null);
+    list.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('focusin', outside, true);
+    if (restore) trigger.focus({preventScroll: true});
+  }
+  function outside(e){ if (!picker.contains(e.target)) close(false); }
+  function open(){
+    const ids = CNSX.v3 ? CNSX.v3.ids : CNSX_SHAPES.order;
+    const featured = CNSX.v3 ? NSB_TAGGED : CNSX_TAGGED;
+    list.replaceChildren(...['', ...new Set([...featured.filter(id => ids.includes(id)), ...ids].filter(id => CNSX_REG[id]))].map(id => {
+      const option = hx('div', null, id ? CNSX_REG[id].short : 'All regions');
+      option.dataset.region = id;
+      option.setAttribute('role', 'option');
+      option.tabIndex = -1;
+      option.onpointerenter = e => {
+        if (e.pointerType === 'mouse') cnsxSetHover(id || null);
+      };
+      option.onfocus = () => cnsxSetHover(id || null);
+      option.onclick = () => {
+        close(true);
+        const next = id && id !== CNSX.sel ? id : null;
+        cnsxSelect(next, true);
+        if (!next) cnsxReset(false);
+      };
+      return option;
+    }));
+    sync();
+    list.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside, true);
+    list.querySelector('[aria-selected=true]').focus();
+  }
+  trigger.onclick = () => list.hidden ? open() : close(true);
+  picker.onkeydown = e => {
+    const k = e.key;
+    if (k === 'Tab') return;
+    if (k === 'Escape' && !list.hidden) close(true);
+    else if (['ArrowDown','ArrowUp','Home','End'].includes(k)) {
+      if (list.hidden) open();
+      const current = document.activeElement;
+      if (k === 'Home') list.firstChild.focus();
+      else if (k === 'End') list.lastChild.focus();
+      else if (k === 'ArrowDown') (current.nextSibling || list.firstChild).focus();
+      else (current.previousSibling || list.lastChild).focus();
+    } else if ((k === 'Enter' || k === ' ') && list.contains(e.target)) e.target.click();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  CNSX.syncPicker = sync;
+  CNSX.closePicker = () => close(false);
+  return picker;
+}
+
 function cnsxFillTags(box, ids){
   box.replaceChildren(...ids.filter(id => CNSX_REG[id]).map(id => { const t = hx('button', 'cnsx-tag hide', hx('i'), hx('span', null, CNSX_REG[id].short)); t.type = 'button'; t.tabIndex = -1; t.dataset.id = id; return t; }));
 }
 // the list under the picture: the four brain groups on the still; brain, cord, nerves and muscles (one group at a time) in 3D
 function cnsxLegend(){
   const L = CNSX.legend; if (!L) return;
-  const chip = (id, g) => { const b = hx('button', 'cnsx-chip', hx('i'), hx('span', null, CNSX_REG[id].short)); b.type = 'button'; b.dataset.id = id; b.title = CNSX_REG[id].name + ' · ' + g; b.setAttribute('aria-pressed', String(CNSX.sel === id)); return b; };
+  const chip = (id, g) => { const b = hx('button', 'cnsx-chip', hx('i'), hx('span', null, CNSX_REG[id].short)); b.type = 'button'; b.dataset.id = id; b.title = CNSX_REG[id].name + ' / ' + g; b.setAttribute('aria-pressed', String(CNSX.sel === id)); return b; };
   if (!CNSX.v3) {
     L.classList.remove('is-body');
     L.replaceChildren(...CNSX_GROUPS.flatMap(([g, ids], gi) => [gi ? hx('span', 'cnsx-lgsep') : null, ...ids.map(id => chip(id, g))]).filter(Boolean));
@@ -15870,11 +15976,11 @@ function cnsxApply(){
 // screen position (stage px) of a point in picture pixels
 const cnsxAt = (px, py) => ({x: CNSX.x + px * CNSX.fit * CNSX.k, y: CNSX.y + py * CNSX.fit * CNSX.k});
 function cnsxTags(){
-  const W = CNSX.stage.clientWidth, H = CNSX.stage.clientHeight, many = CNSX.k >= (CNSX.v3 ? 2.2 : 1.4), A = CNSX.v3 && (CNSX.anchors || {}), base = CNSX.v3 ? NSB_TAGGED : CNSX_TAGGED, rel = CNSX.rel || [];
+  const W = CNSX.stage.clientWidth, H = CNSX.stage.clientHeight, A = CNSX.v3 && (CNSX.anchors || {}), rel = CNSX.rel || [];
   const c = CNSX.card, cr = A && c.parentElement === CNSX.stage && !c.hidden ? [c.offsetLeft - 10, c.offsetTop, c.offsetTop + c.offsetHeight] : null;   // no label under the open panel
   [...CNSX.tags.children].forEach(t => {
     const id = t.dataset.id, p = A ? (A[id] || {x: -99, y: -99, vis: false}) : cnsxAt(...CNSX_SHAPES.regions[id].at);
-    const show = (CNSX.sel ? CNSX.sel === id || rel.includes(id) || CNSX.hover === id : many || base.includes(id) || CNSX.hover === id) && (!A || p.vis) && p.x > 8 && p.x < W - 8 && p.y > 8 && p.y < H - 8 && !(cr && p.x + 70 > cr[0] && p.y > cr[1] && p.y < cr[2]);
+    const show = CNSX.sel === id && (!A || p.vis) && p.x > 8 && p.x < W - 8 && p.y > 8 && p.y < H - 8 && !(cr && p.x + 70 > cr[0] && p.y > cr[1] && p.y < cr[2]);
     t.classList.toggle('hide', !show);
     t.classList.toggle('on', CNSX.sel === id); t.classList.toggle('hot', CNSX.hover === id); t.classList.toggle('rel', rel.includes(id));
     t._p = show ? [p.x, p.y] : null;
@@ -15927,7 +16033,7 @@ function cnsxSetHover(id, ev){
   }
   if (id) {
     if (ev) { const r = CNSX.stage.getBoundingClientRect(); CNSX.tipAt = [ev.clientX - r.left, ev.clientY - r.top]; }
-    else { const a = CNSX_SHAPES.regions[id].at, p = CNSX.v3 ? ((CNSX.anchors || {})[id] || {x: 40, y: 60}) : cnsxAt(a[0], a[1]); CNSX.tipAt = [p.x + 10, p.y - 30]; }   // from the legend or keyboard: by its label
+    else { const a = CNSX.v3 ? null : CNSX_SHAPES.regions[id].at, p = CNSX.v3 ? ((CNSX.anchors || {})[id] || {x: 40, y: 60}) : cnsxAt(a[0], a[1]); CNSX.tipAt = [p.x + 10, p.y - 30]; }   // from the legend or keyboard: by its label
     if (!CNSX.raf) CNSX.raf = requestAnimationFrame(() => {
       CNSX.raf = 0; if (!CNSX.tipAt) return;
       const [x, y] = CNSX.tipAt, W = CNSX.stage.clientWidth, flip = x > W - 200;
@@ -15945,7 +16051,6 @@ function cnsxSelect(id, reveal){
   if (CNSX.v3) {
     CNSX.v3.setSelected(on, CNSX.rel);
     if (on && CNSX.lg !== cnsxGroupOf(on) && cnsxGroupOf(on)) { CNSX.lg = cnsxGroupOf(on); cnsxLegend(); }
-    if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) cnsxFire(on);
   }
   if (on && reveal) cnsxReveal(on);
   cnsxCard(); cnsxTags();
@@ -15961,11 +16066,10 @@ function cnsxFire(id){
 function cnsxSigUI(){
   const bar = CNSX.sigBar; if (!bar) return;
   bar.querySelectorAll('[data-sig]').forEach(b => b.setAttribute('aria-pressed', String(!!CNSX.sig[b.dataset.sig])));
-  const pb = bar.querySelector('.cnsx-play'), on = CNSX.v3 && CNSX.v3.playing;
-  pb.replaceChildren(cnsxIcon(CNSX_ICONS[on ? 'pause' : 'play'])); pb.setAttribute('aria-label', on ? 'Pause signals' : 'Play signals'); pb.title = on ? 'Pause signals' : 'Play signals';
 }
 function cnsxTone(v){ return v == null ? 'n' : v >= 67 ? 'g' : v >= 34 ? 'a' : 'r'; }
 function cnsxCard(){
+  CNSX.syncPicker();
   const c = CNSX.card, id = CNSX.sel;
   c.classList.remove('cnsx-swap'); void c.offsetWidth; c.classList.add('cnsx-swap');
   c.hidden = !id && c.parentElement === CNSX.stage;   // over the picture only while a region is open; under it on phones
@@ -15984,10 +16088,10 @@ function cnsxCard(){
     : hx('div', 'cnsx-stat t-' + cnsxTone(d.v), hx('b', null, d.v == null ? '—' : Math.round(d.v) + ''), hx('div', null, hx('span', null, d.label), hx('small', null, d.from)));
   let replay = null;
   if (CNSX.v3) { replay = hx('button', 'cnsx-replay', cnsxIcon(CNSX_ICONS.replay), 'Replay the signal'); replay.type = 'button'; replay.onclick = () => cnsxFire(id); }
-  c.replaceChildren(...[hx('div', 'cnsx-ctop', hx('p', 'cnsx-ck', R.group), close), hx('h3', null, R.name),
+  c.replaceChildren(...[hx('div', 'cnsx-ctop', hx('p', 'cnsx-ck', R.group.replaceAll(' · ', ', ')), close), hx('h3', null, R.name),
     R.cls ? hx('div', 'cnsx-cls', ...R.cls.map(t => hx('span', null, t))) : null, hx('p', 'cnsx-role', R.role),
     hx('div', 'cnsx-sec', hx('p', 'cnsx-sh', 'Myo today'), stat, d ? hx('p', 'cnsx-why', d.why) : null),
-    sec('Pathway', R.path, true, replay), sec('Motor and sensory role', R.ms), sec('Muscles', R.mus), sec('Recovery', R.rec), sec('In training', R.train), sec('Sport psychology', R.psych),
+    sec('Pathway', R.path, false, replay), sec('Motor and sensory role', R.ms), sec('Muscles', R.mus), sec('Recovery', R.rec), sec('In training', R.train), sec('Sport psychology', R.psych),
     sec('Location and more', [R.loc, R.more].filter(Boolean).join(' '), false, R.note ? hx('p', 'cnsx-note', R.note) : null)].filter(Boolean));
   cnsxInset();
 }
@@ -16008,7 +16112,7 @@ function cnsxUpdate(chipsOnly){
 // put the explorer into a container (it is one element, moved between the desktop column and the phone tab)
 function cnsxMount(box){
   if (!CNSX.el) { cnsxBuild(); cnsx3d(); }
-  if (CNSX.el.parentElement !== box) box.replaceChildren(CNSX.el);
+  if (CNSX.el.parentElement !== box) { CNSX.closePicker(); box.replaceChildren(CNSX.el); }
   cnsxUpdate(); requestAnimationFrame(cnsxLayout);
   return CNSX.el;
 }
@@ -16044,8 +16148,8 @@ function cnsx3d(){
     const root = CNSX.el, st = CNSX.stage;
     root.classList.add('is3d'); setTimeout(() => root.classList.add('is3d-done'), 700);
     st.setAttribute('aria-roledescription', '3D anatomy');
-    st.setAttribute('aria-label', '3D model of the nervous system: brain, spinal cord, peripheral nerves and the muscle groups they serve. Arrow keys rotate, plus and minus zoom, 0 resets the view, Escape clears the selection. Choose a structure from the list below the model.');
-    CNSX.hint.textContent = (coarse ? 'Drag to rotate · pinch to zoom · tap a nerve or muscle' : 'Drag to rotate · right-drag to pan · scroll to zoom') + ' · signal speed slowed for display';
+    st.setAttribute('aria-label', '3D model of the nervous system: brain, spinal cord, peripheral nerves and the muscle groups they serve. Arrow keys rotate, plus and minus zoom, 0 resets the view, Escape clears the selection. Choose a region using the region picker.');
+    CNSX.hint.textContent = (coarse ? 'Drag to rotate / pinch to zoom / tap a nerve or muscle' : 'Drag to rotate / right-drag to pan / scroll to zoom');
     if (CNSX.sel === 'cord') CNSX.sel = 'cord_cervical';
     cnsxFillTags(CNSX.tags, v3.ids);
     cnsxBodyControls();
@@ -16064,20 +16168,18 @@ function cnsx3dOff(){
   cnsxFillTags(CNSX.tags, CNSX_SHAPES.order); cnsxLegend();
   cnsxLayout(); cnsxReset(false); cnsxCard();
 }
-// signal filters, play/pause and replay (top of the stage), and the views and layers menu
+// signal filters and replay (top of the stage), and the views and layers menu
 function cnsxBodyControls(){
   CNSX.sig = CNSX.sig || {motor: true, sensory: true, auto: true};
   const v3 = CNSX.v3, sigBtn = (k, label) => { const b = hx('button', 'cnsx-sigb s-' + k, hx('i'), label); b.type = 'button'; b.dataset.sig = k; b.title = 'Show ' + label.toLowerCase() + ' signals'; return b; };
-  const play = hx('button', 'cnsx-btn cnsx-play'); play.type = 'button';
-  play.onclick = () => { v3.setPlaying(!v3.playing); cnsxSigUI(); };
   const again = hx('button', 'cnsx-btn cnsx-again'); again.type = 'button'; again.title = again.ariaLabel = 'Send a signal along the selected pathway'; again.setAttribute('aria-label', again.title); again.append(cnsxIcon(CNSX_ICONS.replay));
   again.onclick = () => cnsxFire(CNSX.sel);
-  const bar = hx('div', 'cnsx-sig', sigBtn('motor', 'Motor'), sigBtn('sensory', 'Sensory'), sigBtn('auto', 'Autonomic'), hx('span', 'cnsx-sep'), play, again);
+  const bar = hx('div', 'cnsx-sig', sigBtn('motor', 'Motor'), sigBtn('sensory', 'Sensory'), sigBtn('auto', 'Autonomic'), hx('span', 'cnsx-sep'), again);
   bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nerve signals');
   bar.addEventListener('click', e => { const b = e.target.closest('[data-sig]'); if (!b) return; const k = b.dataset.sig; CNSX.sig[k] = !CNSX.sig[k]; v3.setSignal(k, CNSX.sig[k]); cnsxSigUI(); });
   Object.entries(CNSX.sig).forEach(([k, on]) => v3.setSignal(k, on));
   if (CNSX.sigBar) CNSX.sigBar.remove();
-  CNSX.sigBar = bar; CNSX.stage.before(bar); cnsxSigUI();
+  CNSX.sigBar = bar; CNSX.el.querySelector('.cnsx-controls').append(bar); cnsxSigUI();
   const mi = (label, attrs) => { const b = hx('button', null, label); b.type = 'button'; Object.entries(attrs).forEach(([k, x]) => k.startsWith('data-') ? b.dataset[k.slice(5)] = x : b.setAttribute(k, x)); return b; };
   CNSX.views.replaceChildren(
     ...[['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side'], ['brain', 'Brain close-up'], ['spine', 'Spinal cord'], ['top', 'Top of the head']].map(([k, t]) => mi(t, {role: 'menuitem', 'data-view': k})),
@@ -20818,7 +20920,7 @@ window.MyoApp = {
 })();
 </script>
 <script>window.MyoBody3DImport = () => import("./src/body/body3d.js?v=4d971f4880"); window.MyoBodyBytes = 1736296; window.MyoHead3DImport = () => import("./src/myo3d.js?v=671ee3d9de"); window.MyoLiftImport = () => import("./src/lift.js?v=7bf26fa264");</script>
-<script>window.MyoNSBodyImport = () => import("./src/nsbody.js?v=71352eb687"); window.MyoNSModel = "models/ns-body.glb?v=a46eff19d1";</script>
+<script>window.MyoNSBodyImport = () => import("./src/nsbody.js?v=6af119646f"); window.MyoNSModel = "models/ns-body.glb?v=a46eff19d1";</script>
 <script src="src/figma-rings.js"></script>
 <script src="src/fg-deck.js"></script>
 <script src="src/fg-guide.js"></script>
