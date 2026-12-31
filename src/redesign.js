@@ -138,6 +138,30 @@ const rxRec = d => BYDATE[d] && BYDATE[d].recovery != null ? BYDATE[d].recovery 
 function rxHeroRing(v, label, tone, size){ return mbRing(v, v == null ? '—' : Math.round(v) + '', label, tone, size || 164, 34); }
 
 /* ---------- 1. Recovery & Readiness · Overview ---------- */
+// Recovery / Today, Figma 462:54611. Read only the selected day's measurements.
+function myoHealthMonitor(record){
+  const section = document.createElement('section');
+  section.className = 'today-health';
+  const heading = document.createElement('h2');
+  heading.textContent = 'Health monitor';
+  section.append(heading);
+  for (const [label, key, unit, digits] of [
+    ['Resting heart rate', 'rhr', 'bpm', 0], ['HRV', 'hrv', 'ms', 0],
+    ['Respiratory rate', 'resp', 'rpm', 1], ['Skin temperature', 'temp', '°C', 1]
+  ]) {
+    const tile = document.createElement('div');
+    const value = document.createElement('strong');
+    const baseline = document.createElement('span');
+    const reading = record?.[key], usual = record?.[key + '30'];
+    value.textContent = Number.isFinite(reading) ? reading.toFixed(digits) + ' ' + unit : '—';
+    if (Number.isFinite(usual)) baseline.textContent = '30-day avg ' + usual.toFixed(digits);
+    tile.append(label, value, baseline);
+    section.append(tile);
+  }
+  return section;
+}
+
+window.myoHealthMonitor = myoHealthMonitor;
 function rxOverview(L, R){
   const d = S.sel, r = BYDATE[d], rec = rxRec(d), C = NSX.ctx || nsCtx(), adv = mbAdvice(d), e = typeof effSession === 'function' ? effSession(d) : null;
   rxBar('Neurological Recovery', rxSub(d), RX_RR, 'overview', 'Neurological Recovery sections');
@@ -170,7 +194,7 @@ function rxOverview(L, R){
     rxSrc('Physical: measured', 'Mental: self-reported')]);
   // Today and the nervous system on one page: the 3D explorer on the left, the recovery panel leading the right
   dkRescue(); cnsxMount(L);
-  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
+  rxPage(L, R, 'rx-overview', [typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), myoHealthMonitor(r), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
     rxSection('Nervous system', 'Spinal pathways, reaction time and autonomic balance · estimates'), ...rxNSParts(d),
     rxSection('Mental performance', 'Self-reported check-in and today’s card'), hx('div', 'rx-g2 fl-gpair', typeof flMind === 'function' ? flMind(d) : ment, flMental()), flInsight(d)], true);
 }

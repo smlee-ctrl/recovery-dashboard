@@ -434,7 +434,7 @@
   }
 
   function screenOverview() {
-    const root = el('div');
+    const root = el('div', 'fg-today');
     const r = rec(day());
     const n = night(day());
     const c = clarity(day());
@@ -514,8 +514,7 @@
     root.append(ck);
 
     const sess = sessionFor(day());
-    const sec = el('div', 'fg-sec');
-    sec.append(el('h2', null, "Today's session"), btn('Workouts', 'ghost', () => go('training')));
+
     const sc = el('button', 'fg-item');
     sc.type = 'button';
     const ico = el('div', 'fg-ico'); ico.append(svg(sess.kind === 'lift' ? ICO.lift : ICO.run));
@@ -526,8 +525,11 @@
     const note = cal && cal.first != null && cal.first < 11
       ? card(el('p', 'fg-muted', 'First event at ' + A().h24(cal.first) + '. Finish by ' + A().h24(cal.first - 0.25) + ' to keep your morning clear.'))
       : null;
-    root.append(sec, sc);
-    if (note) root.append(note);
+    const activities = el('details', 'today-activities');
+    activities.open = true;
+    activities.append(el('summary', null, 'Today’s activities'), sc);
+    if (note) activities.append(note);
+    activities.append(btn('Workouts', 'ghost', () => go('training')));
 
     const wr = el('button', 'fg-item');
     wr.type = 'button';
@@ -535,7 +537,7 @@
     const wt = el('div'); wt.append(el('b', null, 'Weekly review'), el('span', null, 'Sleep, mind and load for the last 7 days'));
     wr.append(wi, wt, el('span', 'fg-chip', 'Sunday'));
     wr.onclick = () => go('weekly');
-    root.append(wr);
+    root.insertBefore(wr, ck);
 
     const coach = card();
     coach.classList.add('fg-coach');
@@ -545,7 +547,7 @@
     ch.append(face, ht);
     coach.append(ch, el('h2', 'fg-h', advice()), el('div', 'fg-actions'));
     coach.lastChild.append(btn('Ask Coach', 'primary', () => go('coach')));
-    root.append(coach);
+    root.append(coach, activities, window.myoHealthMonitor(r));
     return root;
   }
 
@@ -1434,7 +1436,7 @@
   }
   function screenSettings() {
     const root = el('div');
-    root.append(headerNav('Settings', 'you'));
+    root.append(headerNav('Settings', 'you'), window.MyoWeather.settings());
     [['account', 'Account & membership'], ['notifications', 'Notifications'], ['units', 'Units & language'], ['devices', 'Devices & data'], ['support', 'Support']].forEach(([id, label]) => {
       const b = el('button', 'fg-item plain'); b.type = 'button';
       b.append(el('b', null, label), el('span', null, '›'));

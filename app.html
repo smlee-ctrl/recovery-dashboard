@@ -17242,6 +17242,30 @@ const rxRec = d => BYDATE[d] && BYDATE[d].recovery != null ? BYDATE[d].recovery 
 function rxHeroRing(v, label, tone, size){ return mbRing(v, v == null ? '—' : Math.round(v) + '', label, tone, size || 164, 34); }
 
 /* ---------- 1. Recovery & Readiness · Overview ---------- */
+// Recovery / Today, Figma 462:54611. Read only the selected day's measurements.
+function myoHealthMonitor(record){
+  const section = document.createElement('section');
+  section.className = 'today-health';
+  const heading = document.createElement('h2');
+  heading.textContent = 'Health monitor';
+  section.append(heading);
+  for (const [label, key, unit, digits] of [
+    ['Resting heart rate', 'rhr', 'bpm', 0], ['HRV', 'hrv', 'ms', 0],
+    ['Respiratory rate', 'resp', 'rpm', 1], ['Skin temperature', 'temp', '°C', 1]
+  ]) {
+    const tile = document.createElement('div');
+    const value = document.createElement('strong');
+    const baseline = document.createElement('span');
+    const reading = record?.[key], usual = record?.[key + '30'];
+    value.textContent = Number.isFinite(reading) ? reading.toFixed(digits) + ' ' + unit : '—';
+    if (Number.isFinite(usual)) baseline.textContent = '30-day avg ' + usual.toFixed(digits);
+    tile.append(label, value, baseline);
+    section.append(tile);
+  }
+  return section;
+}
+
+window.myoHealthMonitor = myoHealthMonitor;
 function rxOverview(L, R){
   const d = S.sel, r = BYDATE[d], rec = rxRec(d), C = NSX.ctx || nsCtx(), adv = mbAdvice(d), e = typeof effSession === 'function' ? effSession(d) : null;
   rxBar('Neurological Recovery', rxSub(d), RX_RR, 'overview', 'Neurological Recovery sections');
@@ -17274,7 +17298,7 @@ function rxOverview(L, R){
     rxSrc('Physical: measured', 'Mental: self-reported')]);
   // Today and the nervous system on one page: the 3D explorer on the left, the recovery panel leading the right
   dkRescue(); cnsxMount(L);
-  rxPage(L, R, 'rx-overview', [typeof weekStripNode === 'function' ? weekStripNode() : null, typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
+  rxPage(L, R, 'rx-overview', [typeof weekStripNode === 'function' ? weekStripNode() : null, typeof suNudge === 'function' ? suNudge() : null, rpPanel(d), typeof actsCard === 'function' ? actsCard() : null, asStats(d, 'desk', {noKpis: true}), myoHealthMonitor(r), ...flLiftRow(d), hx('div', 'rx-accs', traj, ns, mix),
     rxSection('Nervous system', 'Spinal pathways, reaction time and autonomic balance · estimates'), ...rxNSParts(d),
     rxSection('Mental performance', 'Self-reported check-in and today’s card'), hx('div', 'rx-g2 fl-gpair', typeof flMind === 'function' ? flMind(d) : ment, flMental()), flInsight(d)], true);
 }
@@ -18656,7 +18680,7 @@ function thSeg(){
   seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Appearance'); return seg;
 }
 const flDkYou = dkYou;
-dkYou = function(L, R){ flDkYou(L, R); R.prepend(rxCard('th-card', hx('div', null, hx('h3', 'rx-title', 'Appearance'), hx('p', 'rx-sub', 'Light, dark, or match your device')), thSeg())); };
+dkYou = function(L, R){ flDkYou(L, R); R.prepend(rxCard('th-card', hx('div', null, hx('h3', 'rx-title', 'Appearance'), hx('p', 'rx-sub', 'Light, dark, or match your device')), thSeg()), window.MyoWeather.settings()); };
 { const demo = $('youDemo'); if (demo && !$('youTheme')) { const row = hx('div', 'glass dense you-row th-row', hx('span', 'you-text', hx('b', null, 'Appearance'), hx('span', null, 'Light, dark, or match your device')), thSeg()); row.id = 'youTheme'; demo.after(row); } }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (TH.get() === 'system') renderAll(); });
 
@@ -20709,7 +20733,7 @@ window.MyoApp = {
    and claims nothing about the weather. ?wx=rain (clear|partly|overcast|rain|snow|storm|night) forces a scene. */
 (() => {
   const SCENES = ['clear', 'partly', 'overcast', 'rain', 'snow', 'storm', 'night'];
-  const KEY = 'myo.wx', MODE = 'myo.wx.mode', CITY = 'myo.wx.city', ASKED = 'myo.wx.asked', TTL = 30 * 60 * 1000;
+  const KEY = 'myo.wx', MODE = 'myo.wx.mode', CITY = 'myo.wx.city', TTL = 30 * 60 * 1000;
   const ls = {get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }};
 
@@ -20720,7 +20744,7 @@ window.MyoApp = {
     if (!isDay && (s === 'clear' || s === 'partly')) s = 'night';
     return s;
   }
-  const hourScene = () => { const h = new Date().getHours(); return h >= 6 && h < 19 ? 'clear' : 'night'; };
+
 
   const band = document.createElement('div');
   band.className = 'wx-band'; band.setAttribute('aria-hidden', 'true');
@@ -20729,80 +20753,120 @@ window.MyoApp = {
   const clip = document.createElement('div'); clip.className = 'wx-clip'; clip.setAttribute('aria-hidden', 'true');
   clip.appendChild(band); document.body.prepend(clip);
 
-  function show(scene, source){
-    if (!SCENES.includes(scene)) scene = hourScene();
-    band.style.setProperty('--wx-d', `url("assets/weather/${scene}-desk.webp")`);
-    band.style.setProperty('--wx-p', `url("assets/weather/${scene}-phone.webp")`);
-    band.dataset.scene = scene; band.dataset.source = source;
-    document.body.classList.toggle('wx-dark', scene === 'night' || scene === 'storm');
-    // fade in once the image for this screen size has loaded
-    const img = new Image(); img.onload = img.onerror = () => band.classList.add('on');
-    img.src = `assets/weather/${scene}-${document.body.classList.contains('mb-on') ? 'phone' : 'desk'}.webp`;
-    window.MyoWeather = Object.assign(window.MyoWeather || {}, {scene, source});
-  }
-
-  async function forecast(lat, lon){
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=weather_code,is_day,temperature_2m`;
-    const r = await fetch(u); if (!r.ok) throw new Error('forecast ' + r.status);
-    const c = (await r.json()).current;
-    const v = {scene: sceneFor(c.weather_code, c.is_day === 1), code: c.weather_code, temp: c.temperature_2m, t: Date.now()};
-    ls.set(KEY, JSON.stringify(v)); window.MyoWeather = Object.assign(window.MyoWeather || {}, {temp: v.temp, code: v.code});
-    return v;
-  }
   async function cityCoords(name){
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=${encodeURIComponent(name)}`);
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=${encodeURIComponent(name)}`, {signal: AbortSignal.timeout(12000)});
     const g = r.ok && (await r.json()).results; if (!g || !g.length) throw new Error('city not found');
     return {lat: g[0].latitude, lon: g[0].longitude, label: g[0].name};
   }
   const position = () => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
     p => res({lat: p.coords.latitude, lon: p.coords.longitude}), rej, {timeout: 10000, maximumAge: 3600000}));
 
-  async function refresh(force){
-    const forced = new URLSearchParams(location.search).get('wx');
-    if (forced) return show(forced, 'url');
-    if (ls.get(MODE) === 'off') { band.classList.remove('on'); document.body.classList.remove('wx-dark'); return; }
-    try { const c = JSON.parse(ls.get(KEY) || 'null'); if (!force && c && Date.now() - c.t < TTL) return show(c.scene, 'cache'); } catch (e) {}
-    show(hourScene(), 'time'); // until (or unless) a forecast arrives
+  const root = document.documentElement;
+  const forced = new URLSearchParams(location.search).get('wx');
+  const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let generation = 0, next = 0, context, current, status = '';
+
+  function paint(){
+    const mode = ls.get(MODE);
+    const city = ls.get(CITY);
+    const key = JSON.stringify([mode, city, zone()]);
+    if (key !== context) {
+      generation++;
+      context = key;
+      current = null;
+      next = 0;
+      try {
+        const saved = JSON.parse(ls.get(KEY));
+        if (saved?.key === key && saved.t <= Date.now() && Date.now() < saved.t + TTL) {
+          current = saved;
+          next = saved.t + TTL;
+        }
+      } catch {}
+    }
+    const preview = SCENES.includes(forced);
+    const off = mode === 'off' && !preview;
+    const now = Date.now() / 1000;
+    const hour = Number(new Intl.DateTimeFormat('en', {timeZone: current?.zone || zone(), hourCycle:'h23', hour:'numeric'}).format(new Date()));
+    const {rise, set} = current || {};
+    const solar = rise && set && rise < set && Math.abs(now - rise) < 86400;
+    const day = solar ? now >= rise && now < set : (current?.day ?? (hour >= 6 && hour < 19));
+    const phase = !day ? 'night' : (solar ? now - rise < 5400 : hour < 8) ? 'dawn'
+      : (solar ? set - now < 5400 : hour >= 17) ? 'dusk' : hour < 12 ? 'morning' : 'day';
+    const scene = preview ? forced : sceneFor(current?.code ?? 0, day);
+    const source = off ? 'off' : preview ? 'url' : current ? (city ? 'city' : 'location') : 'time';
+    root.dataset.sky = off ? 'off' : preview ? 'day' : phase;
+    if (scene !== band.dataset.scene) {
+      for (const size of ['desk','phone']) {
+        const url = new URL('assets/weather/' + scene + '-' + size + '.webp', document.baseURI);
+        root.style.setProperty('--wx-' + size[0], 'url("' + url.href + '")');
+      }
+      band.dataset.scene = scene;
+    }
+    band.dataset.source = source;
+    band.classList.toggle('on', !off);
+    document.body.classList.toggle('wx-dark', !off && (scene === 'night' || scene === 'storm'));
+    Object.assign(window.MyoWeather, {scene, source, temp:current?.temp, code:current?.code});
+    const message = off ? 'Backdrop off' : status || (current ? (current.label || 'Local weather') + ' — ' + current.zone : 'Using device time');
+    document.querySelectorAll('.wx-settings output').forEach(o => { if (o.textContent !== message) o.textContent = message; });
+    if (off || preview || mode === 'clock' || Date.now() < next) return;
+    next = Date.now() + 300000;
+    if (!city && mode !== 'local') return;
+    load(++generation, key, city, mode);
+  }
+
+  async function load(id, key, city, mode){
     try {
-      const city = ls.get(CITY);
-      if (city) { const p = await cityCoords(city); return show((await forecast(p.lat, p.lon)).scene, 'city'); }
-      if (!navigator.geolocation) return;
-      const st = navigator.permissions ? (await navigator.permissions.query({name: 'geolocation'}).catch(() => null)) : null;
-      // ask the browser once, and never while the onboarding is open; after that only use a granted permission
-      if (st && st.state === 'denied') return;
-      if (st && st.state === 'prompt' && (ls.get(ASKED) || document.body.classList.contains('ob-open'))) return;
-      ls.set(ASKED, '1');
-      const p = await position();
-      show((await forecast(p.lat, p.lon)).scene, 'location');
-    } catch (e) { /* stay on the time-of-day sky */ }
+      const p = city ? await cityCoords(city) : await position();
+      if (id !== generation) return;
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat.toFixed(1) + '&longitude=' + p.lon.toFixed(1)
+        + '&timezone=auto&forecast_days=1&timeformat=unixtime&daily=sunrise,sunset&current=weather_code,is_day,temperature_2m';
+      const response = await fetch(url, {signal: AbortSignal.timeout(12000)});
+      if (!response.ok) throw new Error();
+      const {current:c, daily, timezone} = await response.json();
+      if (id !== generation) return;
+      if (!Number.isFinite(c.weather_code)) throw new Error();
+      new Intl.DateTimeFormat('en', {timeZone:timezone});
+      current = {key, t:Date.now(), zone:timezone, label:p.label, code:c.weather_code, day:c.is_day === 1,
+        temp:c.temperature_2m, rise:daily?.sunrise?.[0], set:daily?.sunset?.[0]};
+      ls.set(KEY, JSON.stringify(current));
+      next = current.t + TTL;
+      status = '';
+    } catch {
+      if (id !== generation) return;
+      current = null;
+      status = city || mode === 'local' ? 'Weather unavailable. Using device time.' : '';
+    }
+    paint();
   }
 
-  // You > Weather backdrop: Local / Off, plus an optional city
-  function settingsRow(){
-    const after = document.getElementById('youTheme') || document.getElementById('youDemo');
-    if (!after || document.getElementById('youWeather')) return;
-    const row = document.createElement('div'); row.className = 'glass dense you-row th-row'; row.id = 'youWeather';
-    row.innerHTML = '<span class="you-text"><b>Weather backdrop</b><span>A sky that follows your local weather</span></span>'
-      + '<span class="th-seg wx-seg"><button type="button" data-wx="on">Local</button><button type="button" data-wx="off">Off</button></span>'
-      + '<label class="wx-city"><span class="vh">City for the weather</span><input type="text" autocomplete="address-level2" placeholder="Or type a city" maxlength="60"></label>';
-    const seg = row.querySelectorAll('.wx-seg button'), input = row.querySelector('input');
-    const paint = () => seg.forEach(b => b.setAttribute('aria-pressed', String((ls.get(MODE) === 'off' ? 'off' : 'on') === b.dataset.wx)));
-    seg.forEach(b => b.onclick = e => { e.stopPropagation(); ls.set(MODE, b.dataset.wx === 'off' ? 'off' : null); paint(); refresh(true); });
+  function settings(){
+    const form = document.createElement('form');
+    form.className = 'wx-settings rx-card';
+    form.innerHTML = '<h3>Weather backdrop</h3><output aria-live="polite"></output>'
+      + '<div><button type="button" value="local">Use location</button><button type="button" value="clock">Time only</button><button type="button" value="off">Off</button></div>'
+      + '<div><input aria-label="Weather city" placeholder="City" maxlength="60" required><button>Set city</button></div>'
+      + '<small>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> using your city or approximate location.</small>';
+    const input = form.querySelector('input');
     input.value = ls.get(CITY) || '';
-    input.onclick = e => e.stopPropagation();
-    input.onchange = () => { const v = input.value.trim(); ls.set(CITY, v || null); ls.set(KEY, null); ls.set(MODE, null); paint(); refresh(true); };
-    paint(); after.after(row);
+    function choose(mode, city){
+      input.value = city || '';
+      ls.set(CITY, city);
+      ls.set(KEY, null);
+      ls.set(MODE, mode);
+      context = null;
+      status = city || mode === 'local' ? 'Checking weather…' : '';
+      paint();
+    }
+    form.querySelectorAll('[type=button]').forEach(b => b.onclick = () => choose(b.value, null));
+    form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) choose('city', input.value.trim()); };
+    queueMicrotask(paint);
+    return form;
   }
-
-  settingsRow(); new MutationObserver(settingsRow).observe(document.body, {childList: true, subtree: true});
-  refresh(false);
-  // the onboarding closing is the first good moment to ask for location
-  new MutationObserver(() => { if (!document.body.classList.contains('ob-open') && band.dataset.source === 'time') refresh(true); })
-    .observe(document.body, {attributes: true, attributeFilter: ['class']});
-  // swap desktop/phone art when the layout switches
-  let mb = document.body.classList.contains('mb-on');
-  addEventListener('resize', () => { const now = document.body.classList.contains('mb-on'); if (now !== mb) { mb = now; show(band.dataset.scene, band.dataset.source); } });
-  setInterval(() => { if (!document.hidden) refresh(false); }, TTL);
+  window.MyoWeather = {settings};
+  paint();
+  setInterval(() => { if (!document.hidden) paint(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+  addEventListener('storage', e => { if (e.key?.startsWith(KEY)) { context = null; status = ''; paint(); } });
 
   /* ---- motion: hovering the sky (or, on touch screens, the first seconds and a tap up top) brings the weather to life ----
      clouds drift and lean toward the pointer; rain and snow fall, storms flash, stars twinkle, sun motes rise.
