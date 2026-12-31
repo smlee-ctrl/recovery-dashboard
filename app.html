@@ -17420,11 +17420,11 @@ function rxCoach(){
 /* ---------- sidebar, routing ---------- */
 function rxSide(){
   const side = $('dkSide'); if (!side || side.dataset.rx) return; side.dataset.rx = '1';
-  const ico = n => { const i = el('img', 'rx-sico'); i.src = 'assets/redesign/' + n + '.svg'; i.alt = ''; i.width = 16; i.height = 16; i.setAttribute('aria-hidden', 'true'); return i; };
+  const ico = n => dkIco(n, 'rx-sico');
   const logo = side.querySelector('.dk-logo'); if (logo) { const img = el('img', 'rx-logo'); img.src = 'assets/redesign/logo.png'; img.alt = ''; img.width = 34; img.height = 34; logo.prepend(img); }
   const nav = side.querySelector('.dk-nav'); nav.replaceChildren();
   // a count at the right of an item (filled by rxSideMeta, only from data the app holds)
-  const item = (v, icon, label, dk, n) => { const b = dkBtn('dk-item', null, () => setView(v)); b.dataset.dk = dk || v; b.append(typeof icon === 'string' && icon.startsWith('rx:') ? ico(icon.slice(3)) : dkIco(icon), hx('span', null, label)); if (n) { const c = el('em', 'rx-sn'); c.dataset.n = n; c.hidden = true; b.append(c); } return b; };
+  const item = (v, icon, label, dk, n) => { const b = dkBtn('dk-item', null, () => setView(v)); b.dataset.dk = dk || v; b.setAttribute('aria-label', label); b.title = label; b.append(typeof icon === 'string' && icon.startsWith('rx:') ? ico(icon.slice(3)) : dkIco(icon), hx('span', null, label)); if (n) { const c = el('em', 'rx-sn'); c.dataset.n = n; c.hidden = true; b.append(c); } return b; };
   const head = (t, extra) => hx('div', 'rx-shead', hx('p', 'dk-group', t), extra || null);
   const clock = el('span', 'rx-shico'); clock.setAttribute('aria-hidden', 'true');
   clock.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
