@@ -495,7 +495,7 @@ function thSeg(){
   seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Appearance'); return seg;
 }
 const flDkYou = dkYou;
-dkYou = function(L, R){ flDkYou(L, R); R.prepend(rxCard('th-card', hx('div', null, hx('h3', 'rx-title', 'Appearance'), hx('p', 'rx-sub', 'Light, dark, or match your device')), thSeg())); };
+dkYou = function(L, R){ flDkYou(L, R); R.prepend(rxCard('th-card', hx('div', null, hx('h3', 'rx-title', 'Appearance'), hx('p', 'rx-sub', 'Light, dark, or match your device')), thSeg()), window.MyoWeather.settings()); };
 { const demo = $('youDemo'); if (demo && !$('youTheme')) { const row = hx('div', 'glass dense you-row th-row', hx('span', 'you-text', hx('b', null, 'Appearance'), hx('span', null, 'Light, dark, or match your device')), thSeg()); row.id = 'youTheme'; demo.after(row); } }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (TH.get() === 'system') renderAll(); });
 
