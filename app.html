@@ -5412,17 +5412,6 @@ body:not(#_) .fl-chat .fl-ins{margin:0!important;font:400 15px/22px var(--sans)!
     <p class="signin-note">By signing in you agree to Myo’s <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
   </dialog>
 
-  <section class="glass dense welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
-    <h2 id="welcomeTitle">Welcome to Myo</h2>
-    <p class="muted">Bring in your data to fill in readiness, sleep, strain and muscle recovery.</p>
-    <ol class="welcome-steps">
-      <li id="welcomeSign"><b>Sign in</b> so what you add is saved to your account. <button type="button" class="pill" id="welcomeSignBtn">Sign in</button></li>
-      <li><b>Import your WHOOP export</b> (the ZIP WHOOP emails you when you request your data). <button type="button" class="pill" id="welcomeWhoop">Import WHOOP</button></li>
-      <li><b>Or import Apple Health</b>: export.zip from the Health app. <button type="button" class="pill" id="welcomeApple">Import Apple Health</button></li>
-    </ol>
-    <p class="welcome-demo"><button type="button" class="pill" id="welcomeDemo">Try with sample data</button> <span class="muted">See every screen filled with made-up values. Nothing is saved.</span></p>
-    <p class="note">Your data stays private to your account. See the <a href="privacy.html">privacy policy</a>.</p>
-  </section>
   <div class="board" id="board" data-view="overview">
     <section class="mob-tile" id="mobTile" aria-label="Today at a glance"><div class="mob-page" id="mobPage"></div></section>
     <section class="tile ns" id="nsDash" data-tile="ns" data-v="overview" data-name="Nervous system" aria-labelledby="nsTitle">
@@ -6995,7 +6984,7 @@ function sbAcct(signedIn){
   const b = $('acct'); if (!SB_CFG) { b.hidden = true; return; }
   b.hidden = false; b.textContent = signedIn ? 'Sign out' : 'Sign in';
   b.onclick = signedIn ? async () => { await SB.auth.signOut(); location.reload(); } : sbSignIn;
-  if (WD) { renderWelcome(); renderYou(); }
+  if (WD) { renderDemoState(); renderYou(); }
 }
 function sbNeedSignIn(){
   setStatus('off', 'Not saving'); sbAcct(false);
@@ -9367,18 +9356,12 @@ function confirmButton(btn, label, action){
 }
 confirmButton($('whoopRemove'), 'Remove imported WHOOP data', () => removeSource('whoop'));
 confirmButton($('appleRemove'), 'Remove Apple Health data', () => removeSource('apple'));
-// the welcome card's buttons open the same file pickers, then show Connections, where progress and errors appear
-const welcomeImport = id => () => { if (typeof kxOpenId === 'function') return kxOpenId(id === 'whoopFile' ? 'whoop' : 'apple'); $(id).click(); setView('trends'); requestAnimationFrame(() => $('connect').scrollIntoView({block: 'start'})); };
-$('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
-$('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
-$('welcomeSignBtn').addEventListener('click', () => sbSignIn());
 // sample data on or off: rebuilds every screen from the made-up days, or back from your own
 function setDemo(on){
   DEMO.on = !!on; try { if (on) localStorage.setItem('myo.demo', '1'); else localStorage.removeItem('myo.demo'); } catch (e) {}
   buildData(); S.sel = LASTW; renderAll(); renderPatterns(); renderConnections();
 }
 window.MyoDemo = {set: setDemo, get on(){ return DEMO.on; }};
-$('welcomeDemo').addEventListener('click', () => setDemo(true));
 $('demoOff').addEventListener('click', () => setDemo(false));
 $('youDemo').addEventListener('click', () => setDemo(!DEMO.on));
 $('whoopFile').addEventListener('change', async e => {
@@ -10923,11 +10906,9 @@ $('room').addEventListener('error', () => $('room').remove()); // no photo: the 
 
 // ---------- render ----------
 // First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
-function renderWelcome(){
-  $('welcome').hidden = DEMO.on || WD.length > 0 || Object.keys(APPLE.days).length > 0;
+function renderDemoState(){
   $('demoBar').hidden = !DEMO.on;
   const t = $('youDemo'); if (t) t.setAttribute('aria-checked', String(DEMO.on));
-  $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
 }
 
 // ---------- recovery companion ----------
@@ -10976,7 +10957,7 @@ function syncUrl(){
 }
 addEventListener('popstate', () => { URL_LIVE = false; const opened = applyUrlState(); if (!opened) renderAll(); URL_LIVE = true; });
 function renderAll(){
-  viewHeading(); renderWelcome(); renderCompanion(); renderToday(); renderDetail(); renderYou();
+  viewHeading(); renderDemoState(); renderCompanion(); renderToday(); renderDetail(); renderYou();
   myoMood();
   const i = DAYS.indexOf(S.sel);
   $('dayLabel').textContent = fmtDay(S.sel); $('prev').disabled = i <= 0; $('next').disabled = i >= DAYS.length - 1;
@@ -19980,7 +19961,6 @@ if (typeof rxPage === 'function') {
    introduces the four areas: Neurological Recovery, Mental Performance, Workout Log and AI Coach. A bar pinned to the top
    holds back, "Step 2 of 4", skip, a progress line, Myo and his speech bubble; the dashboard stays underneath with the
    current section and its menu item cut out of a dim layer.
-   Runs once on a first visit (localStorage myo.toured), and again from You → "Show me around". ?no-tour skips it.
    Inserted by build.sh after four.js, inside app.js's closure. */
 /* ---------- Myo, straight from the sprite sheets ----------
    Each sheet is the Figma art as-is: 6 columns × 3 rows of 256×288 cells (head turns, faces, a blazing torch). Myo is a
@@ -20103,262 +20083,6 @@ const MyoSprite = (() => {
   return {html, face, frame, act, idle, stop, picker, look, LOOKS};
 })();
 
-const TOUR = (() => {
-  const KEY = 'myo.toured';
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const desk = () => typeof deskOn === 'function' && deskOn();
-  // nav: desktop sidebar item / phone bottom-bar button for the same area
-  const STEPS = [
-    {id: 'hi', anim: ['walkin', 'jump', 'wave'], title: 'Hi, I’m Myo!',
-      text: 'Want a quick tour of your recovery dashboard? It takes about a minute.', next: 'Show me around', alt: 'Maybe later'},
-    {id: 'rr', view: 'overview', anim: ['wave', 'look'], nav: ['#dkSide [data-dk="rr"]', '[data-go="overview"].nimbus-item'], title: 'Neurological Recovery',
-      text: 'Each morning I estimate how ready you are to train, from your sleep, strain and the sets you log. It’s an estimate from your data, not a medical reading.'},
-    {id: 'mt', view: 'mind', anim: ['wave', 'look'], nav: ['#dkSide [data-dk="mt"]', '[data-go="mind"].nimbus-item'], title: 'Mental Performance',
-      text: 'This is for how you feel: quick check-ins, motivation cards, exercises and a journal. What you write stays in your account.'},
-    {id: 'wl', view: 'wlog', anim: ['wave', 'look'], nav: ['#dkSide [data-dk="wl"]', '[data-go="training"].nimbus-item'], title: 'Workout Log',
-      text: 'Every session lives here. Log your sets or connect a Google Sheet, and I’ll use them for your lift readiness.'},
-    {id: 'co', view: 'coach', anim: ['wave', 'look'], nav: ['#dkSide [data-dk="co"]', '#coachFab'], target: '#coach', title: 'AI Coach',
-      text: 'Ask me why your readiness moved or what to train today. I explain using the data you’ve added, and say when I’m not sure.'},
-    {id: 'bye', view: 'overview', anim: ['cheer'], title: 'You’re all set!',
-      text: 'You’re ready to explore your dashboard.', next: 'Start exploring'},
-  ];
-  const AREAS = STEPS.filter(s => s.nav).length;
-  let root = null, i = 0, hole = {a: null, b: null}, raf = 0, lastFocus = null;
-
-  /* ---------- Myo from the sprite sheets ---------- */
-  const sprite = () => root && root.querySelector('.ms');
-  // a run of acts (walk in, jump…) one after another; a newer run cancels an older one
-function myoRunner(){
-  const lane=document.createElement('span');
-  lane.className='myo-track';
-  lane.setAttribute('aria-hidden','true');
-  const limb=(id,far)=>'<g id="'+id+'" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#715339" stroke-width="18"/><path stroke="'+(far?'#e2cba9':'#fff0d5')+'" stroke-width="14"/></g>';
-  lane.innerHTML=`<svg viewBox="0 0 156 160" xmlns="http://www.w3.org/2000/svg">
-  <ellipse cx="76" cy="149" rx="41" ry="4" fill="#624427" opacity=".14"/>
-  <g data-pose>
-  ${limb('awayArm',true)}${limb('awayLeg',true)}${limb('nearLeg',false)}
-  <path d="M62 77 Q48 90 50 115 Q68 125 91 116 Q103 100 98 80Z" fill="#fff1d7" stroke="#715339" stroke-width="3"/>
-  <path d="M50 107 Q72 114 96 106 L93 119 Q73 127 49 119Z" fill="#829251" stroke="#715339" stroke-width="2.5"/>
-  <path d="M52 96 Q72 110 96 98 L96 105 Q71 117 52 103Z" fill="#e4cba4"/>
-  ${limb('nearArm',false)}
-  <g data-head>
-  <ellipse cx="86" cy="54" rx="46" ry="41" fill="#f6ebd6" stroke="#795c42" stroke-width="3"/>
-  <path d="M43 62 Q64 92 111 84 Q91 100 62 86 Q46 77 43 62" fill="#ead6b7"/>
-  <g fill="#302419"><ellipse cx="89" cy="57" rx="4.6" ry="7.6"/><ellipse cx="116" cy="56" rx="4" ry="7.2"/></g>
-  <g fill="#edb396" opacity=".52"><ellipse cx="77" cy="68" rx="7" ry="3.5"/><ellipse cx="122" cy="66" rx="5" ry="3"/></g>
-  <g fill="#728a39">
-  <path d="M37 50 Q34 38 49 36 Q47 46 37 50 M38 38 Q40 26 58 26 Q51 37 38 38 M44 26 Q53 13 70 20 Q57 30 44 26 M55 17 Q68 5 82 17 Q70 24 55 17"/>
-  <path d="M135 48 Q135 36 123 33 Q126 45 135 48 M133 36 Q131 24 115 23 Q120 34 133 36 M127 24 Q119 12 104 19 Q115 28 127 24 M116 16 Q104 5 92 17 Q105 23 116 16"/>
-  </g></g></g></svg>`;
-  const svg=lane.firstElementChild, pose=svg.querySelector('[data-pose]'),head=svg.querySelector('[data-head]');
-  const shadow=svg.firstElementChild;
-  const paths=['nearLeg','awayLeg','nearArm','awayArm'].map(id=>svg.querySelectorAll('#'+id+' path'));
-  svg.querySelectorAll('[id]').forEach(g=>g.removeAttribute('id'));
-  function draw(t){
-    const travel=lane.clientWidth-svg.clientWidth;
-    const phase=t*Math.PI*8;
-    const power=Math.min(1,(1-t)*9);
-    const jump=power*(1-Math.cos(2*phase))*.5;
-    svg.style.transform='translateX('+Math.max(0,travel)*(t<.9?t/.95:1-(1-t)**2/.19)+'px)';
-    shadow.setAttribute('rx',37-10*jump);
-    pose.setAttribute('transform','translate(0 '+(-7*jump)+')');
-    head.setAttribute('transform','rotate('+(power*4+2*jump)+' 86 80)');
-    paths.forEach((pair,i)=>{
-      const a=phase+(i%2)*Math.PI, swing=Math.sin(a)*power;
-      const front=i%2===0;
-      const x=front?64:82;
-      let d;
-      if(i<2){
-        const lift=(1-Math.cos(a))*power*.5;
-        const foot=x+23*swing-8*lift;
-        const y=141-18*lift;
-        d='M'+x+' 115 L'+(x+12*swing+11*lift)+' '+(128-14*lift)+' L'+foot+' '+y+' l6 '+(4*lift);
-      }else{
-        const shoulder=front?59:93;
-        const elbow=shoulder-13*swing-4*power;
-        d='M'+shoulder+' 94 L'+elbow+' '+(108-5*Math.abs(swing))+' L'+(elbow+11*power-3*swing)+' '+(113-11*power+9*swing);
-      }
-      pair.forEach(p=>p.setAttribute('d',d));
-    });
-  }
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let start;
-  function step(now){
-    if(!lane.isConnected||!lane.clientWidth)return;
-    start??=now;
-    const t=reduce.matches?1:Math.min(1,(now-start)/1950);
-    draw(t);
-    if(t<1)requestAnimationFrame(step);
-  }
-  draw(0);
-  lane.play=()=>requestAnimationFrame(step);
-  return lane;
-}
-
-  async function play(names){
-    const el = sprite(); if (!el) return;
-    const run = play.run = {};
-    MyoSprite.stop(el);
-    if (reduce()) {   // still frames only: a raised hand where Classic has one, otherwise the matching face
-      const last = names[names.length - 1];
-      if (last === 'wave' && el.dataset.look === 'body') MyoSprite.frame(el, 'wave', 3);
-      else MyoSprite.face(el, {walkin: 'front', jump: 'happy', wave: 'happy', look: 'right', cheer: 'cheer'}[last] || 'front');
-      return;
-    }
-    for (const n of names) { if (play.run !== run || !root) return; await MyoSprite.act(el, n); }
-    if (play.run === run && root) MyoSprite.idle(el, names[names.length - 1] === 'look' ? 'right' : names[names.length - 1] === 'cheer' ? 'cheer' : 'front');
-  }
-
-  /* ---------- the bar ---------- */
-  function build(){
-    root = document.createElement('div'); root.className = 'mt'; root.id = 'myoTour';
-    root.innerHTML = `
-      <svg class="mt-dim" aria-hidden="true"><defs><mask id="mtMask"><rect width="100%" height="100%" fill="#fff"/>
-        <rect class="mt-h1" rx="16" fill="#000"/><rect class="mt-h2" rx="12" fill="#000"/></mask></defs>
-        <rect width="100%" height="100%" mask="url(#mtMask)"/></svg>
-      <div class="mt-ring mt-r1" aria-hidden="true"></div><div class="mt-ring mt-r2" aria-hidden="true"></div>
-      <section class="mt-bar" role="dialog" aria-modal="true" aria-labelledby="mtTitle" aria-describedby="mtText">
-        <div class="mt-top">
-          <button type="button" class="mt-back" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
-          <span class="mt-step" aria-live="polite"></span>
-          <button type="button" class="mt-skip">Skip tour</button>
-        </div>
-        <div class="mt-prog" role="progressbar" aria-label="Tour progress" aria-valuemin="0" aria-valuemax="${AREAS}"><i></i></div>
-        <div class="mt-talk">
-          <div class="mt-myo" aria-hidden="true">${MyoSprite.html()}</div>
-          <div class="mt-bubble"><h2 id="mtTitle"></h2><p id="mtText"></p></div>
-        </div>
-        <div class="mt-acts"><button type="button" class="mt-alt"></button><button type="button" class="mt-next"></button></div>
-      </section>`;
-    document.body.append(root);
-    root.querySelector('.mt-next').onclick = () => go(i + 1);
-    root.querySelector('.mt-back').onclick = () => go(i - 1);
-    root.querySelector('.mt-alt').onclick = () => close();
-    root.querySelector('.mt-skip').onclick = () => close();
-    // clicks on the dimmed page do nothing, so the tour can't be lost behind a page change
-    root.querySelector('.mt-dim').addEventListener('click', e => e.stopPropagation());
-    root.addEventListener('keydown', onKey);
-    addEventListener('resize', place); addEventListener('scroll', place, {passive: true});
-  }
-  function onKey(e){
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
-    else if (e.key === 'ArrowRight' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) go(i + 1);
-    else if (e.key === 'ArrowLeft' && i > 0) go(i - 1);
-    else if (e.key === 'Tab') {   // keep focus inside the bar
-      const f = [...root.querySelectorAll('.mt-bar button:not([hidden]):not(:disabled)')]; if (!f.length) return;
-      const a = f[0], z = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
-      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
-    }
-  }
-
-  /* ---------- spotlight ---------- */
-  const visible = e => e && e.offsetParent !== null && e.getBoundingClientRect().height > 0;
-  function content(){
-    const own = STEPS[i].target && document.querySelector(STEPS[i].target);
-    if (visible(own)) return own;
-    const host = [$('desk'), $('board')].find(visible);
-    if (!host) return null;
-    return [...host.children].find(c => visible(c) && c.getBoundingClientRect().height > 60) || host;
-  }
-  const navEl = s => s.nav && s.nav.map(q => document.querySelector(q)).find(visible);
-  function rectFor(e, pad, top){
-    if (!e) return null;
-    const r = e.getBoundingClientRect(), y0 = Math.max(r.top - pad, top), y1 = Math.min(r.bottom + pad, innerHeight - 12);
-    if (y1 - y0 < 24) return null;
-    return {x: r.left - pad, y: y0, w: r.width + pad * 2, h: y1 - y0};
-  }
-  function set(cls, ring, r){
-    const rc = root.querySelector(cls), rg = root.querySelector(ring);
-    if (!r) { rc.setAttribute('width', 0); rc.setAttribute('height', 0); rg.hidden = true; return; }
-    rc.setAttribute('x', r.x); rc.setAttribute('y', r.y); rc.setAttribute('width', r.w); rc.setAttribute('height', r.h);
-    Object.assign(rg.style, {left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px'}); rg.hidden = false;
-  }
-  // ease the holes from where they were to where they need to be
-  function tween(to){
-    cancelAnimationFrame(raf);
-    const from = {a: hole.a, b: hole.b}; hole = to;
-    if (reduce() || !from.a && !from.b) { set('.mt-h1', '.mt-r1', to.a); set('.mt-h2', '.mt-r2', to.b); return; }
-    const t0 = performance.now(), D = 340, ease = t => 1 - Math.pow(1 - t, 3);
-    const mix = (p, q, k) => !q ? null : !p ? q : {x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, w: p.w + (q.w - p.w) * k, h: p.h + (q.h - p.h) * k};
-    const step = now => { const k = ease(Math.min(1, (now - t0) / D)); set('.mt-h1', '.mt-r1', mix(from.a, to.a, k)); set('.mt-h2', '.mt-r2', mix(from.b, to.b, k)); if (k < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-    setTimeout(() => { if (hole === to) { set('.mt-h1', '.mt-r1', to.a); set('.mt-h2', '.mt-r2', to.b); } }, D + 120);   // land even if frames are throttled
-  }
-  function measure(){
-    const s = STEPS[i], top = root.querySelector('.mt-bar').getBoundingClientRect().bottom + 12;
-    if (!s.nav) return {a: null, b: null};
-    const nav = navEl(s), c = content();
-    // on the phone the coach button floats over the page: show it alone
-    const b = rectFor(nav, 6, 0), a = rectFor(c, 8, top);
-    return {a, b};
-  }
-  function place(){ if (root) { const m = measure(); hole = m; set('.mt-h1', '.mt-r1', m.a); set('.mt-h2', '.mt-r2', m.b); } }
-
-  /* ---------- steps ---------- */
-  function go(n){
-    if (!root) return;
-    if (n >= STEPS.length) return close(true);
-    if (n < 0) n = 0;
-    i = n; const s = STEPS[i];
-    if (s.view && S.view !== s.view) setView(s.view);
-    // put the highlighted section just under the bar
-    const c = s.nav && content();
-    if (c) { const bar = root.querySelector('.mt-bar').getBoundingClientRect().bottom; const y = c.getBoundingClientRect().top + scrollY - bar - 24; scrollTo({top: Math.max(0, y), behavior: 'instant'}); }
-    const area = STEPS.slice(0, i + 1).filter(x => x.nav).length;
-    const step = root.querySelector('.mt-step'); step.textContent = s.nav ? `Step ${area} of ${AREAS}` : s.id === 'hi' ? 'Welcome' : 'Done';
-    const prog = root.querySelector('.mt-prog'); prog.setAttribute('aria-valuenow', String(s.id === 'bye' ? AREAS : area));
-    prog.querySelector('i').style.width = (s.id === 'bye' ? 100 : area / AREAS * 100) + '%';
-    root.querySelector('.mt-back').hidden = i === 0;
-    root.querySelector('#mtTitle').textContent = s.title;
-    root.querySelector('#mtText').textContent = s.text;
-    const nx = root.querySelector('.mt-next'), alt = root.querySelector('.mt-alt');
-    nx.textContent = s.next || (i === STEPS.length - 2 ? 'Finish' : 'Next'); alt.textContent = s.alt || ''; alt.hidden = !s.alt;
-    root.dataset.step = s.id;
-    const bub = root.querySelector('.mt-bubble'); bub.classList.remove('in'); void bub.offsetWidth; bub.classList.add('in');
-    root.querySelector('.myo-track')?.remove();
-    if(s.id==='hi'){
-      play.run={};
-      MyoSprite.stop(sprite());
-      const lane=myoRunner();
-      root.querySelector('.mt-talk').prepend(lane);
-      lane.play();
-    } else play(s.anim);
-    tween(measure()); nx.focus({preventScroll: true});
-  }
-  function start(){
-    if (root) return;
-    try { if (S.view !== 'overview' && S.view !== 'detail') setView('overview'); } catch (e) {}
-    lastFocus = document.activeElement; i = 0; hole = {a: null, b: null};
-    build(); document.body.classList.add('mt-open');
-    void root.offsetWidth; root.classList.add('on'); go(0);
-  }
-  function close(done){
-    try { localStorage.setItem(KEY, done ? 'done' : 'skipped'); } catch (e) {}
-    if (!root) return;
-    const r = root; root = null; cancelAnimationFrame(raf);
-    removeEventListener('resize', place); removeEventListener('scroll', place);
-    document.body.classList.remove('mt-open');
-    const end = () => { const el = r.querySelector('.ms'); if (el) MyoSprite.stop(el); r.remove(); };
-    if (reduce()) end(); else { r.classList.add('out'); setTimeout(end, 260); }
-    if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus({preventScroll: true});
-  }
-
-  /* ---------- first visit ---------- */
-  function seen(){ try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
-  function auto(){
-    if (seen() || new URLSearchParams(location.search).has('no-tour')) return;
-    if (S.view === 'detail') return;
-    // wait for the intro, sign-in or any open dialog to be gone
-    const busy = () => document.body.classList.contains('ob-open') || document.querySelector('dialog[open]');
-    let tries = 0;
-    const t = setInterval(() => { if (++tries > 120 || seen()) return clearInterval(t); if (!busy()) { clearInterval(t); start(); } }, 500);
-  }
-  addEventListener('myo:onboarded', () => { if (!seen()) setTimeout(start, 500); });
-  setTimeout(auto, 1200);
-  return {start, close};
-})();
-window.MyoTour = {start: () => TOUR.start()};
 
 {
   const after = $('youTheme') || $('youDemo');
@@ -20398,7 +20122,7 @@ boot();
   // Desktop gets the split-screen sign-up (Figma 159:21893); narrower screens keep the swipe intro.
   const wide = () => matchMedia('(min-width: 1024px)').matches;
   // Set when someone creates an account here, so the page can greet them with "Email verified" when the link brings them back.
-  const PENDING = 'myo.pendingVerify', TODO = 'myo.todo';
+  const PENDING = 'myo.pendingVerify';
   let root = null, unmount = null, sync = null, stopGlass = null;
 
   const card = src => window.MyoConnect ? window.MyoConnect.sources().find(x => x.id === src) : null;
@@ -20474,8 +20198,7 @@ boot();
   };
 
   function finish(opts){
-    try { localStorage.setItem(KEY, '1'); if (opts && opts.todo) localStorage.setItem(TODO, 'show'); } catch (e) {}
-    if (opts && opts.todo && typeof renderWelcome === 'function') renderWelcome();
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
     document.querySelectorAll('body > [data-ob-inert]').forEach(n => { n.inert = false; n.removeAttribute('data-ob-inert'); });
     const r = root, u = unmount; root = null; unmount = null; sync = null; document.body.classList.remove('ob-open');
     if (!r) return;
@@ -20516,7 +20239,7 @@ boot();
     api.layout = verified || wide() ? 'desktop' : 'phone';
     api.initial = verified ? 'verified' : wantIn ? 'signin' : null;
     root = document.createElement('div'); root.className = 'ob'; root.id = 'onboard';
-    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Welcome to Myo');
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Myo account setup');
     document.body.appendChild(root); document.body.classList.add('ob-open');
     Array.from(document.body.children).forEach(n => { if (n !== root && n.tagName !== 'SCRIPT' && !n.inert) { n.inert = true; n.setAttribute('data-ob-inert', ''); } });
     try {
@@ -20549,45 +20272,6 @@ boot();
       finish();   // never leave someone stuck behind a blank screen
     }
   }
-  // ---------- after "Email verified": a short Things to do card on the dashboard, in place of the Welcome card ----------
-  const todoOn = () => { try { return localStorage.getItem(TODO) === 'show'; } catch (e) { return false; } };
-  function todoCard(){
-    let card = document.getElementById('todo');
-    if (card) return card;
-    const w = document.getElementById('welcome'); if (!w) return null;
-    card = document.createElement('section'); card.id = 'todo'; card.className = 'glass dense welcome ob-todo';
-    card.setAttribute('aria-labelledby', 'todoTitle');
-    card.innerHTML = '<div class="ob-todo-head"><h2 id="todoTitle">Things to do</h2><button type="button" class="td-link" id="todoHide">Hide</button></div>'
-      + '<p class="muted">Three steps to your first readiness estimate. Myo only uses data you bring in.</p>'
-      + '<ol class="ob-todo-list">'
-      + '<li class="done" id="todoEmail"><span class="ob-todo-dot" aria-hidden="true"></span><span><b>Confirm your email</b><span class="sr-only">, done</span></span></li>'
-      + '<li id="todoData"><span class="ob-todo-dot" aria-hidden="true"></span><span><b>Bring in your data</b> from a WHOOP or Apple Health export.</span><span class="ob-todo-acts"><button type="button" class="pill" id="todoWhoop">Import WHOOP</button><button type="button" class="pill" id="todoApple">Import Apple Health</button></span></li>'
-      + '<li id="todoTour"><span class="ob-todo-dot" aria-hidden="true"></span><span><b>Take the tour</b> with Myo, about a minute.</span><span class="ob-todo-acts"><button type="button" class="pill" id="todoTourBtn">Show me around</button></span></li>'
-      + '</ol>';
-    w.before(card);
-    const pick = id => () => { const i = document.getElementById(id); if (i) i.click(); };
-    card.querySelector('#todoWhoop').onclick = pick('whoopFile');
-    card.querySelector('#todoApple').onclick = pick('appleFile');
-    card.querySelector('#todoTourBtn').onclick = () => { try { localStorage.setItem('myo.todo.tour', '1'); } catch (e) {} if (window.MyoTour) window.MyoTour.start(); renderWelcome(); };
-    card.querySelector('#todoHide').onclick = () => { try { localStorage.setItem(TODO, 'hidden'); } catch (e) {} renderWelcome(); };
-    return card;
-  }
-  if (typeof renderWelcome === 'function') {
-    const baseWelcome = renderWelcome;
-    renderWelcome = function(){
-      baseWelcome();
-      const on = todoOn() && !(typeof DEMO !== 'undefined' && DEMO.on);
-      const card = on ? todoCard() : document.getElementById('todo');
-      if (!card) return;
-      const dataIn = has('whoop') || has('apple');
-      let toured = false; try { toured = !!localStorage.getItem('myo.todo.tour') || !!localStorage.getItem('myo.toured'); } catch (e) {}
-      card.querySelector('#todoData').classList.toggle('done', dataIn);
-      card.querySelector('#todoTour').classList.toggle('done', toured);
-      card.hidden = !on || (dataIn && toured);
-      if (on) document.getElementById('welcome').hidden = true;   // one first-run card at a time
-    };
-  }
-
   window.MyoOnboarding = {open(){ try { localStorage.removeItem(KEY); } catch (e) {} if (!root) start(); }};
   // The landing page: a first-time visitor who isn't signed in sees the intro before the dashboard (once per browser;
   // ?no-intro skips it, and anyone already signed in never sees it). MyoOnboarding.open() shows it again.

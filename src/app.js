@@ -384,7 +384,7 @@ function sbAcct(signedIn){
   const b = $('acct'); if (!SB_CFG) { b.hidden = true; return; }
   b.hidden = false; b.textContent = signedIn ? 'Sign out' : 'Sign in';
   b.onclick = signedIn ? async () => { await SB.auth.signOut(); location.reload(); } : sbSignIn;
-  if (WD) { renderWelcome(); renderYou(); }
+  if (WD) { renderDemoState(); renderYou(); }
 }
 function sbNeedSignIn(){
   setStatus('off', 'Not saving'); sbAcct(false);
@@ -2755,18 +2755,12 @@ function confirmButton(btn, label, action){
 }
 confirmButton($('whoopRemove'), 'Remove imported WHOOP data', () => removeSource('whoop'));
 confirmButton($('appleRemove'), 'Remove Apple Health data', () => removeSource('apple'));
-// the welcome card's buttons open the same file pickers, then show Connections, where progress and errors appear
-const welcomeImport = id => () => { if (typeof kxOpenId === 'function') return kxOpenId(id === 'whoopFile' ? 'whoop' : 'apple'); $(id).click(); setView('trends'); requestAnimationFrame(() => $('connect').scrollIntoView({block: 'start'})); };
-$('welcomeWhoop').addEventListener('click', welcomeImport('whoopFile'));
-$('welcomeApple').addEventListener('click', welcomeImport('appleFile'));
-$('welcomeSignBtn').addEventListener('click', () => sbSignIn());
 // sample data on or off: rebuilds every screen from the made-up days, or back from your own
 function setDemo(on){
   DEMO.on = !!on; try { if (on) localStorage.setItem('myo.demo', '1'); else localStorage.removeItem('myo.demo'); } catch (e) {}
   buildData(); S.sel = LASTW; renderAll(); renderPatterns(); renderConnections();
 }
 window.MyoDemo = {set: setDemo, get on(){ return DEMO.on; }};
-$('welcomeDemo').addEventListener('click', () => setDemo(true));
 $('demoOff').addEventListener('click', () => setDemo(false));
 $('youDemo').addEventListener('click', () => setDemo(!DEMO.on));
 $('whoopFile').addEventListener('change', async e => {
@@ -4290,11 +4284,9 @@ $('room').addEventListener('error', () => $('room').remove()); // no photo: the 
 
 // ---------- render ----------
 // First run: no WHOOP or Apple Health data yet, so Overview shows how to bring it in.
-function renderWelcome(){
-  $('welcome').hidden = DEMO.on || WD.length > 0 || Object.keys(APPLE.days).length > 0;
+function renderDemoState(){
   $('demoBar').hidden = !DEMO.on;
   const t = $('youDemo'); if (t) t.setAttribute('aria-checked', String(DEMO.on));
-  $('welcomeSign').hidden = !SB_CFG || $('acct').textContent === 'Sign out';
 }
 
 // ---------- recovery companion ----------
@@ -4320,7 +4312,7 @@ function askMyo(q){
 }
 $('cmpAsk').addEventListener('click', () => askMyo());
 function renderAll(){
-  viewHeading(); renderWelcome(); renderCompanion(); renderToday(); renderDetail(); renderYou();
+  viewHeading(); renderDemoState(); renderCompanion(); renderToday(); renderDetail(); renderYou();
   myoMood();
   const i = DAYS.indexOf(S.sel);
   $('dayLabel').textContent = fmtDay(S.sel); $('prev').disabled = i <= 0; $('next').disabled = i >= DAYS.length - 1;

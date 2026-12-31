@@ -24,7 +24,7 @@
   // Desktop gets the split-screen sign-up (Figma 159:21893); narrower screens keep the swipe intro.
   const wide = () => matchMedia('(min-width: 1024px)').matches;
   // Set when someone creates an account here, so the page can greet them with "Email verified" when the link brings them back.
-  const PENDING = 'myo.pendingVerify', TODO = 'myo.todo';
+  const PENDING = 'myo.pendingVerify';
   let root = null, unmount = null, sync = null, stopGlass = null;
 
   const card = src => window.MyoConnect ? window.MyoConnect.sources().find(x => x.id === src) : null;
@@ -100,8 +100,7 @@
   };
 
   function finish(opts){
-    try { localStorage.setItem(KEY, '1'); if (opts && opts.todo) localStorage.setItem(TODO, 'show'); } catch (e) {}
-    if (opts && opts.todo && typeof renderWelcome === 'function') renderWelcome();
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
     document.querySelectorAll('body > [data-ob-inert]').forEach(n => { n.inert = false; n.removeAttribute('data-ob-inert'); });
     const r = root, u = unmount; root = null; unmount = null; sync = null; document.body.classList.remove('ob-open');
     if (!r) return;
@@ -142,7 +141,7 @@
     api.layout = verified || wide() ? 'desktop' : 'phone';
     api.initial = verified ? 'verified' : wantIn ? 'signin' : null;
     root = document.createElement('div'); root.className = 'ob'; root.id = 'onboard';
-    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Welcome to Myo');
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Myo account setup');
     document.body.appendChild(root); document.body.classList.add('ob-open');
     Array.from(document.body.children).forEach(n => { if (n !== root && n.tagName !== 'SCRIPT' && !n.inert) { n.inert = true; n.setAttribute('data-ob-inert', ''); } });
     try {
@@ -154,45 +153,6 @@
       finish();   // never leave someone stuck behind a blank screen
     }
   }
-  // ---------- after "Email verified": a short Things to do card on the dashboard, in place of the Welcome card ----------
-  const todoOn = () => { try { return localStorage.getItem(TODO) === 'show'; } catch (e) { return false; } };
-  function todoCard(){
-    let card = document.getElementById('todo');
-    if (card) return card;
-    const w = document.getElementById('welcome'); if (!w) return null;
-    card = document.createElement('section'); card.id = 'todo'; card.className = 'glass dense welcome ob-todo';
-    card.setAttribute('aria-labelledby', 'todoTitle');
-    card.innerHTML = '<div class="ob-todo-head"><h2 id="todoTitle">Things to do</h2><button type="button" class="td-link" id="todoHide">Hide</button></div>'
-      + '<p class="muted">Three steps to your first readiness estimate. Myo only uses data you bring in.</p>'
-      + '<ol class="ob-todo-list">'
-      + '<li class="done" id="todoEmail"><span class="ob-todo-dot" aria-hidden="true"></span><span><b>Confirm your email</b><span class="sr-only">, done</span></span></li>'
-      + '<li id="todoData"><span class="ob-todo-dot" aria-hidden="true"></span><span><b>Bring in your data</b> from a WHOOP or Apple Health export.</span><span class="ob-todo-acts"><button type="button" class="pill" id="todoWhoop">Import WHOOP</button><button type="button" class="pill" id="todoApple">Import Apple Health</button></span></li>'
-      + '<li id="todoTour"><span class="ob-todo-dot" aria-hidden="true"></span><span><b>Take the tour</b> with Myo, about a minute.</span><span class="ob-todo-acts"><button type="button" class="pill" id="todoTourBtn">Show me around</button></span></li>'
-      + '</ol>';
-    w.before(card);
-    const pick = id => () => { const i = document.getElementById(id); if (i) i.click(); };
-    card.querySelector('#todoWhoop').onclick = pick('whoopFile');
-    card.querySelector('#todoApple').onclick = pick('appleFile');
-    card.querySelector('#todoTourBtn').onclick = () => { try { localStorage.setItem('myo.todo.tour', '1'); } catch (e) {} if (window.MyoTour) window.MyoTour.start(); renderWelcome(); };
-    card.querySelector('#todoHide').onclick = () => { try { localStorage.setItem(TODO, 'hidden'); } catch (e) {} renderWelcome(); };
-    return card;
-  }
-  if (typeof renderWelcome === 'function') {
-    const baseWelcome = renderWelcome;
-    renderWelcome = function(){
-      baseWelcome();
-      const on = todoOn() && !(typeof DEMO !== 'undefined' && DEMO.on);
-      const card = on ? todoCard() : document.getElementById('todo');
-      if (!card) return;
-      const dataIn = has('whoop') || has('apple');
-      let toured = false; try { toured = !!localStorage.getItem('myo.todo.tour') || !!localStorage.getItem('myo.toured'); } catch (e) {}
-      card.querySelector('#todoData').classList.toggle('done', dataIn);
-      card.querySelector('#todoTour').classList.toggle('done', toured);
-      card.hidden = !on || (dataIn && toured);
-      if (on) document.getElementById('welcome').hidden = true;   // one first-run card at a time
-    };
-  }
-
   window.MyoOnboarding = {open(){ try { localStorage.removeItem(KEY); } catch (e) {} if (!root) start(); }};
   // The landing page: a first-time visitor who isn't signed in sees the intro before the dashboard (once per browser;
   // ?no-intro skips it, and anyone already signed in never sees it). MyoOnboarding.open() shows it again.
