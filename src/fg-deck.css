@@ -97,8 +97,6 @@
   transition: none; scroll-snap-align: none;
 }
 
-/* The deck is a phone screen. Desktop keeps the existing Mind cards. */
-@media (min-width: 1100px) { .mdeck { display: none !important; } }
 @media (min-width: 900px) and (max-width: 1099px) {
   .mdeck { margin-inline: 0; }
   .mdeck-ctl, .mdeck-foot, .mdeck-modes { padding-inline: 0; margin-inline: 0; }

@@ -80,11 +80,13 @@ test('motivation cards flip in 3d and crossfade when motion is reduced', () => {
   assert.doesNotMatch(js, /Sort by/);
 });
 
-test('motivation cards default to a snapping row and fan after shuffle', () => {
+test('motivation cards support desktop, a snapping row and a default fan', () => {
   const deckCss = readFileSync(new URL('../src/fg-deck.css', import.meta.url), 'utf8');
   const deckJs = readFileSync(new URL('../src/fg-deck.js', import.meta.url), 'utf8');
   assert.match(deckCss, /scroll-snap-type:\s*x mandatory/);
-  assert.match(deckCss, /@media \(min-width: 1100px\) \{ \.mdeck \{ display: none !important; \} \}/);
+  assert.doesNotMatch(deckCss, /@media \(min-width: 1100px\) \{ \.mdeck \{ display: none !important; \} \}/);
+  assert.match(deckJs, /layout: 'fan'/);
+  assert.match(js, /Sort cards by/);
   assert.match(deckJs, /mem\.layout === 'fan' \? 'fan' : 'row'/);
   assert.match(deckJs, /morphTo\('fan', shuffleOrder\(\)\)/);
   assert.match(deckJs, /'Row'/);

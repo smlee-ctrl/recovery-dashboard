@@ -37,7 +37,7 @@
     get MD_CATS() { return (window.MyoApp && window.MyoApp.MD_CATS) || []; },
     get TODAY() { return window.MyoApp && window.MyoApp.TODAY; },
     msAdd: (table, row) => window.MyoApp && window.MyoApp.msAdd ? window.MyoApp.msAdd(table, row) : Promise.resolve(),
-    refresh() {},
+    refresh() { window.MyoApp.renderAll(); window.MyoFigma?.render(); },
     wrapLibrary() {},
     wrapDetail() {},
     wrapOpen() {},

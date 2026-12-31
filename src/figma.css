@@ -637,3 +637,32 @@ body form.wx-settings.rx-card { display:grid; gap:12px; padding:16px; margin-bot
 .fg-ready-info { position:relative }
 .fg-ready-info::after,.fg-ring-nav::after { content:""; position:absolute; inset:-10px }
 body.desk-on .dk-page .rx-overview > .mc-week { order:-1 }
+
+/* Mind / Train and Cards, Figma 452 and 481 */
+.mind-view,.mind-intro,.mind-group,.mind-guide {display:grid;gap:16px;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
+.mind-view :is(.fg-title,.fg-top,.fg-week,.fg-card){margin:0}
+.mind-view .fg-title {margin-bottom:6px}
+.mind-ex,.mind-sort,.mind-choice,.mind-sheet button {cursor:pointer;color:inherit;font:500 14px/20px var(--fg-sans);border:none;background:transparent}
+.mind-view .mind-ex {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;min-height:102px;background:var(--surface,#fff);border:.5px solid var(--border,#e6e6e8);border-radius:16px;padding:16px}
+.mind-ex b {display:block;font:600 15px/21px var(--fg-sans);margin-bottom:6px}
+.mind-ex .fg-chip {flex:none}
+.mind-view .mind-sort {justify-self:start;border-radius:20px;background:var(--surface,white);padding:10px 18px;border:.5px solid var(--border,#e6e6e8)}
+dialog.mind-sheet {position:fixed;inset:auto 0 0;margin:0 auto;border:0;padding:16px 16px max(20px,env(safe-area-inset-bottom));background:var(--surface,white);color:var(--fg,var(--fg-ink));width:min(100%,425px);max-width:100%;max-height:90svh;overflow:auto;border-radius:24px 24px 0 0}
+.mind-sheet::backdrop {background:#18201766}
+.mind-sheet .fg-row {min-height:40px}
+.mind-sheet .mind-choice {display:flex;width:100%;align-items:center;justify-content:space-between;border-radius:12px;margin-top:8px;min-height:56px;padding:0 16px;background:#8888880d}
+.mind-choice:after {content:'';width:18px;height:18px;box-sizing:border-box;border:1px solid #969890;border-radius:50%}
+.mind-choice[aria-pressed=true]:after {border:6px solid var(--fg-sage)}
+.mind-sheet button:hover,.mind-view :is(.mind-ex,.mind-sort):hover {background:var(--fg-sage-soft);color:var(--fg-sage-ink)}
+@media(min-width:700px){dialog.mind-sheet{inset:0;margin:auto;border-radius:24px}}
+@media(min-width:1100px){
+  body.desk-on .dk-grid:has(.mind-view) {display:block!important}
+  .dk-grid:has(.mind-view) .dk-l {display:none}
+  .dk-r:has(.mind-view){width:100%;max-width:none}
+  .mind-training {grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px}
+  .mind-intro {grid-column:span 2}
+  .mind-view.fg-cardscreen {margin:0 auto;max-width:1000px;grid-template-columns:minmax(0,1fr) minmax(300px,36%);gap:20px 48px}
+  .mind-view.fg-cardscreen > * {grid-column:1}
+  .mind-view.fg-cardscreen > .fg-card {grid-column:2;grid-row:3;align-self:start}
+  .mind-view .mdeck {margin:0}
+}
