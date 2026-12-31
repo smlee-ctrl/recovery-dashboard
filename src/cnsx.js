@@ -140,7 +140,9 @@ function cnsxPicker(){
       option.setAttribute('aria-selected', String(option.dataset.region === (CNSX.sel || '')));
     }
   };
+  list.onpointerleave = () => cnsxSetHover(null);
   function close(restore){
+    if (!list.hidden) cnsxSetHover(null);
     list.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', outside, true);
@@ -156,6 +158,10 @@ function cnsxPicker(){
       option.dataset.region = id;
       option.setAttribute('role', 'option');
       option.tabIndex = -1;
+      option.onpointerenter = e => {
+        if (e.pointerType === 'mouse') cnsxSetHover(id || null);
+      };
+      option.onfocus = () => cnsxSetHover(id || null);
       option.onclick = () => {
         close(true);
         const next = id && id !== CNSX.sel ? id : null;
@@ -306,7 +312,7 @@ function cnsxSetHover(id, ev){
   }
   if (id) {
     if (ev) { const r = CNSX.stage.getBoundingClientRect(); CNSX.tipAt = [ev.clientX - r.left, ev.clientY - r.top]; }
-    else { const a = CNSX_SHAPES.regions[id].at, p = CNSX.v3 ? ((CNSX.anchors || {})[id] || {x: 40, y: 60}) : cnsxAt(a[0], a[1]); CNSX.tipAt = [p.x + 10, p.y - 30]; }   // from the legend or keyboard: by its label
+    else { const a = CNSX.v3 ? null : CNSX_SHAPES.regions[id].at, p = CNSX.v3 ? ((CNSX.anchors || {})[id] || {x: 40, y: 60}) : cnsxAt(a[0], a[1]); CNSX.tipAt = [p.x + 10, p.y - 30]; }   // from the legend or keyboard: by its label
     if (!CNSX.raf) CNSX.raf = requestAnimationFrame(() => {
       CNSX.raf = 0; if (!CNSX.tipAt) return;
       const [x, y] = CNSX.tipAt, W = CNSX.stage.clientWidth, flip = x > W - 200;
