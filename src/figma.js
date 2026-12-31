@@ -302,7 +302,16 @@
   function headerHome() {
     const top = el('div', 'fg-top');
     const left = el('div');
-    left.append(el('h1', 'fg-hello', greeting()), el('p', 'fg-date', fmtDate(day())));
+    const date = el('button','fg-date mc-date-trigger',fmtDate(day()));
+    date.type='button';
+    date.setAttribute('aria-haspopup','dialog');
+    date.onclick=()=>A().openMyoCalendar(day(),d=>{
+      S().sel=d;
+      A().renderAll();
+      render();
+      document.querySelector('.fg-date.mc-date-trigger')?.focus({preventScroll:true});
+    },true);
+    left.append(el('h1','fg-hello',greeting()),date);
     top.append(left, iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
     return top;
   }
@@ -319,35 +328,7 @@
     wrap.append(h);
     return wrap;
   }
-  function weekStrip() {
-    const wrap = el('div', 'fg-week');
-    wrap.setAttribute('role', 'group');
-    wrap.setAttribute('aria-label', 'This week');
-    const today = A().TODAY || day();
-    const sel = day();
-    const dow = new Date(today + 'T12:00:00').getDay();
-    const start = addDays(today, -dow);
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(start, i);
-      const b = el('button', 'fg-day');
-      b.type = 'button';
-      const dt = new Date(d + 'T12:00:00');
-      b.append(el('span', null, dt.toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase()), el('b', null, String(dt.getDate())));
-      const mark = el('i', d > today ? 'ahead' : '');
-      if (d > today) mark.className = 'ahead';
-      else if (!rec(d)) mark.style.visibility = 'hidden';
-      b.append(mark);
-      if (d === sel) b.setAttribute('aria-current', 'date');
-      b.onclick = () => {
-        if (!S()) return;
-        S().sel = d;
-        try { if (typeof A().renderAll === 'function') A().renderAll(); } catch (e) {}
-        render();
-      };
-      wrap.append(b);
-    }
-    return wrap;
-  }
+  function weekStrip() { return A().weekStripNode(true, render); }
   function bindTabs(bar) {
     const buttons = [...bar.querySelectorAll('.fg-tab')];
     const lens = el('div','myo-lens');

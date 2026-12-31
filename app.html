@@ -10508,34 +10508,125 @@ $('sheetAdd').onclick = async () => {
 };
 try { const saved = JSON.parse(localStorage.getItem('myo.sheets') || '[]'); if (saved.length) sheetsRestore(saved); } catch (e) {}
 
-// ---------- week strip (Overview) ----------
-// Current week, today marked. Visual only: tapping a day does not change the selected day or any other state.
+// Shared calendar for desktop and phone
 function nearestDay(d){ if (DAYS.includes(d)) return d; if (d > DAYS[DAYS.length - 1]) return DAYS[DAYS.length - 1]; if (d < DAYS[0]) return DAYS[0]; let t = d; while (!DAYS.includes(t) && t > DAYS[0]) t = addDays(t, -1); return t; }
 function weekHasData(d){ const r = BYDATE[d]; return !!(r && (r.recovery != null || r.asleep != null || r.hrv != null)); }
-function weekStripNode(){
-  const wrap = el('div', 'wk-glass'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', 'This week');
-  const mon = addDays(TODAY, -((pD(TODAY).getUTCDay() + 6) % 7)), DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const list = el('ol', 'wk-days');
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i), li = el('li', 'wk-d' + (d === TODAY ? ' on' : ''));
-    if (d === TODAY) li.setAttribute('aria-current', 'date');
-    const mark = el('span', 'wk-mark');
-    if (d > TODAY) mark.textContent = '–';
-    else if (weekHasData(d)) mark.append(el('i'));
-    li.append(el('span', 'wk-ab', DN[i]), el('span', 'wk-n', String(pD(d).getUTCDate())), mark);
-    li.setAttribute('aria-label', fmtDay(d) + (d > TODAY ? ', upcoming' : weekHasData(d) ? ', has data' : ', no data'));
-    list.append(li);
+function calendarButton(text, label, click) {
+  const b = el('button', 'mc-action', text);
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  b.onclick = click;
+  return b;
+}
+function calendarLabel(d, options) {
+  return pD(d).toLocaleDateString('en-GB', {timeZone:'UTC', ...options});
+}
+function openMyoCalendar(selected, choose, sunday) {
+  const modal = el('dialog','mc-dialog');
+  modal.setAttribute('aria-label','Choose date');
+  let cursor = selected;
+  const caption = el('strong');
+  caption.setAttribute('aria-live','polite');
+  const grid = el('div','mc-grid');
+  function shift(n) {
+    const date = pD(cursor), day = date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth()+n);
+    const last = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+    date.setUTCDate(Math.min(day,last));
+    cursor = iso(date);
+    draw();
   }
-  const tog = el('span', 'wk-daytog', 'Day'); tog.setAttribute('aria-hidden', 'true');
-  wrap.append(list, tog);
+  function pick(d) { modal.close(); choose(d); }
+  function draw() {
+    caption.textContent = calendarLabel(cursor,{month:'long',year:'numeric'});
+    grid.replaceChildren();
+    const first = cursor.slice(0,8)+'01';
+    const offset = (pD(first).getUTCDay() + (sunday ? 0 : 6)) % 7;
+    const start = addDays(first,-offset);
+    for (let i=0;i<7;i++) grid.append(el('span',null,calendarLabel(addDays(start,i),{weekday:'short'})));
+    for (let i=0;i<42;i++) {
+      const d = addDays(start,i);
+      const b = calendarButton(String(pD(d).getUTCDate()),calendarLabel(d,{dateStyle:'full'}),()=>pick(d));
+      b.dataset.date = d;
+      b.tabIndex = d === cursor ? 0 : -1;
+      b.setAttribute('aria-pressed',String(d === selected));
+      if (d === TODAY) b.setAttribute('aria-current','date');
+      if (d.slice(0,7) !== cursor.slice(0,7)) b.classList.add('mc-muted');
+      grid.append(b);
+    }
+  }
+  grid.onkeydown = e => {
+    const delta = {ArrowLeft:-1,ArrowRight:1,ArrowDown:7,ArrowUp:-7}[e.key];
+    if (delta) { cursor=addDays(e.target.dataset.date,delta); draw(); }
+    else if (e.key === 'PageDown' || e.key === 'PageUp') shift(e.key === 'PageDown' ? 1 : -1);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+    grid.querySelector('[tabindex="0"]').focus();
+  };
+  modal.append(hx('div','mc-calendar-row',calendarButton('‹','Previous month',()=>shift(-1)),caption,calendarButton('›','Next month',()=>shift(1))),
+    grid,hx('div','mc-calendar-row',calendarButton('Today','Today',()=>pick(TODAY)),calendarButton('Cancel','Cancel',()=>modal.close())));
+  modal.onclose = () => modal.remove();
+  modal.onclick = e => {
+    const r = modal.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+      if (e.target === modal) modal.close();
+    }
+  };
+  draw();
+  document.body.append(modal);
+  modal.showModal();
+  grid.querySelector('[tabindex="0"]').focus();
+}
+function weekStripNode(phone=false, refresh) {
+  const selected = S.sel || TODAY;
+  const start = addDays(selected,-((pD(selected).getUTCDay()+(phone?0:6))%7));
+  const wrap = el('div','mc-week');
+  const list = el('div',phone?'fg-week':'wk-days');
+  function choose(d,focus) {
+    S.sel=d;
+    renderAll(); if (refresh) refresh();
+    requestAnimationFrame(()=>{
+      const buttons = document.querySelectorAll('.mc-week '+(focus ? '[aria-label="'+focus+'"]' : '[aria-pressed=true]'));
+      [...buttons].find(b=>b.offsetWidth)?.focus({preventScroll:true});
+    });
+  }
+  const month = calendarLabel(selected,{month:'long',year:'numeric'});
+  const trigger = calendarButton(month,'Open calendar, '+month,()=>openMyoCalendar(selected,choose,phone));
+  trigger.setAttribute('aria-haspopup','dialog');
+  wrap.append(hx('div','mc-calendar-row',calendarButton('‹','Previous week',()=>choose(addDays(selected,-7),'Previous week')),
+    trigger,calendarButton('Today','Today',()=>choose(TODAY)),calendarButton('›','Next week',()=>choose(addDays(selected,7),'Next week'))),list);
+  for (let i=0;i<7;i++) {
+    const d=addDays(start,i);
+    const b=calendarButton('',calendarLabel(d,{dateStyle:'full'}),()=>choose(d));
+    b.className=phone?'fg-day':'wk-d'+(d===selected?' on':'');
+    b.dataset.date=d;
+    b.setAttribute('aria-pressed',String(d===selected));
+    if (d===selected) b.setAttribute('aria-current','date');
+    const mark=el(phone?'i':'span',phone?'':'wk-mark');
+    if (d>TODAY) { if (phone) mark.classList.add('ahead'); else mark.textContent='–'; }
+    else if (weekHasData(d)) { if (!phone) mark.append(el('i')); }
+    else mark.style.visibility='hidden';
+    b.append(el('span',phone?'':'wk-ab',calendarLabel(d,{weekday:'short'})),el(phone?'b':'span',phone?'':'wk-n',String(pD(d).getUTCDate())),mark);
+    list.append(b);
+  }
+  let startTouch;
+  list.ontouchstart=e=>{startTouch=e.touches.length===1?e.touches[0]:null;};
+  list.ontouchend=e=>{
+    if(!startTouch)return;
+    const t=e.changedTouches[0], dx=t.clientX-startTouch.clientX, dy=t.clientY-startTouch.clientY;
+    startTouch=null;
+    if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.5) {
+      if(e.cancelable)e.preventDefault();
+      choose(addDays(selected,dx<0?7:-7));
+    }
+  };
   return wrap;
 }
 function renderWeek(){
-  const host = $('weekStrip'); if (!host) return;
-  host.replaceChildren(...weekStripNode().childNodes);
-  host.classList.add('wk-glass');
+  const host=$('weekStrip');
+  if(host) host.replaceChildren(weekStripNode());
 }
-
 // ---------- today's activities ----------
 // Everything that happened on the day shown, in one list: sleep and lifting sessions from WHOOP, Apple Health
 // workouts, workouts logged here, and your coach's planned exercises from the sheet. A planned exercise is one
@@ -14269,10 +14360,17 @@ function deskToolbar(title, sub, pill){
   bar.querySelector('h1').textContent = title; bar.querySelector('p').textContent = sub || ''; bar.querySelector('.dk-bdiv').hidden = !sub;
   const act = bar.querySelector('.dk-bact'); act.replaceChildren();
   if (pill) act.append(dkPill(pill[0], pill[1] || 'g', 'dk-tpill'));
-  const date = hx('div', 'dk-tpill dk-date'), i = DAYS.indexOf(S.sel);
-  const pv = dkBtn('dk-dnav', '‹', () => $('prev').click(), 'Previous day'), nx = dkBtn('dk-dnav', '›', () => $('next').click(), 'Next day');
-  pv.disabled = i <= 0; nx.disabled = i >= DAYS.length - 1;
-  date.append(pv, dkIco('calendar', 'dk-ico sm'), hx('span', null, S.sel ? dkDate(S.sel) : '—'), nx);
+  const date = hx('div', 'dk-tpill dk-date');
+  function select(d, selector='.mc-date-trigger') {
+    S.sel=d;
+    renderAll();
+    document.querySelector('.dk-date '+selector)?.focus({preventScroll:true});
+  }
+  const pv = dkBtn('dk-dnav','‹',()=>select(addDays(S.sel,-1),'.dk-dnav:first-child'),'Previous day');
+  const nx = dkBtn('dk-dnav','›',()=>select(addDays(S.sel,1),'.dk-dnav:last-child'),'Next day');
+  const open = dkBtn('mc-date-trigger',dkDate(S.sel),()=>openMyoCalendar(S.sel,select,false));
+  open.setAttribute('aria-haspopup','dialog');
+  date.append(pv,open,nx);
   const bell = dkBtn('dk-bell', null, () => openPage('notify'), 'Notifications'); bell.append(dkIco('bell'));
   act.append(date, bell);
 }
@@ -14858,7 +14956,6 @@ function dkYou(L, R){
     src('flag', 'Goals', goal ? goal.name : 'Add a goal', dkPill('Edit', null), () => openPage('goals')),
     src('lock', 'Privacy & your data', 'Download or delete what Myo stores', dkPill('Open', null), () => openPage('privacy')));
   L.append(prof, stats, goalCard, coach, hx('p', 'dk-label', 'Data sources'), sources);
-  const nt = $('tdNotes'); if (nt) L.append(nt);
   // right: devices
   const dev = (ico, name, on, sub, btn) => hx('div', 'dk-dev', hx('div', 'dk-devtop', serviceIcon(name)||dkSico(ico, on ? 'g' : null), hx('b', null, name), btn), hx('p', null, (on ? on+' · ' : '')+sub));
   const conn = (label, fn) => dkBtn('dk-btn sm', label, fn);
@@ -15826,8 +15923,7 @@ const CNSX_ICONS = {plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12
 function cnsxBuild(){
   const D = CNSX_SHAPES, NS = 'http://www.w3.org/2000/svg';
   const root = hx('section', 'cnsx'); root.setAttribute('aria-label', 'Central nervous system explorer');
-  const head = hx('div', 'cnsx-head', hx('div', null, hx('p', 'cnsx-kick', 'Nervous system'), hx('h2', 'cnsx-title', 'Explore your nervous system')),
-    hx('div', 'cnsx-score', hx('span', null, 'CNS readiness'), hx('b', null, '—')));
+  const head = hx('div', 'cnsx-head', hx('div', null, hx('p', 'cnsx-kick', 'Nervous system'), hx('h2', 'cnsx-title', 'Explore your nervous system')));
   const stage = hx('div', 'cnsx-stage'); stage.tabIndex = 0;
   stage.setAttribute('role', 'group'); stage.setAttribute('aria-roledescription', 'zoomable anatomy');
   stage.setAttribute('aria-label', 'Brain and spinal cord, left side view. Plus and minus zoom, arrow keys pan, 0 resets, Escape clears the selection. Tab to reach each region.');
@@ -16088,18 +16184,6 @@ function cnsxSelect(id, reveal){
   if (on && reveal) cnsxReveal(on);
   cnsxCard(); cnsxTags();
 }
-// replay one signal along the selected structure's pathway: motor out to the muscle, sensory back in, or autonomic
-function cnsxFire(id){
-  if (!CNSX.v3) return;
-  const sg = CNSX.sig, auto = id === 'vagus' || id === 'sympathetic';
-  const kind = auto ? 'auto' : sg.motor ? 'motor' : sg.sensory ? 'sensory' : sg.auto ? 'auto' : 'motor';
-  if (!sg[kind]) { sg[kind] = true; CNSX.v3.setSignal(kind, true); cnsxSigUI(); }
-  CNSX.v3.fire(kind, nsbPath(id || 'calves', kind));
-}
-function cnsxSigUI(){
-  const bar = CNSX.sigBar; if (!bar) return;
-  bar.querySelectorAll('[data-sig]').forEach(b => b.setAttribute('aria-pressed', String(!!CNSX.sig[b.dataset.sig])));
-}
 function cnsxTone(v){ return v == null ? 'n' : v >= 67 ? 'g' : v >= 34 ? 'a' : 'r'; }
 function cnsxCard(){
   CNSX.syncPicker();
@@ -16107,10 +16191,8 @@ function cnsxCard(){
   c.classList.remove('cnsx-swap'); void c.offsetWidth; c.classList.add('cnsx-swap');
   c.hidden = !id && c.parentElement === CNSX.stage;   // over the picture only while a region is open; under it on phones
   if (!id) {
-    const C = NSX.ctx || nsCtx(), v = C.sc.overview;
-    c.replaceChildren(hx('p', 'cnsx-ck', 'Overview'), hx('h3', null, CNSX.v3 ? 'Brain, spinal cord and nerves' : 'Brain and spinal cord'),
-      hx('p', 'cnsx-role', CNSX.v3 ? 'Pick a brain region, a part of the cord, a nerve or a muscle to see how they connect. Motor signals travel out to the muscles, sensory signals travel back.' : 'Hover or tap a region to see what it does and, where Myo has a reading, how it looks today.'),
-      hx('div', 'cnsx-stat t-' + cnsxTone(v), hx('b', null, v == null ? '—' : Math.round(v) + ''), hx('div', null, hx('span', null, 'CNS readiness'), hx('small', null, v == null ? 'Needs that morning’s HRV and sleep' : 'Estimate from HRV, sleep and stress'))));
+    c.replaceChildren(hx('h3', null, CNSX.v3 ? 'Brain, spinal cord and nerves' : 'Brain and spinal cord'),
+      hx('p', 'cnsx-role', 'Choose a region to explore its role and connections.'));
     cnsxInset(); return;
   }
   const R = CNSX_REG[id], d = cnsxData(id);
@@ -16119,12 +16201,10 @@ function cnsxCard(){
   const stat = !d ? hx('p', 'cnsx-none', 'Myo has no reading for this part. Wearables can’t measure it directly.')
     : d.list ? hx('div', 'cnsx-mlist', ...d.list.map(([m, v]) => { const b = hx('button', 'cnsx-mrow t-' + cnsxTone(v), hx('span', null, CNSX_REG[m].short), hx('b', null, v == null ? '—' : Math.round(v) + '%')); b.type = 'button'; b.onclick = () => cnsxSelect(m, true); return b; }), hx('small', null, d.from))
     : hx('div', 'cnsx-stat t-' + cnsxTone(d.v), hx('b', null, d.v == null ? '—' : Math.round(d.v) + ''), hx('div', null, hx('span', null, d.label), hx('small', null, d.from)));
-  let replay = null;
-  if (CNSX.v3) { replay = hx('button', 'cnsx-replay', cnsxIcon(CNSX_ICONS.replay), 'Replay the signal'); replay.type = 'button'; replay.onclick = () => cnsxFire(id); }
   c.replaceChildren(...[hx('div', 'cnsx-ctop', hx('p', 'cnsx-ck', R.group.replaceAll(' · ', ', ')), close), hx('h3', null, R.name),
     R.cls ? hx('div', 'cnsx-cls', ...R.cls.map(t => hx('span', null, t))) : null, hx('p', 'cnsx-role', R.role),
     hx('div', 'cnsx-sec', hx('p', 'cnsx-sh', 'Myo today'), stat, d ? hx('p', 'cnsx-why', d.why) : null),
-    sec('Pathway', R.path, false, replay), sec('Motor and sensory role', R.ms), sec('Muscles', R.mus), sec('Recovery', R.rec), sec('In training', R.train), sec('Sport psychology', R.psych),
+    sec('Pathway', R.path, false), sec('Motor and sensory role', R.ms), sec('Muscles', R.mus), sec('Recovery', R.rec), sec('In training', R.train), sec('Sport psychology', R.psych),
     sec('Location and more', [R.loc, R.more].filter(Boolean).join(' '), false, R.note ? hx('p', 'cnsx-note', R.note) : null)].filter(Boolean));
   cnsxInset();
 }
@@ -16137,8 +16217,6 @@ function cnsxInset(){
 // refresh numbers when the day or data change; the view (zoom, pan, selection) stays as it was
 function cnsxUpdate(chipsOnly){
   if (!CNSX.el) return;
-  const C = NSX.ctx || nsCtx(), v = C.sc.overview, s = CNSX.el.querySelector('.cnsx-score');
-  s.className = 'cnsx-score t-' + cnsxTone(v); s.lastChild.textContent = v == null ? '—' : Math.round(v) + ' / 100';
   CNSX.el.querySelectorAll('.cnsx-chip').forEach(b => { const d = cnsxData(b.dataset.id); b.firstChild.className = d && d.v != null ? 't-' + cnsxTone(d.v) : ''; });
   if (!chipsOnly) cnsxCard();
 }
@@ -16201,18 +16279,38 @@ function cnsx3dOff(){
   cnsxFillTags(CNSX.tags, CNSX_SHAPES.order); cnsxLegend();
   cnsxLayout(); cnsxReset(false); cnsxCard();
 }
-// signal filters and replay (top of the stage), and the views and layers menu
+// Expanding one pathway isolates its static highlight. Closing restores all.
 function cnsxBodyControls(){
-  CNSX.sig = CNSX.sig || {motor: true, sensory: true, auto: true};
-  const v3 = CNSX.v3, sigBtn = (k, label) => { const b = hx('button', 'cnsx-sigb s-' + k, hx('i'), label); b.type = 'button'; b.dataset.sig = k; b.title = 'Show ' + label.toLowerCase() + ' signals'; return b; };
-  const again = hx('button', 'cnsx-btn cnsx-again'); again.type = 'button'; again.title = again.ariaLabel = 'Send a signal along the selected pathway'; again.setAttribute('aria-label', again.title); again.append(cnsxIcon(CNSX_ICONS.replay));
-  again.onclick = () => cnsxFire(CNSX.sel);
-  const bar = hx('div', 'cnsx-sig', sigBtn('motor', 'Motor'), sigBtn('sensory', 'Sensory'), sigBtn('auto', 'Autonomic'), hx('span', 'cnsx-sep'), again);
-  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nerve signals');
-  bar.addEventListener('click', e => { const b = e.target.closest('[data-sig]'); if (!b) return; const k = b.dataset.sig; CNSX.sig[k] = !CNSX.sig[k]; v3.setSignal(k, CNSX.sig[k]); cnsxSigUI(); });
-  Object.entries(CNSX.sig).forEach(([k, on]) => v3.setSignal(k, on));
-  if (CNSX.sigBar) CNSX.sigBar.remove();
-  CNSX.sigBar = bar; CNSX.el.querySelector('.cnsx-controls').append(bar); cnsxSigUI();
+  const v3 = CNSX.v3;
+  const bar = hx('div','nerve-folds');
+  const signals = [
+    ['motor','Motor','Motor nerves carry instructions from the brain and spinal cord to your muscles.'],
+    ['sensory','Sensory','Sensory nerves carry information about touch, temperature and body position back to the brain and spinal cord.'],
+    ['auto','Autonomic','Autonomic nerves help regulate involuntary functions such as heart rate and digestion.']
+  ];
+  for (const [key,label,copy] of signals) {
+    const button = hx('button','nerve-toggle',label);
+    button.type = 'button';
+    button.dataset.sig = key;
+    button.setAttribute('aria-expanded','false');
+    const panel = hx('p','nerve-copy',copy);
+    panel.hidden = true;
+    panel.id = 'nerve-'+key;
+    button.setAttribute('aria-controls',panel.id);
+    button.onclick = () => {
+      const open = panel.hidden;
+      for (const btn of bar.querySelectorAll('button')) {
+        const active = open && btn === button;
+        btn.setAttribute('aria-expanded',String(active));
+        bar.querySelector('#nerve-'+btn.dataset.sig).hidden = !active;
+        v3.setSignal(btn.dataset.sig,!open || active);
+      }
+    };
+    bar.append(button,panel);
+  }
+  CNSX.sigBar?.remove();
+  CNSX.sigBar = bar;
+  CNSX.el.querySelector('.cnsx-controls').append(bar);
   const mi = (label, attrs) => { const b = hx('button', null, label); b.type = 'button'; Object.entries(attrs).forEach(([k, x]) => k.startsWith('data-') ? b.dataset[k.slice(5)] = x : b.setAttribute(k, x)); return b; };
   CNSX.views.replaceChildren(
     ...[['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side'], ['brain', 'Brain close-up'], ['spine', 'Spinal cord'], ['top', 'Top of the head']].map(([k, t]) => mi(t, {role: 'menuitem', 'data-view': k})),
@@ -17277,7 +17375,7 @@ function rxPerf(L, R){
   const hrvD = r && r.hrv != null && r.hrv30 ? 100 * (r.hrv / r.hrv30 - 1) : null, ss = dkSleepScore(d);
   const phys = rxCard('rx-dual', rxHead('Physical readiness', null, hx('span', 'rx-tag t-good', 'Measured')),
     hx('div', 'rx-dualbody', mbRing(S0.P, S0.P == null ? '—' : Math.round(S0.P) + '%', 'Physical', mbTone(S0.P), 148, 28),
-      rxRows([['HRV overnight', r && r.hrv != null ? r.hrv + ' ms' + (hrvD != null ? ' (' + signed(hrvD, '%') + ')' : '') : null], ['Sleep performance', ss != null ? Math.round(ss) + '%' + (n ? ' (' + hm(n.asleep) + ')' : '') : null], ['CNS readiness', C.sc.overview == null ? null : Math.round(C.sc.overview) + ' / 100']])));
+      rxRows([['HRV overnight', r && r.hrv != null ? r.hrv + ' ms' + (hrvD != null ? ' (' + signed(hrvD, '%') + ')' : '') : null], ['Sleep performance', ss != null ? Math.round(ss) + '%' + (n ? ' (' + hm(n.asleep) + ')' : '') : null]])));
   const ment = rxCard('rx-dual rx-mentalc', rxHead('Mental readiness', null, hx('span', 'rx-tag t-blue', 'Self-reported')),
     hx('div', 'rx-dualbody', mbRing(S0.M, S0.M == null ? '—' : rx5(S0.M) + '', '/ 5', 'b', 148, 28),
       rxRows([['Motivation', c ? c.motivation + ' / 5' : null], ['Focus', c ? c.focus + ' / 5' : null], ['Confidence', c ? c.confidence + ' / 5' : null]])));
@@ -19998,7 +20096,7 @@ const TOUR = (() => {
     {id: 'co', view: 'coach', anim: ['wave', 'look'], nav: ['#dkSide [data-dk="co"]', '#coachFab'], target: '#coach', title: 'AI Coach',
       text: 'Ask me why your readiness moved or what to train today. I explain using the data you’ve added, and say when I’m not sure.'},
     {id: 'bye', view: 'overview', anim: ['cheer'], title: 'You’re all set!',
-      text: 'Have a look around. You can replay this tour anytime from You → Show me around.', next: 'Start exploring'},
+      text: 'You’re ready to explore your dashboard.', next: 'Start exploring'},
   ];
   const AREAS = STEPS.filter(s => s.nav).length;
   let root = null, i = 0, hole = {a: null, b: null}, raf = 0, lastFocus = null;
@@ -20238,17 +20336,11 @@ function myoRunner(){
 })();
 window.MyoTour = {start: () => TOUR.start()};
 
-/* ---------- You → Show me around, and Myo's look ---------- */
-function tourRow(){
-  const b = hx('button', 'my-btn mt-replay', 'Show me around'); b.type = 'button'; b.onclick = () => TOUR.start();
-  return b;
-}
-const mtDkYou = dkYou;
-dkYou = function(L, R){ mtDkYou(L, R); R.prepend(rxCard('mt-card', hx('div', null, hx('h3', 'rx-title', 'Tour with Myo'), hx('p', 'rx-sub', 'Replay the introduction.')), MyoSprite.picker(), tourRow())); };
-{ const after = $('youTheme') || $('youDemo'); if (after && !$('youTour')) {
-  const row = hx('div', 'glass dense you-row mt-row', hx('span', 'you-text', hx('b', null, 'Tour with Myo'), hx('span', null, 'Replay the introduction')), tourRow()); row.id = 'youTour';
+{
+  const after = $('youTheme') || $('youDemo');
+  if (after) {
   const pick = hx('div', 'glass dense you-row mt-row mt-looks', hx('span', 'you-text', hx('b', null, 'Myo’s look'), hx('span', null, 'Choose how Myo appears')), MyoSprite.picker()); pick.id = 'youLook';
-  after.after(row); row.after(pick); } }
+  after.after(pick); } }
 document.querySelectorAll('.thpick').forEach(thermalPicker);
 syncModes();
 if (!applyUrlState()) renderAll();
@@ -20478,6 +20570,7 @@ boot();
   start();
 })();
 window.MyoApp = {
+  weekStripNode, openMyoCalendar,
   get S() { return S; },
   get BYDATE() { return BYDATE; },
   get TODAY() { return TODAY; },
@@ -21009,7 +21102,7 @@ window.MyoApp = {
 })();
 </script>
 <script>window.MyoBody3DImport = () => import("./src/body/body3d.js?v=4d971f4880"); window.MyoBodyBytes = 1736296; window.MyoHead3DImport = () => import("./src/myo3d.js?v=671ee3d9de"); window.MyoLiftImport = () => import("./src/lift.js?v=7bf26fa264");</script>
-<script>window.MyoNSBodyImport = () => import("./src/nsbody.js?v=6af119646f"); window.MyoNSModel = "models/ns-body.glb?v=a46eff19d1";</script>
+<script>window.MyoNSBodyImport = () => import("./src/nsbody.js?v=f1de4fc831"); window.MyoNSModel = "models/ns-body.glb?v=a46eff19d1";</script>
 <script src="src/figma-rings.js"></script>
 <script src="src/fg-deck.js"></script>
 <script src="src/fg-guide.js"></script>

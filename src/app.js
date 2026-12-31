@@ -3889,29 +3889,125 @@ $('sheetAdd').onclick = async () => {
 };
 try { const saved = JSON.parse(localStorage.getItem('myo.sheets') || '[]'); if (saved.length) sheetsRestore(saved); } catch (e) {}
 
-// ---------- week strip (Overview) ----------
-// Su–Sa around the day shown; each day carries a readiness-coloured mark. Picking a day shows it everywhere.
+// Shared calendar for desktop and phone
 function nearestDay(d){ if (DAYS.includes(d)) return d; if (d > DAYS[DAYS.length - 1]) return DAYS[DAYS.length - 1]; if (d < DAYS[0]) return DAYS[0]; let t = d; while (!DAYS.includes(t) && t > DAYS[0]) t = addDays(t, -1); return t; }
-function renderWeek(){
-  const host = $('weekStrip'); if (!host) return;
-  const mon = addDays(S.sel, -((pD(S.sel).getUTCDay() + 6) % 7)), DN = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  host.replaceChildren();
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i), r = BYDATE[d], b = el('button', 'wk-day'); b.type = 'button';
-    b.disabled = !DAYS.includes(d); b.setAttribute('aria-pressed', String(d === S.sel)); if (d === TODAY) b.classList.add('today');
-    const dot = el('i', 'wk-dot'); dot.style.background = r && r.recovery != null ? (r.recovery >= 67 ? '#A6B89A' : r.recovery >= 34 ? '#D8A477' : '#C47F72') : 'rgba(208,201,191,.28)';
-    b.append(el('span', 'wk-dn', DN[i]), dot);
-    b.setAttribute('aria-label', fmtDay(d) + (r && r.recovery != null ? ', readiness ' + r.recovery : ''));
-    b.onclick = () => { S.sel = d; renderAll(); };
-    host.appendChild(b);
-  }
+function weekHasData(d){ const r = BYDATE[d]; return !!(r && (r.recovery != null || r.asleep != null || r.hrv != null)); }
+function calendarButton(text, label, click) {
+  const b = el('button', 'mc-action', text);
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  b.onclick = click;
+  return b;
 }
-// swipe the strip for the week before or after
-(() => { const host = $('weekStrip'); if (!host) return; let x0 = null;
-  host.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') x0 = e.clientX; });
-  host.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) { S.sel = nearestDay(addDays(S.sel, dx < 0 ? 7 : -7)); renderAll(); } });
-})();
-
+function calendarLabel(d, options) {
+  return pD(d).toLocaleDateString('en-GB', {timeZone:'UTC', ...options});
+}
+function openMyoCalendar(selected, choose, sunday) {
+  const modal = el('dialog','mc-dialog');
+  modal.setAttribute('aria-label','Choose date');
+  let cursor = selected;
+  const caption = el('strong');
+  caption.setAttribute('aria-live','polite');
+  const grid = el('div','mc-grid');
+  function shift(n) {
+    const date = pD(cursor), day = date.getUTCDate();
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth()+n);
+    const last = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+    date.setUTCDate(Math.min(day,last));
+    cursor = iso(date);
+    draw();
+  }
+  function pick(d) { modal.close(); choose(d); }
+  function draw() {
+    caption.textContent = calendarLabel(cursor,{month:'long',year:'numeric'});
+    grid.replaceChildren();
+    const first = cursor.slice(0,8)+'01';
+    const offset = (pD(first).getUTCDay() + (sunday ? 0 : 6)) % 7;
+    const start = addDays(first,-offset);
+    for (let i=0;i<7;i++) grid.append(el('span',null,calendarLabel(addDays(start,i),{weekday:'short'})));
+    for (let i=0;i<42;i++) {
+      const d = addDays(start,i);
+      const b = calendarButton(String(pD(d).getUTCDate()),calendarLabel(d,{dateStyle:'full'}),()=>pick(d));
+      b.dataset.date = d;
+      b.tabIndex = d === cursor ? 0 : -1;
+      b.setAttribute('aria-pressed',String(d === selected));
+      if (d === TODAY) b.setAttribute('aria-current','date');
+      if (d.slice(0,7) !== cursor.slice(0,7)) b.classList.add('mc-muted');
+      grid.append(b);
+    }
+  }
+  grid.onkeydown = e => {
+    const delta = {ArrowLeft:-1,ArrowRight:1,ArrowDown:7,ArrowUp:-7}[e.key];
+    if (delta) { cursor=addDays(e.target.dataset.date,delta); draw(); }
+    else if (e.key === 'PageDown' || e.key === 'PageUp') shift(e.key === 'PageDown' ? 1 : -1);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+    grid.querySelector('[tabindex="0"]').focus();
+  };
+  modal.append(hx('div','mc-calendar-row',calendarButton('‹','Previous month',()=>shift(-1)),caption,calendarButton('›','Next month',()=>shift(1))),
+    grid,hx('div','mc-calendar-row',calendarButton('Today','Today',()=>pick(TODAY)),calendarButton('Cancel','Cancel',()=>modal.close())));
+  modal.onclose = () => modal.remove();
+  modal.onclick = e => {
+    const r = modal.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+      if (e.target === modal) modal.close();
+    }
+  };
+  draw();
+  document.body.append(modal);
+  modal.showModal();
+  grid.querySelector('[tabindex="0"]').focus();
+}
+function weekStripNode(phone=false, refresh) {
+  const selected = S.sel || TODAY;
+  const start = addDays(selected,-((pD(selected).getUTCDay()+(phone?0:6))%7));
+  const wrap = el('div','mc-week');
+  const list = el('div',phone?'fg-week':'wk-days');
+  function choose(d,focus) {
+    S.sel=d;
+    renderAll(); if (refresh) refresh();
+    requestAnimationFrame(()=>{
+      const buttons = document.querySelectorAll('.mc-week '+(focus ? '[aria-label="'+focus+'"]' : '[aria-pressed=true]'));
+      [...buttons].find(b=>b.offsetWidth)?.focus({preventScroll:true});
+    });
+  }
+  const month = calendarLabel(selected,{month:'long',year:'numeric'});
+  const trigger = calendarButton(month,'Open calendar, '+month,()=>openMyoCalendar(selected,choose,phone));
+  trigger.setAttribute('aria-haspopup','dialog');
+  wrap.append(hx('div','mc-calendar-row',calendarButton('‹','Previous week',()=>choose(addDays(selected,-7),'Previous week')),
+    trigger,calendarButton('Today','Today',()=>choose(TODAY)),calendarButton('›','Next week',()=>choose(addDays(selected,7),'Next week'))),list);
+  for (let i=0;i<7;i++) {
+    const d=addDays(start,i);
+    const b=calendarButton('',calendarLabel(d,{dateStyle:'full'}),()=>choose(d));
+    b.className=phone?'fg-day':'wk-d'+(d===selected?' on':'');
+    b.dataset.date=d;
+    b.setAttribute('aria-pressed',String(d===selected));
+    if (d===selected) b.setAttribute('aria-current','date');
+    const mark=el(phone?'i':'span',phone?'':'wk-mark');
+    if (d>TODAY) { if (phone) mark.classList.add('ahead'); else mark.textContent='–'; }
+    else if (weekHasData(d)) { if (!phone) mark.append(el('i')); }
+    else mark.style.visibility='hidden';
+    b.append(el('span',phone?'':'wk-ab',calendarLabel(d,{weekday:'short'})),el(phone?'b':'span',phone?'':'wk-n',String(pD(d).getUTCDate())),mark);
+    list.append(b);
+  }
+  let startTouch;
+  list.ontouchstart=e=>{startTouch=e.touches.length===1?e.touches[0]:null;};
+  list.ontouchend=e=>{
+    if(!startTouch)return;
+    const t=e.changedTouches[0], dx=t.clientX-startTouch.clientX, dy=t.clientY-startTouch.clientY;
+    startTouch=null;
+    if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.5) {
+      if(e.cancelable)e.preventDefault();
+      choose(addDays(selected,dx<0?7:-7));
+    }
+  };
+  return wrap;
+}
+function renderWeek(){
+  const host=$('weekStrip');
+  if(host) host.replaceChildren(weekStripNode());
+}
 // ---------- today's activities ----------
 // Everything that happened on the day shown, in one list: sleep and lifting sessions from WHOOP, Apple Health
 // workouts, workouts logged here, and your coach's planned exercises from the sheet. A planned exercise is one

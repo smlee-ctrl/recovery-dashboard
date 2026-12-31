@@ -2,8 +2,7 @@
 // Imported on demand by src/cnsx.js, which owns the layout, the text and Myo's numbers; this module draws the model
 // and reports what is under the pointer. The model (models/ns-body.glb, built by scripts/build-ns-body.py from the
 // Z-Anatomy atlas) has one mesh per structure: brain regions, four spinal cord regions, the nerve roots, 18 peripheral
-// nerve groups, 16 muscle groups and the skin. Each nerve tube's UV.x is its distance from the CNS (× 1.4 m), so a
-// shader can send pulses out along it (motor) or in towards the cord (sensory) without any per-frame geometry work.
+// nerve groups, 16 muscle groups and the skin.
 // Coordinates: metres, +Y up, +Z anterior, +X the left side of the body.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -22,8 +21,6 @@ const CORD = ['cord_cervical', 'cord_thoracic', 'cord_lumbar', 'cord_sacral'];
 // what each nerve group carries: [motor, sensory, autonomic] and which autonomic branch (0 sympathetic, 1 parasympathetic)
 const CARRIES = {accessory: [1, 0, 0], vagus: [0, 0, 1], sympathetic: [0, 0, 1], cranial: [.6, 1, 0]};
 const AUTO_KIND = {vagus: 1, sympathetic: 0};
-const PARENT = {axillary: 'brachial', musculocutaneous: 'brachial', radial: 'brachial', median: 'brachial', ulnar: 'brachial',
-  femoral: 'lumbar', obturator: 'lumbar', sciatic: 'sacral', tibial: 'sciatic', fibular: 'sciatic'};
 const COL = {motor: new THREE.Color('#ff6a3d'), sensory: new THREE.Color('#1f9bf0'), symp: new THREE.Color('#8a55e6'), para: new THREE.Color('#5F7553')};
 const HOT = new THREE.Color('#ffffff'), GLOW = new THREE.Color('#3f8fe0'), SEL = new THREE.Color('#f0937c'), SELGLOW = new THREE.Color('#e67b62'),
   REL = new THREE.Color('#ffd9c9'), DIM = new THREE.Color('#e4e8ee'), BLACK = new THREE.Color(0);
@@ -36,7 +33,7 @@ const BRAIN_VIEW = {prefrontal: [[.62, .3, .78], .78], motor: [[.72, .66, .14], 
   temporal: [[1, -.08, .18], .78], occipital: [[.42, .18, -.9], .8], cerebellum: [[.55, -.28, -.85], .72], brainstem: [[.92, -.18, .42], .72], cortex: [[.9, .2, .5], 1]};
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-// ---------- the nerve shader: a standard material with travelling pulses and a minimum on-screen width ----------
+// ---------- the nerve shader: a standard material with static pathway colors and a minimum on-screen width ----------
 function nerveMaterial(base, shared, own){
   const m = new THREE.MeshStandardMaterial({color: base.clone(), roughness: .42, metalness: 0, emissive: new THREE.Color(0)});
   m.userData.u = own;
@@ -44,27 +41,23 @@ function nerveMaterial(base, shared, own){
     Object.assign(sh.uniforms, shared, own);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uPix, uMinR, uR, uEmph; varying vec2 vNsUv; varying float vNsY;`)
+        uniform float uPix, uMinR, uR, uEmph;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vNsUv = uv; vNsY = (modelMatrix * vec4(position, 1.0)).y;
         vec4 nsMv = modelViewMatrix * vec4(position, 1.0);
         transformed += normal * max(0.0, uMinR * (1.0 + 0.5 * max(uEmph, 0.0)) * (-nsMv.z) * uPix - uR);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uMotor, uSens, uAuto, uEmph, uMode, uOff, uCordTop, uBurst, uBurstMax, uBurstOn, uAutoKind;
-        uniform vec3 uKind, cMotor, cSens, cSymp, cPara, cBurst;
-        varying vec2 vNsUv; varying float vNsY;
+        uniform float uMotor, uSens, uAuto, uEmph, uAutoKind;
+        uniform vec3 uKind, cMotor, cSens, cSymp, cPara;
+
       `)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float nsD = uMode < 0.5 ? vNsUv.x * ${ARC.toFixed(2)} : max(0.0, uCordTop - vNsY);
-        float nsP = uMode < 0.5 ? uOff + nsD : nsD;
         float nsAmb = uEmph < 0.0 ? mix(.55, .08, -uEmph) : mix(.55, 1.15, uEmph);
         float nsM = uMotor * uKind.x * .32;
         float nsS = uSens * uKind.y * .32;
         float nsA = uAuto * uKind.z * .32;
-        float nsB = uBurstOn * exp(-pow((nsP - uBurst) / .05, 2.0)) * (uMode > 0.5 ? 1.0 - smoothstep(uBurstMax, uBurstMax + .04, nsP) : 1.0);
-        vec3 nsC = (cMotor * nsM + cSens * nsS + mix(cSymp, cPara, uAutoKind) * nsA) * nsAmb + cBurst * nsB * 1.6;
-        float nsK = clamp((nsM + nsS + nsA) * nsAmb + nsB * 1.6, 0.0, 1.0);
+        vec3 nsC = (cMotor * nsM + cSens * nsS + mix(cSymp, cPara, uAutoKind) * nsA) * nsAmb;
+        float nsK = clamp((nsM + nsS + nsA) * nsAmb, 0.0, 1.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, nsC / max(nsK, 1e-3), nsK * .85);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += nsC * .55;`);
@@ -108,8 +101,8 @@ export async function mountNSBody(stage, o = {}){
   root.updateMatrixWorld(true);
 
   // ---------- sort the meshes and give each its material ----------
-  const shared = {uMotor: {value: 1}, uSens: {value: 1}, uAuto: {value: 1}, uPix: {value: .001}, uCordTop: {value: 1.55}, uBurst: {value: -9}, uBurstMax: {value: 9},
-    cMotor: {value: COL.motor}, cSens: {value: COL.sensory}, cSymp: {value: COL.symp}, cPara: {value: COL.para}, cBurst: {value: COL.motor.clone()}};
+  const shared = {uMotor: {value: 1}, uSens: {value: 1}, uAuto: {value: 1}, uPix: {value: .001},
+    cMotor: {value: COL.motor}, cSens: {value: COL.sensory}, cSymp: {value: COL.symp}, cPara: {value: COL.para}};
   const items = {}, pickMeshes = [], nerves = [], muscles = [], cords = [];
   let skin = null, roots = null;
   root.traverse(m => {
@@ -121,7 +114,7 @@ export async function mountNSBody(stage, o = {}){
       const isCord = id.startsWith('cord_'), tone = isCord ? TONE.cord : id === 'cerebellum' ? TONE.cerebellum : id === 'brainstem' ? TONE.brainstem : TONE.cortex;
       const base = new THREE.Color(tone);
       if (isCord) {
-        m.material = nerveMaterial(base, shared, {uEmph: {value: 0}, uMode: {value: 1}, uOff: {value: 0}, uBurstOn: {value: 1}, uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: 0}, uR: {value: .01}});
+        m.material = nerveMaterial(base, shared, {uEmph: {value: 0},  uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: 0}, uR: {value: .01}});
         m.material.roughness = .5; cords.push(m);
       } else {
         m.material = new THREE.MeshPhysicalMaterial({color: base.clone(), roughness: .6, metalness: 0, sheen: .3, sheenRoughness: .45, sheenColor: new THREE.Color('#ffffff'),
@@ -132,12 +125,12 @@ export async function mountNSBody(stage, o = {}){
     }
     if (kind === 'root') {
       const base = new THREE.Color(TONE.roots);
-      m.material = nerveMaterial(base, shared, {uEmph: {value: 0}, uMode: {value: 1}, uOff: {value: 0}, uBurstOn: {value: 1}, uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: .55}, uR: {value: .0009}});
+      m.material = nerveMaterial(base, shared, {uEmph: {value: 0},  uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: .55}, uR: {value: .0009}});
       roots = m; items.roots = {id: 'roots', kind: 'roots', mesh: m, base, pick: null}; pickMeshes.push(m); return;
     }
     if (kind === 'nerve') {
       const c = CARRIES[id] || [1, 1, 0], base = new THREE.Color(id === 'sympathetic' ? TONE.auto : id === 'vagus' ? TONE.vagus : id === 'cranial' ? TONE.cranial : TONE.nerve);
-      const own = {uEmph: {value: 0}, uMode: {value: 0}, uOff: {value: 0}, uBurstOn: {value: 0},
+      const own = {uEmph: {value: 0},
         uKind: {value: new THREE.Vector3(...c)}, uAutoKind: {value: AUTO_KIND[id] || 0}, uMinR: {value: .7}, uR: {value: id === 'cranial' ? .0008 : .00125}};
       m.material = nerveMaterial(base, shared, own);
       const it = {id, kind: 'nerve', mesh: m, base, pick: id, arcMax: ud.arc_max || .5, u: own};
@@ -153,18 +146,7 @@ export async function mountNSBody(stage, o = {}){
   });
   if (!items.prefrontal || !items.cord_cervical || !nerves.length) throw new Error('nsbody: model is missing parts');
 
-  // where each nerve group leaves the CNS: pulses and the replayed signal run brain → cord → nerve → muscle as one path
-  const cordTop = Math.max(...CORD.filter(id => items[id]).map(id => new THREE.Box3().setFromObject(items[id].mesh).max.y));
-  shared.uCordTop.value = cordTop;
   const v = new THREE.Vector3();
-  for (const n of nerves) {
-    const pos = n.mesh.geometry.attributes.position, uv = n.mesh.geometry.attributes.uv; let best = Infinity, by = cordTop;
-    for (let i = 0; i < pos.count; i += 3) { const a = uv.getX(i); if (a < best) { best = a; by = v.fromBufferAttribute(pos, i).applyMatrix4(n.mesh.matrixWorld).y; } }
-    n.attachY = by;
-  }
-  const rootOf = id => PARENT[id] ? rootOf(PARENT[id]) : id;
-  for (const n of nerves) { const r = items[rootOf(n.id)]; n.u.uOff.value = Math.max(0, cordTop - (r ? r.attachY : n.attachY)); }
-
   // ---------- nerve picking in screen space: tubes a millimetre wide are too thin to hit with a ray ----------
   const npts = [];   // [nerveIndex, x, y, z, arc]
   nerves.forEach((n, ni) => {
@@ -264,15 +246,14 @@ export async function mountNSBody(stage, o = {}){
         else if (st === 'hot') { tc.copy(it.base).lerp(HOT, .38); te.copy(GLOW).multiplyScalar(.13); }
         else if (st === 'dim') { tc.copy(it.base).lerp(DIM, .55); te.copy(BLACK); }
         else { tc.copy(it.base); te.copy(BLACK); }
-        te.add(flashOf(id));
         lerpC(m.material.color, tc); lerpC(m.material.emissive, te);
       } else if (it.kind === 'muscle') {
         const op = !layers.muscles ? 0 : st === 'sel' ? .88 : st === 'rel' ? .5 : st === 'hot' ? .42 : st === 'dim' ? .06 : .14;
         tc.copy(it.base); if (st === 'sel') tc.lerp(SEL, .35); else if (st === 'dim') tc.lerp(DIM, .3);
-        te.copy(flashOf(id));
+        te.copy(BLACK);
         lerpC(m.material.color, tc); lerpC(m.material.emissive, te); lerpV(m.material, 'opacity', op + te.r * .5);
         m.material.depthWrite = m.material.opacity > .6; m.visible = m.material.opacity > .005;
-      } else {   // nerves, roots and the cord: tint, and how strongly their pulses show
+      } else {   // nerves, roots and the cord: tint, and pathway contrast
         const em = st === 'sel' ? 1 : st === 'rel' ? .7 : st === 'hot' ? .55 : st === 'dim' ? -1 : 0;
         tc.copy(it.base); if (st === 'sel') tc.lerp(SEL, .6); else if (st === 'rel') tc.lerp(SELGLOW, .25); else if (st === 'hot') tc.lerp(HOT, .3); else if (st === 'dim') tc.lerp(DIM, .6);
         lerpC(m.material.color, tc); lerpV(m.material.userData.u.uEmph, 'value', em);
@@ -283,32 +264,8 @@ export async function mountNSBody(stage, o = {}){
     return moving;
   }
 
-  // ---------- signals: static filters and one replayed signal along a pathway ----------
+  // ---------- signals: static filters ----------
   const sig = {motor: true, sensory: true, auto: true}, sigV = {motor: 1, sensory: 1, auto: 1};
-  let burst = null;   // burst: {kind, s0, s1, t, dur, path:Set, flash:{id:[at,col]}}
-  const fc = new THREE.Color();
-  function flashOf(id){
-    if (!burst || !burst.flash[id]) return BLACK;
-    const [at, col] = burst.flash[id], x = (burst.kind === 'sensory' ? at - burst.s : burst.s - at) / .08;
-    return x < -1 || x > 6 ? BLACK : fc.copy(col).multiplyScalar(.35 * Math.exp(-Math.max(0, x) * .7) * Math.min(1, x + 1));
-  }
-  function fire(kind, path){
-    if (!path || !path.length) return;
-    const ids = new Set(path), ns = nerves.filter(n => ids.has(n.id));
-    const end = ns.length ? Math.max(...ns.map(n => n.u.uOff.value + n.arcMax)) : cordTop - (path.includes('cord_sacral') ? .5 : .35);
-    const col = kind === 'sensory' ? COL.sensory : kind === 'auto' ? (path.includes('vagus') ? COL.para : COL.symp) : COL.motor;
-    shared.cBurst.value.copy(col);
-    for (const n of nerves) n.u.uBurstOn.value = ids.has(n.id) ? 1 : 0;
-    for (const c of cords) c.material.userData.u.uBurstOn.value = 1;
-    if (roots) roots.material.userData.u.uBurstOn.value = 1;
-    shared.uBurstMax.value = ns.length ? Math.max(...ns.map(n => n.u.uOff.value)) : end;
-    const flash = {}, brain = path.filter(id => BRAIN.includes(id)), mus = path.filter(id => items[id] && items[id].kind === 'muscle');
-    const out = kind !== 'sensory', s0 = out ? -.14 : end + .1, s1 = out ? end + .1 : -.14;
-    brain.forEach(id => { flash[id] = [id === 'brainstem' ? -.02 : -.12, col]; });
-    mus.forEach(id => { flash[id] = [end, col]; });
-    burst = {kind, s0, s1, s: s0, t: 0, dur: Math.abs(s1 - s0) / (kind === 'auto' ? .45 : 1.05), flash};
-    wake();
-  }
   function stepSignals(dt){
     let busy = false;
     for (const k of ['motor', 'sensory', 'auto']) {
@@ -316,12 +273,6 @@ export async function mountNSBody(stage, o = {}){
       if (!near(cur, want)) { sigV[k] = reduced ? want : cur + (want - cur) * (1 - Math.exp(-dt * 8)); busy = true; } else sigV[k] = want;
     }
     shared.uMotor.value = sigV.motor; shared.uSens.value = sigV.sensory; shared.uAuto.value = sigV.auto;
-    if (burst) {
-      burst.t += dt;
-      const u = Math.min(1, burst.t / burst.dur); burst.s = burst.s0 + (burst.s1 - burst.s0) * u;
-      shared.uBurst.value = burst.s; busy = true;
-      if (burst.t > burst.dur + .9) { burst = null; shared.uBurst.value = -9; }
-    }
     return busy;
   }
 
@@ -474,7 +425,6 @@ export async function mountNSBody(stage, o = {}){
     setInset(px){ if (inset !== px) { inset = px; wake(); } },
     setLayer(name, on){ if (name in layers) { layers[name] = !!on; dirty = true; wake(); } },
     setSignal(kind, on){ if (kind in sig) { sig[kind] = !!on; wake(); } },
-    fire,
     dispose(){
       running = false; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); controls.dispose(); document.removeEventListener('visibilitychange', onVis);
       scene.traverse(m => { if (m.isMesh) { m.geometry.disposeBoundsTree && m.geometry.disposeBoundsTree(); m.geometry.dispose(); m.material.dispose(); } });
