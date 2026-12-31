@@ -1440,6 +1440,10 @@
     all.append(el('b', null, 'All devices and data'), el('span', null, '›'));
     all.onclick = () => go('devices');
     root.append(all);
+    const feedback = el('button','fg-item plain feedback-open');
+    feedback.append(el('b',null,'Feedback'),el('span',null,'›'));
+    feedback.onclick = () => window.openFeedback();
+    root.append(el('p','fg-group','Help'),feedback);
     const cal = el('button', 'fg-item');
     cal.type = 'button';
     const ci = el('div', 'fg-ico'); ci.append(svg(ICO.cal));
