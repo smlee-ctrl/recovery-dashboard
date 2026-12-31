@@ -175,6 +175,37 @@ function deskSync(){   // turn the desk shell on or off with the window width
 DESK_MQ.addEventListener('change', () => { if (deskSync()) setView(S.view || 'overview'); });
 
 // ---------- render ----------
+// Compare successive renders of the same page. Never interpolate between
+// unrelated metrics or across incompatible series.
+function dkMetricMotion(desk) {
+  const paths = desk.querySelectorAll('.rx-svg path');
+  const bars = desk.querySelectorAll('.ch-cols i');
+  const gauges = desk.querySelectorAll('.dgauge');
+  const timing = {duration:280, easing:'cubic-bezier(.22,.7,.25,1)'};
+  return () => {
+    desk.querySelectorAll('.rx-svg path').forEach((path,i) => {
+      const old = paths[i], d = path.getAttribute('d');
+      if (!old || old === path || !d || old.getAttribute('stroke') !== path.getAttribute('stroke')) return;
+      const prior = old.getAttribute('d');
+      if (!prior || prior === d) return;
+      if (prior.split('L').length === d.split('L').length && CSS.supports('d','path("M0 0")')) {
+        path.animate([{d:'path("'+prior+'")'},{d:'path("'+d+'")'}], timing);
+      } else path.animate([{opacity:.4},{opacity:1}],timing);
+    });
+    desk.querySelectorAll('.ch-cols i').forEach((bar,i) => {
+      const height = bars[i]?.style.height;
+      if (height && bar.style.height && height !== bar.style.height) bar.animate([{height},{height:bar.style.height}],timing);
+    });
+    desk.querySelectorAll('.dgauge').forEach((g,i) => {
+      const old = gauges[i];
+      if (!old || old === g || old.querySelector('.dg-lab')?.textContent !== g.querySelector('.dg-lab')?.textContent) return;
+      const a = old.querySelector('.dg-on'), b = g.querySelector('.dg-on');
+      if (!a || !b) return;
+      g.classList.add('dg-update');
+      if (a.childElementCount !== b.childElementCount) b.animate([{opacity:.5},{opacity:1}],timing);
+    });
+  };
+}
 function renderDesk(){
   if (typeof DK === 'undefined' || !DK) return;
   if (!deskOn()) { if ($('desk')) $('desk').hidden = true; return; }
@@ -189,11 +220,13 @@ function renderDesk(){
   const desk = $('desk'); desk.hidden = !page;
   clearInterval(DK.timer); DK.timer = null;
   if (!page) { dkRescue(); return; }
+  const updateMetrics = desk.dataset.p === v && !matchMedia('(prefers-reduced-motion: reduce)').matches ? dkMetricMotion(desk) : null;
   desk.dataset.p = v; desk.toggleAttribute('data-rx', typeof RX_FN !== 'undefined' && !!RX_FN[v]);
   const L = desk.querySelector('.dk-l'), R = desk.querySelector('.dk-r');
   const fn = {physical: (L, R) => dkMb(L, R, 'Physical recovery', 'Sleep, HRV, resting heart rate, strain and muscles', mbRecovery), mind: (L, R) => dkMb(L, R, 'Mindset & Performance', 'Self-reported · train your mind', mdMind), perf: (L, R) => dkMb(L, R, 'Performance Readiness', 'Physical and mental, side by side', mdPerf), overview: dkRecovery, training: dkTraining, cns: dkCNS, trends: dkTrends, insights: dkInsights, plan: dkPlan, strength: dkStrength, memory: dkMemory, you: dkYou}[v];
   const rxf = typeof RX_FN !== 'undefined' && RX_FN[v];
   try { (rxf || fn)(L, R); } catch (e) { console.warn('Myo desk page', v, e); R.replaceChildren(dkEmptyCard('Something went wrong', 'This page couldn’t be drawn. Try another day or reload.')); }
+  if (updateMetrics) updateMetrics();
 }
 // pages shared with the phone: the same builders, laid out two-wide
 function dkMb(L, R, title, sub, build){

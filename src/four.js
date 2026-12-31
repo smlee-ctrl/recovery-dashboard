@@ -18,6 +18,60 @@ var FL_NAV = {rr: ['overview', 'physical', 'cns', 'trends', 'detail', 'perf', 'l
 const FL_KIDS = {rr: [['overview', 'heart', 'Today'], ['lifts', 'shield', 'Lift readiness', 'lift'], ['physical', 'bed', 'Sleep & strain'], ['perf', 'chart', 'Breakdown'], ['trends', 'calendar', 'History']],
   mt: [['mind', 'pencil', 'Check-in', 'ck'], ['mcards', 'doc', 'Cards', 'cards'], ['mlib', 'bed', 'Exercises'], ['mprep', 'calendar', 'Competition'], ['mjournal', 'chart', 'Journal', 'jr']]};
 var FL_OPEN = {}, FL_LASTV = null;
+// One selection surface for the sidebar. Measure in scroll coordinates so
+// scrolling and accordion reflow never detach it from the selected row.
+function flGlass(nav) {
+  const lens = el('div', 'myo-lens');
+  lens.setAttribute('aria-hidden', 'true');
+  nav.prepend(lens);
+  const side = nav.closest('#dkSide');
+  let frame, last, page;
+  function place() {
+    const compact = document.body.classList.contains('dk-mini');
+    const group = nav.querySelector('.fl-grp.active');
+    const row = group ? (!compact && group.classList.contains('open') && group.querySelector('.fl-kid[aria-current]')) ||
+      group.querySelector('.fl-ghead') : nav.querySelector(':scope > .dk-item[aria-current]');
+    lens.hidden = !row || !row.offsetWidth;
+    if (lens.hidden) { last = null; return; }
+    const start = last && last !== row && lens.getBoundingClientRect();
+    const rect = row.getBoundingClientRect(), box = nav.getBoundingClientRect();
+    Object.assign(lens.style, {left: rect.left-box.left+nav.scrollLeft+'px', top: rect.top-box.top+nav.scrollTop+'px',
+      width: rect.width+'px', height: rect.height+'px'});
+    const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (start && motion) {
+      lens.getAnimations().forEach(a => a.cancel());
+      lens.animate([{transform:'translate('+(start.left-rect.left)+'px,'+(start.top-rect.top)+'px) scaleX('+start.width/rect.width+')'},
+        {transform:'scaleY(1.06)',offset:.72},{transform:'none'}], {duration:230,easing:'cubic-bezier(.2,.8,.25,1)'});
+    }
+    last = row;
+    const desk = document.getElementById('desk');
+    if (motion && desk && !desk.hidden && page && page !== S.view) {
+      desk.animate([{opacity:.65,translate:'0 4px'},{opacity:1,translate:'none'}],{duration:160,easing:'ease-out'});
+    }
+    page = S.view;
+  }
+  function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(place); }
+  const resize = new ResizeObserver(place);
+  resize.observe(nav);
+  nav.querySelectorAll('.fl-kids').forEach(k => resize.observe(k));
+  new MutationObserver(schedule).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current','aria-expanded']});
+  nav.addEventListener('transitionend', e => {
+    if (e.target.classList.contains('fl-kids')) schedule();
+  });
+  const toggle = side.querySelector('.dk-toggle');
+  function syncSize() {
+    const mini = document.body.classList.contains('dk-mini');
+    toggle.setAttribute('aria-label',mini ? 'Expand sidebar' : 'Collapse sidebar');
+    toggle.setAttribute('aria-expanded',String(!mini));
+    toggle.title = toggle.getAttribute('aria-label');
+    lens.getAnimations().forEach(a => a.cancel());
+    last = null;
+    place();
+  }
+  toggle.addEventListener('click',syncSize);
+  syncSize();
+  schedule();
+}
 function flSide(nav, item, head, clock, hist){
   const grp = (id, v, icon, label) => {
     const w = hx('div', 'fl-grp'); w.dataset.grp = id;
@@ -33,6 +87,7 @@ function flSide(nav, item, head, clock, hist){
   };
   nav.append(head('Myo'), grp('rr', 'overview', 'rx:heart', 'Neurological Recovery'), grp('mt', 'mind', 'rx:bed', 'Mental Performance'),
     item('coach', 'rx:mail', 'AI Coach', 'co'), item('wlog', 'dumbbell', 'Workout Log', 'wl'), el('hr', 'rx-shr'), head('Coach history', clock), hist);
+  flGlass(nav);
 }
 function flSideSync(){
   const v = S.view, moved = v !== FL_LASTV; FL_LASTV = v;
@@ -41,6 +96,7 @@ function flSideSync(){
     if (moved && inside) FL_OPEN[id] = true;   // arriving in a group opens it
     const open = FL_OPEN[id] == null ? inside : FL_OPEN[id];
     w.classList.toggle('open', open); w.classList.toggle('active', inside);
+    w.querySelector('.fl-kids').inert = !open;
     w.querySelector('.fl-ghead').setAttribute('aria-expanded', String(open));
     w.querySelectorAll('.fl-kid').forEach(k => { k.tabIndex = open ? 0 : -1; const cur = k.dataset.dk === v || (k.dataset.dk === 'overview' && ['cns', 'detail'].includes(v)) || (k.dataset.dk === 'mjournal' && v === 'minsights'); if (cur) k.setAttribute('aria-current', 'page'); else k.removeAttribute('aria-current'); });
   });
