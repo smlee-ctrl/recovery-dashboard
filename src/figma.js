@@ -18,9 +18,7 @@
     coachDraft: '',
     loading: true,
     ring: 'readiness',
-    slide: false
   };
-  const DRILL = new Set(['readiness', 'readiness-detail', 'sleep', 'sleep-detail', 'heart', 'body', 'clarity', 'mind-clarity', 'lift-readiness', 'weekly', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight', 'mind-train-course']);
   const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const PREF_KEY = 'myo.figma.prefs.v1';
   const BODY_KEY = 'myo.bodycheck.v1';
@@ -217,6 +215,7 @@
     blur.setAttribute('stdDeviation', String(ringBlur(size)));
     filt.append(blur);
     defs.append(filt);
+    wrap.dataset.fraction = frac;
     const maskPath = ringMaskPath(size, frac);
     if (maskPath) {
       const mask = document.createElementNS(ns, 'mask');
@@ -279,7 +278,6 @@
   function go(page) {
     document.querySelectorAll('.mg-layer').forEach((n) => n.remove());
     document.body.classList.remove('mg-open');
-    FG.slide = DRILL.has(page) && !reduceMotion();
     FG.page = page;
     const map = {
       overview: 'overview', weekly: 'overview', readiness: 'detail', 'readiness-detail': 'detail', sleep: 'detail', 'sleep-detail': 'detail', heart: 'detail', body: 'overview',
@@ -350,10 +348,67 @@
     }
     return wrap;
   }
-  function tabs() {
-    const nav = el('nav', 'fg-tabs');
-    nav.setAttribute('aria-label', 'Dashboard views');
-    const bar = el('div', 'fg-tabbar');
+  function bindTabs(bar) {
+    const buttons = [...bar.querySelectorAll('.fg-tab')];
+    const lens = el('div','myo-lens');
+    lens.setAttribute('aria-hidden','true');
+    bar.prepend(lens);
+    let drag, blockClick = false;
+    function point(button) {
+      lens.hidden = !button;
+      if (button) lens.style.transform = 'translateX(' + buttons.indexOf(button)*100 + '%)';
+    }
+    function reset() {
+      drag = null;
+      bar.classList.remove('tracking');
+      point(bar.querySelector('[aria-current]'));
+    }
+    bar.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      blockClick = false;
+      drag = {id:e.pointerId,x:e.clientX};
+    });
+    bar.addEventListener('pointermove', e => {
+      if (!drag || drag.id !== e.pointerId) return;
+      if (!drag.active && Math.abs(e.clientX-drag.x) < 7) return;
+      if (!drag.active) {
+        drag.active = true;
+        bar.setPointerCapture(e.pointerId);
+        bar.classList.add('tracking');
+      }
+      const target = document.elementFromPoint(e.clientX,e.clientY)?.closest('.fg-tab');
+      drag.target = buttons.includes(target) ? target : null;
+      point(drag.target || bar.querySelector('[aria-current]'));
+    });
+    bar.addEventListener('pointerup', e => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const {active,target} = drag;
+      drag = null;
+      bar.classList.remove('tracking');
+      if (active) {
+        blockClick = true;
+        if (target && !target.hasAttribute('aria-current')) {
+          if (bar.contains(document.activeElement)) document.activeElement.blur();
+          target.click();
+        }
+        else reset();
+      }
+    });
+    bar.addEventListener('click', e => {
+      if (blockClick && e.detail) { e.stopPropagation(); blockClick = false; }
+    },true);
+    bar.addEventListener('pointercancel',reset);
+    bar.addEventListener('lostpointercapture', e => { if (e.target === bar && drag?.active) reset(); });
+    bar.addEventListener('keydown', e => {
+      const i = buttons.indexOf(e.target);
+      if (i < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+      e.preventDefault();
+      buttons[e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length-1 :
+        (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length].focus();
+    });
+    reset();
+  }
+  function tabs(existing) {
     const items = [
       ['overview', 'Recovery', 'assets/figma/icon-home.svg'],
       ['training', 'Workouts', 'assets/figma/icon-calendar.svg'],
@@ -362,17 +417,31 @@
     const current = ['training', 'plan', 'session-run', 'session-run-live', 'session-strength', 'session-weight', 'lift-readiness'].includes(FG.page)
       ? 'training'
       : ['mind', 'mind-clarity', 'mind-cards', 'mind-train', 'mind-prepare', 'mind-journal', 'mind-insights', 'checkin', 'clarity'].includes(FG.page) ? 'mind' : 'overview';
-    items.forEach(([id, label, src]) => {
+    const active = ['you', 'settings', 'account', 'notifications', 'units', 'support', 'mydata', 'streak', 'devices', 'calendar', 'sheets', 'coach'].includes(FG.page)
+      ? -1 : items.findIndex(([id]) => id === current);
+    if (existing) {
+      const lens = existing.querySelector('.myo-lens');
+      existing.querySelectorAll('.fg-tab').forEach((button,i) => {
+        if (i === active) button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      });
+      lens.hidden = active < 0;
+      lens.style.transform = 'translateX(' + active*100 + '%)';
+      return existing;
+    }
+    const nav = el('nav', 'fg-tabs');
+    nav.setAttribute('aria-label', 'Dashboard views');
+    const bar = el('div', 'fg-tabbar');
+    items.forEach(([id, label, src],i) => {
       const b = el('button', 'fg-tab');
       b.type = 'button';
-      const img = el('img'); img.src = src; img.alt = '';
+      const img = el('img'); img.src = src; img.alt = ''; img.draggable = false;
       b.append(img, el('span', null, label));
-      if (current === id && !['you', 'settings', 'account', 'notifications', 'units', 'support', 'mydata', 'streak', 'devices', 'calendar', 'sheets', 'coach'].includes(FG.page)) {
-        b.setAttribute('aria-current', 'page');
-      }
+      if (i === active) b.setAttribute('aria-current', 'page');
       b.onclick = () => go(id);
       bar.append(b);
     });
+    bindTabs(bar);
     const av = el('button', 'fg-avatar');
     av.type = 'button';
     av.setAttribute('aria-label', 'Coach');
@@ -779,7 +848,7 @@
     root.append(prog);
     if (FG.checkStep === 5) {
       root.append(mascotSay('That’s today’s check-in. I’ll use it with your recovery data.'));
-      root.append(el('h2', 'fg-title', 'Check-in saved'));
+      root.append(el('h2', 'fg-title fg-confirmed', 'Check-in saved'));
       const sum = card();
       [['Sleep', FG.check.sleep], ['Rested', FG.check.rested], ['Soreness', FG.check.sore], ['Energy', FG.check.energy], ['Motivation', FG.check.motivation], ['Confidence', FG.check.confidence], ['Focus', FG.check.focus], ['Stress', FG.check.stress], ['Mental tiredness', FG.check.fatigue]].forEach(([k, v]) => {
         sum.append(kv(k, v ? v + ' of 5' : '—'));
@@ -1372,7 +1441,13 @@
     row.style.gridTemplateColumns = '1fr auto';
     const tx = el('div'); tx.append(el('b', null, label), el('span', null, sub || ''));
     const t = el('button', 'fg-toggle'); t.type = 'button'; t.setAttribute('role', 'switch'); t.setAttribute('aria-checked', String(on)); t.append(el('i'));
-    t.onclick = () => { const n = prefs(); n[key] = !on; savePrefs(n); render(); };
+    t.setAttribute('aria-label',label);
+    t.onclick = () => {
+      const n = prefs();
+      n[key] = t.getAttribute('aria-checked') !== 'true';
+      savePrefs(n);
+      t.setAttribute('aria-checked',String(n[key]));
+    };
     row.append(tx, t);
     return row;
   }
@@ -1411,13 +1486,50 @@
     else A().setView(page === 'mind' ? 'mind' : 'you');
   }
 
+  function animateMetrics(shell, old) {
+    const timing = {duration:300,easing:'cubic-bezier(.22,.7,.25,1)'};
+    const previous = old?.querySelectorAll('.fg-ring');
+    shell.querySelectorAll('.fg-ring').forEach((ring,i) => {
+      const mask = ring.querySelector('mask path');
+      const end = Number(ring.dataset.fraction);
+      const from = Number(previous?.[i]?.dataset.fraction || 0);
+      if (!mask || from === end || !Number.isFinite(end)) return;
+      const size = Number(ring.querySelector('svg').getAttribute('width'));
+      const start = performance.now();
+      function draw(now) {
+        if (!ring.isConnected) return;
+        const t = reduceMotion() ? 1 : Math.min(1, Math.max(0,(now-start)/320));
+        mask.setAttribute('d',ringMaskPath(size,end+(from-end)*(1-t)**3) || 'M0 0');
+        if (t < 1) requestAnimationFrame(draw);
+      }
+      draw(start);
+    });
+    const bars = old?.querySelectorAll('.fg-bars i');
+    shell.querySelectorAll('.fg-bars i').forEach((bar,i) => {
+      const before = bars?.[i]?.style.height || '0px';
+      if (before !== bar.style.height) bar.animate([{height:before},{height:bar.style.height}],timing);
+    });
+    const paths = old?.querySelectorAll('.fg-chart path');
+    shell.querySelectorAll('.fg-chart path').forEach((path,i) => {
+      const before = paths?.[i]?.getAttribute('d'), after = path.getAttribute('d');
+      if (!after || before === after) return;
+      if (before && before.split('L').length === after.split('L').length && CSS.supports('d','path("M0 0")')) {
+        path.animate([{d:'path("'+before+'")'},{d:'path("'+after+'")'}],timing);
+      } else path.animate([{opacity:0},{opacity:1}],timing);
+    });
+  }
+
   function render() {
     if (!document.body.classList.contains('fg-on')) return;
     const host = $('fgRoot');
     if (!host) return;
-    host.replaceChildren();
+    const nav = host.querySelector('.fg-tabs');
+    const old = host.querySelector('.fg-shell');
+    const changed = old && old.dataset.page !== FG.page;
+    host.querySelector('.fg-sky')?.remove();
     const sky = el('div', 'fg-sky');
     const shell = el('div', 'fg-shell');
+    shell.dataset.page = FG.page;
     if (FG.loading && !A().BYDATE) {
       shell.append(el('div', 'fg-skel'), el('p', 'fg-muted', 'Loading this day'));
     } else {
@@ -1594,13 +1706,19 @@
       };
       const fn = screens[page] || screenOverview;
       shell.append(fn());
-      if (FG.slide) shell.classList.add('fg-push');
-      FG.slide = false;
+
     }
     const hideTabs = FG.page === 'checkin' || FG.page === 'session-weight' || ['signin', 'signup', 'sign-link', 'sign-error'].includes(FG.page);
     document.body.classList.toggle('fg-checkin', hideTabs);
-    host.append(sky, shell);
-    if (!hideTabs) host.append(tabs());
+    old?.remove();
+    host.prepend(sky, shell);
+    if (hideTabs) nav?.remove();
+    else if (nav) tabs(nav);
+    else host.append(tabs());
+    if (!reduceMotion()) {
+      if (changed) shell.animate([{opacity:.6,translate:'0 4px'},{opacity:1,translate:'none'}],{duration:160,easing:'ease-out'});
+      animateMetrics(shell, changed ? null : old);
+    }
   }
 
   function syncFromApp() {

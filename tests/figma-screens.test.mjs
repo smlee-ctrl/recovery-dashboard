@@ -67,7 +67,8 @@ test('phone check-in has five steps, a mascot, and a done summary', () => {
   assert.match(js, /Check-in saved/);
   assert.match(js, /fg-mascot/);
   assert.match(js, /Your sleep/);
-  assert.match(css, /fg-push 300ms ease-out/);
+  assert.match(js, /if \(changed\) shell\.animate.*translate:'0 4px'.*duration:160/);
+  assert.match(js, /if \(!reduceMotion\(\)\) \{\s+if \(changed\)/);
   assert.match(css, /prefers-reduced-motion: reduce/);
 });
 
