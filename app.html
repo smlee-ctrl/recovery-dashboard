@@ -12,13 +12,17 @@
 <style>[hidden]{display:none!important}body{margin:0}</style>
 <title>Myo — recovery coach for training, sleep and readiness</title>
 <meta name="description" content="Myo reads your WHOOP and Apple Health data to show how hard you can train today, what is holding you back, and how to recover.">
-<link rel="canonical" href="https://recovery-dashboard-update.vercel.app/">
+<link rel="canonical" href="https://www.myohealth.live/app">
 <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Myo — recovery coach">
-<meta property="og:description" content="How hard can you train today, and what's holding you back.">
-<meta property="og:url" content="https://recovery-dashboard-update.vercel.app/">
-<meta property="og:image" content="https://recovery-dashboard-update.vercel.app/assets/icons/icon-512.png">
+<meta property="og:description" content="How hard can you train today, and what's holding you back?">
+<meta property="og:url" content="https://www.myohealth.live/app">
+<meta property="og:image" content="https://www.myohealth.live/assets/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Myo app icon">
+<meta name="twitter:image" content="https://www.myohealth.live/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="src/figma.css">
@@ -3713,9 +3717,19 @@ body #coach.cx-on .cx-tool:focus-within{outline:2px solid color-mix(in srgb,var(
 .cnsx-choice,.cnsx-options{background:var(--surface);color:var(--fg);border:.5px solid var(--border);font:500 13px/18px var(--sans)}
 .cnsx-choice{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 14px;border-radius:24px;cursor:pointer}
 .cnsx-choice::before{content:"";width:13px;height:10px;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;border-block:1px solid;box-sizing:border-box}
-.cnsx-options{position:absolute;top:calc(100% + 6px);left:0;width:min(224px,75vw);padding:4px;border-radius:16px;box-shadow:0 8px 24px #18241b1a;max-height:min(332px,44dvh);overflow:auto;overscroll-behavior:contain}
+.cnsx-options{position:absolute;top:calc(100% + 6px);left:0;width:min(224px,75vw);padding:4px;border-radius:16px;box-shadow:0 8px 24px #18241b1a;max-height:min(332px,44svh);overflow:auto;overscroll-behavior:contain}
 .cnsx-options [role=option]{padding:10px 12px;border-radius:12px;cursor:pointer}
 .cnsx-options [aria-selected=true]{background:var(--surface-2);font-weight:600}
+.cnsx-options [aria-selected=true]::after{content:"";float:right;width:5px;height:10px;margin:2px 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cnsx-choice[aria-expanded=true]{background:var(--surface-2);border-color:var(--primary-ink)}
+.cnsx-choice,.cnsx-sigb,.cnsx-chip,.cnsx-lgtab{white-space:nowrap}
+.cnsx :is(button,[role=button]):focus-visible{outline:2px solid var(--primary-ink);outline-offset:-2px}
+.cnsx .cnsx-legend:not(.is-body){flex-wrap:wrap;overflow:visible;mask-image:none;padding-inline:4px}
+.cnsx .cnsx-lgtabs,.cnsx .cnsx-sig{flex-wrap:wrap;overflow:visible;border-radius:20px}
+.cnsx .cnsx-options{overflow-x:hidden;box-shadow:0 8px 24px color-mix(in srgb,var(--primary-ink) 14%,transparent)}
+:where(code,pre,kbd,samp){font-variant-numeric:slashed-zero}
+blockquote{hanging-punctuation:first last}
+@media(prefers-reduced-motion:reduce){.cnsx .cnsx-sigb,.cnsx .cnsx-chip,.cnsx .cnsx-tip{transition:none}}
 .cnsx-options [role=option]:hover{background:color-mix(in srgb,var(--fg) 7%,var(--surface))}
 .cnsx-choice:focus-visible,.cnsx-options [role=option]:focus-visible{outline:2px solid var(--primary-ink);outline-offset:-2px}
 .cnsx-tag.on i{background:var(--cx-acc);border:1px solid var(--surface);box-shadow:none}
