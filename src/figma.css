@@ -666,3 +666,32 @@ dialog.mind-sheet {position:fixed;inset:auto 0 0;margin:0 auto;border:0;padding:
   .mind-view.fg-cardscreen > .fg-card {grid-column:2;grid-row:3;align-self:start}
   .mind-view .mdeck {margin:0}
 }
+
+body:has(.feedback-modal[open]) {overflow:hidden}
+dialog.feedback-modal {
+  position:fixed;inset:0;margin:auto;width:min(520px,94vw);max-width:none;max-height:94dvh;
+  padding:0;border:0;border-radius:24px;color:#242522;font:400 16px/24px var(--fg-sans);
+  background:linear-gradient(#d6e8ee,#edf1e8 32%,#faf9f5 68%);
+  box-shadow:0 16px 64px #19221626;
+}
+.feedback-modal::backdrop {background:#20261e5c;backdrop-filter:blur(8px)}
+.feedback-modal form {display:flex;flex-direction:column;padding:20px 28px 28px;box-sizing:border-box}
+.feedback-modal header {display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.feedback-modal h2 {margin:0;font:600 22px/28px var(--fg-sans)}
+.feedback-modal button {cursor:pointer;border:0;display:grid;place-items:center;border-radius:12px;height:48px;background:#5f7553;color:white;font:600 14px/20px var(--fg-sans)}
+.feedback-modal header button {width:40px;height:40px;border-radius:50%;background:white;color:#242522;padding:0}
+.feedback-modal button:disabled {cursor:default}
+.feedback-modal button:enabled:hover {filter:brightness(.94)}
+.feedback-modal textarea {box-sizing:border-box;width:100%;min-height:128px;height:208px;flex:1 0 auto;resize:none;padding:16px;margin:12px 0 6px;border:1px solid #d8ded6;border-radius:12px;background:white;color:#242522;font:inherit}
+.feedback-modal textarea::placeholder {color:#70756e}
+.feedback-modal form>div {display:flex;justify-content:space-between;gap:12px;color:#505b4e;font:500 12px/18px var(--fg-sans);margin-bottom:16px}
+.feedback-count {white-space:nowrap}
+.feedback-modal :focus-visible {outline:2px solid #48613d;outline-offset:2px}
+@media(max-width:640px){
+  dialog.feedback-modal {width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .feedback-modal form {min-height:100%;padding:calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
+  .feedback-modal header {display:grid;grid-template-columns:40px 1fr 40px;margin-bottom:32px}
+  .feedback-modal header button {grid-area:1/1;background:transparent}
+  .feedback-modal h2 {grid-area:1/2;text-align:center;font-size:17px}
+  .feedback-modal form>div {margin-bottom:clamp(16px,9vh,100px)}
+}

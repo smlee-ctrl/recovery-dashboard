@@ -127,7 +127,10 @@ function deskShell(){
   const mem = dkBtn('dk-item', null, () => setView('memory')); mem.dataset.dk = 'memory'; mem.append(dkSico('memory'), hx('span', null, 'Coach’s memory'));
   nav.append(ask, mem);
   const prof = dkBtn('dk-prof', null, () => setView('you')); prof.id = 'dkProf'; prof.dataset.dk = 'you';
-  side.append(nav, el('div', 'dk-sp'), el('hr', 'dk-hr'), prof);
+  const feedback = dkBtn('dk-item feedback-open', null, () => window.openFeedback(), 'Feedback');
+  feedback.title = 'Feedback';
+  feedback.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8M8 13h5"/></svg><span>Feedback</span>';
+  side.append(nav, el('div', 'dk-sp'), feedback, el('hr', 'dk-hr'), prof);
   document.querySelector('.gw-stage').prepend(side);
   const desk = el('div', 'dk-page'); desk.id = 'desk'; desk.hidden = true;
   desk.append(hx('div', 'dk-bar', hx('div', 'dk-btitle', hx('h1', null, ''), el('span', 'dk-bdiv'), hx('p', null, '')), hx('div', 'dk-bact')), hx('div', 'dk-grid', hx('div', 'dk-l'), hx('div', 'dk-r')));
