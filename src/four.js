@@ -343,6 +343,11 @@ function mcSummary(){
 }
 function flCards(L, R){
   rxBar('Mental Performance', '', RX_MT, 'mcards', 'Mental Performance sections');
+  if (window.MindScreens) {
+    dkLeft(L);
+    R.replaceChildren(window.MindScreens.mcards(true));
+    return;
+  }
   rxPage(L, R, 'rx-cards', [rxSection('Motivation cards', 'One idea from sports psychology, how it applies to lifting, and something to try. Swipe, or use the arrow keys.'), ...mcDeck(), mcSummary()]);
 }
 

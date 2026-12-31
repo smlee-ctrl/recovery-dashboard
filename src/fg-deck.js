@@ -66,7 +66,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Survives re-renders: entrance, shuffled order, layout, and a card to keep flipped.
-  const mem = { sig: null, order: {}, keepFlip: null, focusAct: null, layout: 'row' };
+  const mem = { sig: null, order: {}, keepFlip: null, focusAct: null, layout: 'fan' };
   let active = null;   // the deck on screen, for shake
 
   // ---------- shake to shuffle ----------
@@ -246,7 +246,12 @@ function mount(opts) {
       // Full card, tall enough to read, short enough that Shuffle stays above the tab bar.
       const room = Math.max(260, window.innerHeight - 520);
       chh = Math.round(Math.min(cw * 1.28, room));
-      const liveFan = w < 420 ? 188 : Math.round(Math.max(156, Math.min(280, w * 0.52)));
+      // Keep the focused card readable on short phones and wide screens.
+      if (layout === 'fan') {
+        cw = Math.round(Math.min(296, w * .64));
+        chh = Math.round(cw * 1.42);
+      }
+      const liveFan = cw;
       fanFit = Math.min(1, liveFan / cw);
       root.style.setProperty('--cw', cw + 'px');
       root.style.setProperty('--ch', chh + 'px');
@@ -257,7 +262,7 @@ function mount(opts) {
       root.style.setProperty('--fan-top', fanTop + 'px');
       const sc = n >= 7 ? FAN[0].scale : slot(-Math.floor(n / 2)).scale, rad = 21 * Math.PI / 180;
       const lowest = visH / 2 + 7.3 * 16 * hm * fanFit + (visH * sc / 2) * Math.cos(rad) + (visW * sc / 2) * Math.sin(rad);
-      const fanH = Math.round(fanTop + Math.max(visH + 16, lowest) + 12);
+      const fanH = Math.ceil(10 + Math.max(visH + 16, lowest) + 24);
       const morphing = root.classList.contains('is-morph');
       root.style.setProperty('--stage-h', (morphing ? Math.max(rowH, fanH) : layout === 'row' ? rowH : fanH) + 'px');
     }

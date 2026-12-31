@@ -109,7 +109,10 @@ body.mg-open{overflow:hidden}
 .mg-xdesc{font:400 14px/21px "Manrope",sans-serif;color:var(--mg-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:42px}
 
 @media (min-width:1100px){
-  .mg-layer{display:none !important}
+  .mg-lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:1260px;gap:32px 8px}
+  .mg-lib :is(.mg-ltop,.mg-lhero){grid-column:1/-1}
+  .mg-lib .mg-lhero{width:393px;justify-self:center}
+  .mg-xgroup{min-width:0}
 }
 @media (min-width:900px) and (max-width:1099px){
   .mg-lib{max-width:1120px;padding-top:24px}

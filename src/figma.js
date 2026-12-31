@@ -904,37 +904,56 @@
     top.append(el('h1', 'fg-hello', 'Mindset'), iconBtn('You: account and settings', 'assets/figma/icon-user.svg', () => go('you')));
     root.append(top, mindTabs(tab));
   }
-  function screenMindCards() {
-    const root = el('div', 'fg-cardscreen');
-    mindHead(root, 'mind-cards');
-    root.append(el('h2', 'fg-title', 'Motivation cards'), el('p', 'fg-muted', 'One idea for today’s session.'));
-    const tools = el('div', 'fg-cardtools');
-    const filters = el('div', 'fg-segctl');
-    filters.setAttribute('role', 'group');
-    filters.setAttribute('aria-label', 'Show cards');
-    [['all', 'All cards'], ['saved', 'Saved'], ['done', 'Done']].forEach(([id, label]) => {
-      const b = el('button', null, label);
-      b.type = 'button';
-      b.setAttribute('aria-pressed', String(FG.cardFilter === id));
-      b.onclick = () => { FG.cardFilter = id; render(); };
-      filters.append(b);
-    });
-    const sort = el('button', 'fg-btn secondary', FG.cardSort === 'today' ? 'Today first' : 'Saved first');
-    sort.type = 'button';
-    sort.onclick = () => { FG.cardSort = FG.cardSort === 'today' ? 'saved' : 'today'; render(); };
-    tools.append(filters, sort);
-    root.append(tools);
+  function screenMindCards(desktop = false) {
+    const root = el('div', 'fg-cardscreen mind-view');
+    if (!desktop) mindHead(root, 'mind-cards');
+    const refresh = () => desktop ? A().renderAll() : render();
+    const heading = el('div');
+    heading.append(el('h2', 'fg-title', 'Motivation cards'), el('p', 'fg-muted', 'One idea for today’s session.'));
+    const choices = [['all','All cards'], ...A().MC_CATS, ['saved','Saved'], ['done','Done']];
+    const sort = el('button', 'mind-sort', choices.find(([key]) => key === FG.cardFilter)?.[1] || 'All cards');
+    sort.setAttribute('aria-haspopup','dialog');
+    sort.setAttribute('aria-label','Sort cards by ' + sort.textContent);
+    sort.onclick = () => {
+      const dialog = el('dialog','mind-sheet');
+      dialog.setAttribute('aria-label','Sort cards by');
+      const close = el('button',null,'Close');
+      close.onclick = () => dialog.close();
+      const bar = el('div','fg-row');
+      bar.append(el('h2','fg-h','Sort cards by'),close);
+      dialog.append(bar);
+      for (const [key,label] of choices) {
+        const option = el('button','mind-choice',label);
+        option.setAttribute('aria-pressed',String(key === FG.cardFilter));
+        option.onclick = () => {
+          FG.cardFilter = key;
+          A().MCS.i = 0;
+          dialog.close();
+          refresh();
+          document.querySelector('.mind-sort')?.focus({preventScroll:true});
+        };
+        dialog.append(option);
+      }
+      dialog.onclick = e => { if (e.target === dialog) {
+        const r = dialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+      }};
+      dialog.onclose = () => dialog.remove();
+      document.body.append(dialog);
+      dialog.showModal();
+    };
+    root.append(heading,sort);
     const host = el('div', 'fg-deckhost');
     root.append(host);
     const MCS = A().MCS || { fav: [], book: [], done: {}, i: 0 };
     const MC = A().MC || [];
-    let list = MC.slice();
+    let list = A().MC_CATS.some(([key]) => key === FG.cardFilter) ? MC.filter(c => c.cat === FG.cardFilter) : MC.slice();
     if (FG.cardFilter === 'saved') list = list.filter((c) => (MCS.fav || []).includes(c.id));
     if (FG.cardFilter === 'done') list = list.filter((c) => ((MCS.done || {})[c.id] || []).length);
     if (FG.cardSort === 'saved') list = list.slice().sort((a, b) => Number((MCS.fav || []).includes(b.id)) - Number((MCS.fav || []).includes(a.id)));
     const savedN = (MCS.fav || []).length;
     const bookN = (MCS.book || []).length;
-    const doneN = Object.values(MCS.done || {}).reduce((n, arr) => n + (arr && arr.length ? 1 : 0), 0);
+    const doneN = Object.values(MCS.done || {}).reduce((n, arr) => n + (arr?.length || 0), 0);
     queueMicrotask(() => {
       if (!host.isConnected || !window.MyoDeck) return;
       if (!list.length) { host.append(el('p', 'fg-muted', 'No cards in this filter yet.')); return; }
@@ -945,30 +964,47 @@
         today: A().TODAY,
         save: () => A().mcSave && A().mcSave(),
         toggle: (arr, id) => A().mcToggle && A().mcToggle(arr, id),
-        rerender: () => render(),
+        rerender: refresh,
         art: (id) => 'assets/myo/deck/' + id + '.webp',
         key: FG.cardFilter + ':' + FG.cardSort
       });
       if (deck) host.append(deck);
     });
     const practice = card(el('h2', 'fg-h', 'Your practice'), el('p', 'fg-meta', 'Saved on this device'));
-    practice.append(kv('Saved cards', String(savedN)), kv('Bookmarked exercises', String(bookN)), kv('Cards marked done', String(doneN)));
+    practice.append(kv('Saved cards', String(savedN)), kv('Bookmarked exercises', String(bookN)), kv('Exercises completed', String(doneN)));
     root.append(practice);
     return root;
   }
-  function screenMindTrain() {
-    const root = el('div');
-    mindHead(root, 'mind-train');
-    root.append(el('h2', 'fg-title', 'Mental training'));
-    if (window.MyoGuide && typeof window.MyoGuide.startCard === 'function') {
-      const cardEl = window.MyoGuide.startCard();
-      if (cardEl) root.append(cardEl);
+  function screenMindTrain(desktop = false) {
+    const root = el('div','mind-view mind-training');
+    if (!desktop) mindHead(root,'mind-train');
+    const intro = el('div','mind-intro');
+    const logs = A().mdRows('mental_exercise_log').filter(x => x.date <= day() && x.date >= A().addDays(day(),-6));
+    intro.append(weekStrip(), el('h2','fg-title','Mental training'),
+      el('p','fg-muted','Short guided exercises in imagery, self-talk, attention, arousal control, goals and confidence. These train performance skills and aren’t medical treatment.'),
+      el('p','fg-meta', logs.length + ' completed in the last 7 days.'));
+    root.append(intro);
+    const guide = el('div','mind-guide');
+    const start = window.MyoGuide.startCard();
+    if (start) guide.append(start);
+    guide.append(btn('Browse exercises','secondary block',() => window.MyoGuide.library()));
+    root.append(guide);
+    for (const [key,name] of A().MD_CATS) {
+      const group = el('section','mind-group');
+      group.append(el('h3','fg-h',name));
+      for (const x of A().MD_EX.filter(x => x.cat === key)) {
+        const row = el('button','mind-ex');
+        const copy = el('span');
+        copy.append(el('b', null,x.name),el('span','fg-meta',x.goal));
+        row.append(copy,el('span','fg-chip',x.mins + ' min'));
+        row.onclick = () => window.MyoGuide.course(x.id);
+        group.append(row);
+      }
+      root.append(group);
     }
-    const open = btn('Browse exercises', 'secondary block', () => window.MyoGuide && window.MyoGuide.library());
-    root.append(open);
-    root.append(el('p', 'fg-meta', 'Short courses with Myo. Pick a length, then play the next session.'));
     return root;
   }
+  window.MindScreens = {mlib:screenMindTrain, mcards:screenMindCards};
   function screenMindSimple(tab, title, body) {
     const root = el('div');
     mindHead(root, tab);

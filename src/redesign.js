@@ -387,6 +387,11 @@ function rxComp(L, R){
 function rxLib(L, R){
   const d = S.sel; MD.tab = 'library';
   rxBar('Mental Performance', '', RX_MT, 'mlib', 'Mental Performance sections');
+  if (window.MindScreens && !MD.ex) {
+    dkLeft(L);
+    R.replaceChildren(window.MindScreens.mlib(true));
+    return;
+  }
   const log = mdRows('mental_exercise_log'), cur = MD.ex ? MD_EX.find(x => x.id === MD.ex) : null;
   const cat = cur ? cur.cat : RX.cat || MD_CATS[0][0];
   const cats = rxCard('rx-cats', hx('h2', 'rx-title', 'Categories'), ...MD_CATS.map(([k, name]) => { const b = hx('button', 'rx-cat', hx('b', null, name), hx('span', null, nOf(MD_EX.filter(e => e.cat === k).length, 'exercise')));
