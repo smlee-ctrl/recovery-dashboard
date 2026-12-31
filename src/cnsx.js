@@ -72,8 +72,7 @@ const CNSX_ICONS = {plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12
 function cnsxBuild(){
   const D = CNSX_SHAPES, NS = 'http://www.w3.org/2000/svg';
   const root = hx('section', 'cnsx'); root.setAttribute('aria-label', 'Central nervous system explorer');
-  const head = hx('div', 'cnsx-head', hx('div', null, hx('p', 'cnsx-kick', 'Nervous system'), hx('h2', 'cnsx-title', 'Explore your nervous system')),
-    hx('div', 'cnsx-score', hx('span', null, 'CNS readiness'), hx('b', null, '—')));
+  const head = hx('div', 'cnsx-head', hx('div', null, hx('p', 'cnsx-kick', 'Nervous system'), hx('h2', 'cnsx-title', 'Explore your nervous system')));
   const stage = hx('div', 'cnsx-stage'); stage.tabIndex = 0;
   stage.setAttribute('role', 'group'); stage.setAttribute('aria-roledescription', 'zoomable anatomy');
   stage.setAttribute('aria-label', 'Brain and spinal cord, left side view. Plus and minus zoom, arrow keys pan, 0 resets, Escape clears the selection. Tab to reach each region.');
@@ -334,18 +333,6 @@ function cnsxSelect(id, reveal){
   if (on && reveal) cnsxReveal(on);
   cnsxCard(); cnsxTags();
 }
-// replay one signal along the selected structure's pathway: motor out to the muscle, sensory back in, or autonomic
-function cnsxFire(id){
-  if (!CNSX.v3) return;
-  const sg = CNSX.sig, auto = id === 'vagus' || id === 'sympathetic';
-  const kind = auto ? 'auto' : sg.motor ? 'motor' : sg.sensory ? 'sensory' : sg.auto ? 'auto' : 'motor';
-  if (!sg[kind]) { sg[kind] = true; CNSX.v3.setSignal(kind, true); cnsxSigUI(); }
-  CNSX.v3.fire(kind, nsbPath(id || 'calves', kind));
-}
-function cnsxSigUI(){
-  const bar = CNSX.sigBar; if (!bar) return;
-  bar.querySelectorAll('[data-sig]').forEach(b => b.setAttribute('aria-pressed', String(!!CNSX.sig[b.dataset.sig])));
-}
 function cnsxTone(v){ return v == null ? 'n' : v >= 67 ? 'g' : v >= 34 ? 'a' : 'r'; }
 function cnsxCard(){
   CNSX.syncPicker();
@@ -353,10 +340,8 @@ function cnsxCard(){
   c.classList.remove('cnsx-swap'); void c.offsetWidth; c.classList.add('cnsx-swap');
   c.hidden = !id && c.parentElement === CNSX.stage;   // over the picture only while a region is open; under it on phones
   if (!id) {
-    const C = NSX.ctx || nsCtx(), v = C.sc.overview;
-    c.replaceChildren(hx('p', 'cnsx-ck', 'Overview'), hx('h3', null, CNSX.v3 ? 'Brain, spinal cord and nerves' : 'Brain and spinal cord'),
-      hx('p', 'cnsx-role', CNSX.v3 ? 'Pick a brain region, a part of the cord, a nerve or a muscle to see how they connect. Motor signals travel out to the muscles, sensory signals travel back.' : 'Hover or tap a region to see what it does and, where Myo has a reading, how it looks today.'),
-      hx('div', 'cnsx-stat t-' + cnsxTone(v), hx('b', null, v == null ? '—' : Math.round(v) + ''), hx('div', null, hx('span', null, 'CNS readiness'), hx('small', null, v == null ? 'Needs that morning’s HRV and sleep' : 'Estimate from HRV, sleep and stress'))));
+    c.replaceChildren(hx('h3', null, CNSX.v3 ? 'Brain, spinal cord and nerves' : 'Brain and spinal cord'),
+      hx('p', 'cnsx-role', 'Choose a region to explore its role and connections.'));
     cnsxInset(); return;
   }
   const R = CNSX_REG[id], d = cnsxData(id);
@@ -365,12 +350,10 @@ function cnsxCard(){
   const stat = !d ? hx('p', 'cnsx-none', 'Myo has no reading for this part. Wearables can’t measure it directly.')
     : d.list ? hx('div', 'cnsx-mlist', ...d.list.map(([m, v]) => { const b = hx('button', 'cnsx-mrow t-' + cnsxTone(v), hx('span', null, CNSX_REG[m].short), hx('b', null, v == null ? '—' : Math.round(v) + '%')); b.type = 'button'; b.onclick = () => cnsxSelect(m, true); return b; }), hx('small', null, d.from))
     : hx('div', 'cnsx-stat t-' + cnsxTone(d.v), hx('b', null, d.v == null ? '—' : Math.round(d.v) + ''), hx('div', null, hx('span', null, d.label), hx('small', null, d.from)));
-  let replay = null;
-  if (CNSX.v3) { replay = hx('button', 'cnsx-replay', cnsxIcon(CNSX_ICONS.replay), 'Replay the signal'); replay.type = 'button'; replay.onclick = () => cnsxFire(id); }
   c.replaceChildren(...[hx('div', 'cnsx-ctop', hx('p', 'cnsx-ck', R.group.replaceAll(' · ', ', ')), close), hx('h3', null, R.name),
     R.cls ? hx('div', 'cnsx-cls', ...R.cls.map(t => hx('span', null, t))) : null, hx('p', 'cnsx-role', R.role),
     hx('div', 'cnsx-sec', hx('p', 'cnsx-sh', 'Myo today'), stat, d ? hx('p', 'cnsx-why', d.why) : null),
-    sec('Pathway', R.path, false, replay), sec('Motor and sensory role', R.ms), sec('Muscles', R.mus), sec('Recovery', R.rec), sec('In training', R.train), sec('Sport psychology', R.psych),
+    sec('Pathway', R.path, false), sec('Motor and sensory role', R.ms), sec('Muscles', R.mus), sec('Recovery', R.rec), sec('In training', R.train), sec('Sport psychology', R.psych),
     sec('Location and more', [R.loc, R.more].filter(Boolean).join(' '), false, R.note ? hx('p', 'cnsx-note', R.note) : null)].filter(Boolean));
   cnsxInset();
 }
@@ -383,8 +366,6 @@ function cnsxInset(){
 // refresh numbers when the day or data change; the view (zoom, pan, selection) stays as it was
 function cnsxUpdate(chipsOnly){
   if (!CNSX.el) return;
-  const C = NSX.ctx || nsCtx(), v = C.sc.overview, s = CNSX.el.querySelector('.cnsx-score');
-  s.className = 'cnsx-score t-' + cnsxTone(v); s.lastChild.textContent = v == null ? '—' : Math.round(v) + ' / 100';
   CNSX.el.querySelectorAll('.cnsx-chip').forEach(b => { const d = cnsxData(b.dataset.id); b.firstChild.className = d && d.v != null ? 't-' + cnsxTone(d.v) : ''; });
   if (!chipsOnly) cnsxCard();
 }
@@ -447,18 +428,38 @@ function cnsx3dOff(){
   cnsxFillTags(CNSX.tags, CNSX_SHAPES.order); cnsxLegend();
   cnsxLayout(); cnsxReset(false); cnsxCard();
 }
-// signal filters and replay (top of the stage), and the views and layers menu
+// Expanding one pathway isolates its static highlight. Closing restores all.
 function cnsxBodyControls(){
-  CNSX.sig = CNSX.sig || {motor: true, sensory: true, auto: true};
-  const v3 = CNSX.v3, sigBtn = (k, label) => { const b = hx('button', 'cnsx-sigb s-' + k, hx('i'), label); b.type = 'button'; b.dataset.sig = k; b.title = 'Show ' + label.toLowerCase() + ' signals'; return b; };
-  const again = hx('button', 'cnsx-btn cnsx-again'); again.type = 'button'; again.title = again.ariaLabel = 'Send a signal along the selected pathway'; again.setAttribute('aria-label', again.title); again.append(cnsxIcon(CNSX_ICONS.replay));
-  again.onclick = () => cnsxFire(CNSX.sel);
-  const bar = hx('div', 'cnsx-sig', sigBtn('motor', 'Motor'), sigBtn('sensory', 'Sensory'), sigBtn('auto', 'Autonomic'), hx('span', 'cnsx-sep'), again);
-  bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nerve signals');
-  bar.addEventListener('click', e => { const b = e.target.closest('[data-sig]'); if (!b) return; const k = b.dataset.sig; CNSX.sig[k] = !CNSX.sig[k]; v3.setSignal(k, CNSX.sig[k]); cnsxSigUI(); });
-  Object.entries(CNSX.sig).forEach(([k, on]) => v3.setSignal(k, on));
-  if (CNSX.sigBar) CNSX.sigBar.remove();
-  CNSX.sigBar = bar; CNSX.el.querySelector('.cnsx-controls').append(bar); cnsxSigUI();
+  const v3 = CNSX.v3;
+  const bar = hx('div','nerve-folds');
+  const signals = [
+    ['motor','Motor','Motor nerves carry instructions from the brain and spinal cord to your muscles.'],
+    ['sensory','Sensory','Sensory nerves carry information about touch, temperature and body position back to the brain and spinal cord.'],
+    ['auto','Autonomic','Autonomic nerves help regulate involuntary functions such as heart rate and digestion.']
+  ];
+  for (const [key,label,copy] of signals) {
+    const button = hx('button','nerve-toggle',label);
+    button.type = 'button';
+    button.dataset.sig = key;
+    button.setAttribute('aria-expanded','false');
+    const panel = hx('p','nerve-copy',copy);
+    panel.hidden = true;
+    panel.id = 'nerve-'+key;
+    button.setAttribute('aria-controls',panel.id);
+    button.onclick = () => {
+      const open = panel.hidden;
+      for (const btn of bar.querySelectorAll('button')) {
+        const active = open && btn === button;
+        btn.setAttribute('aria-expanded',String(active));
+        bar.querySelector('#nerve-'+btn.dataset.sig).hidden = !active;
+        v3.setSignal(btn.dataset.sig,!open || active);
+      }
+    };
+    bar.append(button,panel);
+  }
+  CNSX.sigBar?.remove();
+  CNSX.sigBar = bar;
+  CNSX.el.querySelector('.cnsx-controls').append(bar);
   const mi = (label, attrs) => { const b = hx('button', null, label); b.type = 'button'; Object.entries(attrs).forEach(([k, x]) => k.startsWith('data-') ? b.dataset[k.slice(5)] = x : b.setAttribute(k, x)); return b; };
   CNSX.views.replaceChildren(
     ...[['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side'], ['brain', 'Brain close-up'], ['spine', 'Spinal cord'], ['top', 'Top of the head']].map(([k, t]) => mi(t, {role: 'menuitem', 'data-view': k})),

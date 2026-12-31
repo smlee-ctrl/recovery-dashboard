@@ -271,7 +271,7 @@ function rxPerf(L, R){
   const hrvD = r && r.hrv != null && r.hrv30 ? 100 * (r.hrv / r.hrv30 - 1) : null, ss = dkSleepScore(d);
   const phys = rxCard('rx-dual', rxHead('Physical readiness', null, hx('span', 'rx-tag t-good', 'Measured')),
     hx('div', 'rx-dualbody', mbRing(S0.P, S0.P == null ? '—' : Math.round(S0.P) + '%', 'Physical', mbTone(S0.P), 148, 28),
-      rxRows([['HRV overnight', r && r.hrv != null ? r.hrv + ' ms' + (hrvD != null ? ' (' + signed(hrvD, '%') + ')' : '') : null], ['Sleep performance', ss != null ? Math.round(ss) + '%' + (n ? ' (' + hm(n.asleep) + ')' : '') : null], ['CNS readiness', C.sc.overview == null ? null : Math.round(C.sc.overview) + ' / 100']])));
+      rxRows([['HRV overnight', r && r.hrv != null ? r.hrv + ' ms' + (hrvD != null ? ' (' + signed(hrvD, '%') + ')' : '') : null], ['Sleep performance', ss != null ? Math.round(ss) + '%' + (n ? ' (' + hm(n.asleep) + ')' : '') : null]])));
   const ment = rxCard('rx-dual rx-mentalc', rxHead('Mental readiness', null, hx('span', 'rx-tag t-blue', 'Self-reported')),
     hx('div', 'rx-dualbody', mbRing(S0.M, S0.M == null ? '—' : rx5(S0.M) + '', '/ 5', 'b', 148, 28),
       rxRows([['Motivation', c ? c.motivation + ' / 5' : null], ['Focus', c ? c.focus + ' / 5' : null], ['Confidence', c ? c.confidence + ' / 5' : null]])));

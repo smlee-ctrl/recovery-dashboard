@@ -144,7 +144,7 @@ const TOUR = (() => {
     {id: 'co', view: 'coach', anim: ['wave', 'look'], nav: ['#dkSide [data-dk="co"]', '#coachFab'], target: '#coach', title: 'AI Coach',
       text: 'Ask me why your readiness moved or what to train today. I explain using the data you’ve added, and say when I’m not sure.'},
     {id: 'bye', view: 'overview', anim: ['cheer'], title: 'You’re all set!',
-      text: 'Have a look around. You can replay this tour anytime from You → Show me around.', next: 'Start exploring'},
+      text: 'You’re ready to explore your dashboard.', next: 'Start exploring'},
   ];
   const AREAS = STEPS.filter(s => s.nav).length;
   let root = null, i = 0, hole = {a: null, b: null}, raf = 0, lastFocus = null;
@@ -309,14 +309,8 @@ const TOUR = (() => {
 })();
 window.MyoTour = {start: () => TOUR.start()};
 
-/* ---------- You → Show me around, and Myo's look ---------- */
-function tourRow(){
-  const b = hx('button', 'my-btn mt-replay', 'Show me around'); b.type = 'button'; b.onclick = () => TOUR.start();
-  return b;
-}
-const mtDkYou = dkYou;
-dkYou = function(L, R){ mtDkYou(L, R); R.prepend(rxCard('mt-card', hx('div', null, hx('h3', 'rx-title', 'Tour with Myo'), hx('p', 'rx-sub', 'Pick Myo’s look, then let him walk you through the four areas again')), MyoSprite.picker(), tourRow())); };
-{ const after = $('youTheme') || $('youDemo'); if (after && !$('youTour')) {
-  const row = hx('div', 'glass dense you-row mt-row', hx('span', 'you-text', hx('b', null, 'Tour with Myo'), hx('span', null, 'Walk through the four areas again')), tourRow()); row.id = 'youTour';
+{
+  const after = $('youTheme') || $('youDemo');
+  if (after) {
   const pick = hx('div', 'glass dense you-row mt-row mt-looks', hx('span', 'you-text', hx('b', null, 'Myo’s look'), hx('span', null, 'Choose how Myo appears')), MyoSprite.picker()); pick.id = 'youLook';
-  after.after(row); row.after(pick); } }
+  after.after(pick); } }

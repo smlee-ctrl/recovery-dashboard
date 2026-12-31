@@ -144,10 +144,17 @@ function deskToolbar(title, sub, pill){
   bar.querySelector('h1').textContent = title; bar.querySelector('p').textContent = sub || ''; bar.querySelector('.dk-bdiv').hidden = !sub;
   const act = bar.querySelector('.dk-bact'); act.replaceChildren();
   if (pill) act.append(dkPill(pill[0], pill[1] || 'g', 'dk-tpill'));
-  const date = hx('div', 'dk-tpill dk-date'), i = DAYS.indexOf(S.sel);
-  const pv = dkBtn('dk-dnav', '‹', () => $('prev').click(), 'Previous day'), nx = dkBtn('dk-dnav', '›', () => $('next').click(), 'Next day');
-  pv.disabled = i <= 0; nx.disabled = i >= DAYS.length - 1;
-  date.append(pv, dkIco('calendar', 'dk-ico sm'), hx('span', null, S.sel ? dkDate(S.sel) : '—'), nx);
+  const date = hx('div', 'dk-tpill dk-date');
+  function select(d, selector='.mc-date-trigger') {
+    S.sel=d;
+    renderAll();
+    document.querySelector('.dk-date '+selector)?.focus({preventScroll:true});
+  }
+  const pv = dkBtn('dk-dnav','‹',()=>select(addDays(S.sel,-1),'.dk-dnav:first-child'),'Previous day');
+  const nx = dkBtn('dk-dnav','›',()=>select(addDays(S.sel,1),'.dk-dnav:last-child'),'Next day');
+  const open = dkBtn('mc-date-trigger',dkDate(S.sel),()=>openMyoCalendar(S.sel,select,false));
+  open.setAttribute('aria-haspopup','dialog');
+  date.append(pv,open,nx);
   const bell = dkBtn('dk-bell', null, () => openPage('notify'), 'Notifications'); bell.append(dkIco('bell'));
   act.append(date, bell);
 }
@@ -732,7 +739,6 @@ function dkYou(L, R){
     src('flag', 'Goals', goal ? goal.name : 'Add a goal', dkPill('Edit', null), () => openPage('goals')),
     src('lock', 'Privacy & your data', 'Download or delete what Myo stores', dkPill('Open', null), () => openPage('privacy')));
   L.append(prof, stats, goalCard, coach, hx('p', 'dk-label', 'Data sources'), sources);
-  const nt = $('tdNotes'); if (nt) L.append(nt);
   // right: devices
   const dev = (ico, name, on, sub, btn) => hx('div', 'dk-dev', hx('div', 'dk-devtop', dkSico(ico, on ? 'g' : null), hx('b', null, name), on ? dkPill(on, 'g') : btn), hx('p', null, sub));
   const conn = (label, fn) => dkBtn('dk-btn sm', label, fn);
