@@ -51,17 +51,17 @@ function nerveMaterial(base, shared, own){
         transformed += normal * max(0.0, uMinR * (1.0 + 0.5 * max(uEmph, 0.0)) * (-nsMv.z) * uPix - uR);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uT, uMotor, uSens, uAuto, uEmph, uSeed, uMode, uOff, uCordTop, uBurst, uBurstMax, uBurstOn, uAutoKind;
+        uniform float uMotor, uSens, uAuto, uEmph, uMode, uOff, uCordTop, uBurst, uBurstMax, uBurstOn, uAutoKind;
         uniform vec3 uKind, cMotor, cSens, cSymp, cPara, cBurst;
         varying vec2 vNsUv; varying float vNsY;
-        float nsWave(float x, float lam, float a0){ float a = fract(x / lam); return smoothstep(a0, .97, a) * (1.0 - smoothstep(.97, 1.0, a)); }`)
+      `)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float nsD = uMode < 0.5 ? vNsUv.x * ${ARC.toFixed(2)} : max(0.0, uCordTop - vNsY);
         float nsP = uMode < 0.5 ? uOff + nsD : nsD;
         float nsAmb = uEmph < 0.0 ? mix(.55, .08, -uEmph) : mix(.55, 1.15, uEmph);
-        float nsM = uMotor * uKind.x * nsWave(nsD - uT * .55 + uSeed, .38, .72);
-        float nsS = uSens * uKind.y * nsWave(-(nsD + uT * .47) + uSeed * 1.7, .46, .72);
-        float nsA = uAuto * uKind.z * nsWave(nsD - uT * .2 + uSeed, .26, .45);
+        float nsM = uMotor * uKind.x * .32;
+        float nsS = uSens * uKind.y * .32;
+        float nsA = uAuto * uKind.z * .32;
         float nsB = uBurstOn * exp(-pow((nsP - uBurst) / .05, 2.0)) * (uMode > 0.5 ? 1.0 - smoothstep(uBurstMax, uBurstMax + .04, nsP) : 1.0);
         vec3 nsC = (cMotor * nsM + cSens * nsS + mix(cSymp, cPara, uAutoKind) * nsA) * nsAmb + cBurst * nsB * 1.6;
         float nsK = clamp((nsM + nsS + nsA) * nsAmb + nsB * 1.6, 0.0, 1.0);
@@ -108,7 +108,7 @@ export async function mountNSBody(stage, o = {}){
   root.updateMatrixWorld(true);
 
   // ---------- sort the meshes and give each its material ----------
-  const shared = {uT: {value: 0}, uMotor: {value: 1}, uSens: {value: 1}, uAuto: {value: 1}, uPix: {value: .001}, uCordTop: {value: 1.55}, uBurst: {value: -9}, uBurstMax: {value: 9},
+  const shared = {uMotor: {value: 1}, uSens: {value: 1}, uAuto: {value: 1}, uPix: {value: .001}, uCordTop: {value: 1.55}, uBurst: {value: -9}, uBurstMax: {value: 9},
     cMotor: {value: COL.motor}, cSens: {value: COL.sensory}, cSymp: {value: COL.symp}, cPara: {value: COL.para}, cBurst: {value: COL.motor.clone()}};
   const items = {}, pickMeshes = [], nerves = [], muscles = [], cords = [];
   let skin = null, roots = null;
@@ -121,7 +121,7 @@ export async function mountNSBody(stage, o = {}){
       const isCord = id.startsWith('cord_'), tone = isCord ? TONE.cord : id === 'cerebellum' ? TONE.cerebellum : id === 'brainstem' ? TONE.brainstem : TONE.cortex;
       const base = new THREE.Color(tone);
       if (isCord) {
-        m.material = nerveMaterial(base, shared, {uEmph: {value: 0}, uSeed: {value: 0}, uMode: {value: 1}, uOff: {value: 0}, uBurstOn: {value: 1}, uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: 0}, uR: {value: .01}});
+        m.material = nerveMaterial(base, shared, {uEmph: {value: 0}, uMode: {value: 1}, uOff: {value: 0}, uBurstOn: {value: 1}, uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: 0}, uR: {value: .01}});
         m.material.roughness = .5; cords.push(m);
       } else {
         m.material = new THREE.MeshPhysicalMaterial({color: base.clone(), roughness: .6, metalness: 0, sheen: .3, sheenRoughness: .45, sheenColor: new THREE.Color('#ffffff'),
@@ -132,12 +132,12 @@ export async function mountNSBody(stage, o = {}){
     }
     if (kind === 'root') {
       const base = new THREE.Color(TONE.roots);
-      m.material = nerveMaterial(base, shared, {uEmph: {value: 0}, uSeed: {value: .2}, uMode: {value: 1}, uOff: {value: 0}, uBurstOn: {value: 1}, uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: .55}, uR: {value: .0009}});
+      m.material = nerveMaterial(base, shared, {uEmph: {value: 0}, uMode: {value: 1}, uOff: {value: 0}, uBurstOn: {value: 1}, uKind: {value: new THREE.Vector3(1, 1, 0)}, uAutoKind: {value: 0}, uMinR: {value: .55}, uR: {value: .0009}});
       roots = m; items.roots = {id: 'roots', kind: 'roots', mesh: m, base, pick: null}; pickMeshes.push(m); return;
     }
     if (kind === 'nerve') {
       const c = CARRIES[id] || [1, 1, 0], base = new THREE.Color(id === 'sympathetic' ? TONE.auto : id === 'vagus' ? TONE.vagus : id === 'cranial' ? TONE.cranial : TONE.nerve);
-      const own = {uEmph: {value: 0}, uSeed: {value: (id.length * .137) % 1}, uMode: {value: 0}, uOff: {value: 0}, uBurstOn: {value: 0},
+      const own = {uEmph: {value: 0}, uMode: {value: 0}, uOff: {value: 0}, uBurstOn: {value: 0},
         uKind: {value: new THREE.Vector3(...c)}, uAutoKind: {value: AUTO_KIND[id] || 0}, uMinR: {value: .7}, uR: {value: id === 'cranial' ? .0008 : .00125}};
       m.material = nerveMaterial(base, shared, own);
       const it = {id, kind: 'nerve', mesh: m, base, pick: id, arcMax: ud.arc_max || .5, u: own};
@@ -212,8 +212,8 @@ export async function mountNSBody(stage, o = {}){
     if (clampD.lengthSq() > 0) { controls.target.add(clampD); camera.position.add(clampD); }
     dirty = true;
   });
-  controls.addEventListener('start', () => { tw = null; idleAt = Infinity; stage.classList.add('grabbing'); o.onInteract && o.onInteract(); wake(); });
-  controls.addEventListener('end', () => { idleAt = performance.now(); stage.classList.remove('grabbing'); });
+  controls.addEventListener('start', () => { tw = null; stage.classList.add('grabbing'); o.onInteract && o.onInteract(); wake(); });
+  controls.addEventListener('end', () => { stage.classList.remove('grabbing'); });
 
   // ---------- camera moves ----------
   let tw = null;
@@ -283,9 +283,9 @@ export async function mountNSBody(stage, o = {}){
     return moving;
   }
 
-  // ---------- signals: always-on pulses, and one replayed signal along a pathway ----------
+  // ---------- signals: static filters and one replayed signal along a pathway ----------
   const sig = {motor: true, sensory: true, auto: true}, sigV = {motor: 1, sensory: 1, auto: 1};
-  let playing = !reduced, sigT = 0, burst = null;   // burst: {kind, s0, s1, t, dur, path:Set, flash:{id:[at,col]}}
+  let burst = null;   // burst: {kind, s0, s1, t, dur, path:Set, flash:{id:[at,col]}}
   const fc = new THREE.Color();
   function flashOf(id){
     if (!burst || !burst.flash[id]) return BLACK;
@@ -316,7 +316,6 @@ export async function mountNSBody(stage, o = {}){
       if (!near(cur, want)) { sigV[k] = reduced ? want : cur + (want - cur) * (1 - Math.exp(-dt * 8)); busy = true; } else sigV[k] = want;
     }
     shared.uMotor.value = sigV.motor; shared.uSens.value = sigV.sensory; shared.uAuto.value = sigV.auto;
-    if (playing) { sigT += dt; shared.uT.value = sigT; busy = true; }
     if (burst) {
       burst.t += dt;
       const u = Math.min(1, burst.t / burst.dur); burst.s = burst.s0 + (burst.s1 - burst.s0) * u;
@@ -424,8 +423,8 @@ export async function mountNSBody(stage, o = {}){
     shared.uPix.value = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (H * camera.zoom);
   }
 
-  // ---------- loop: draws while something moves; the pulses keep it running only while on screen ----------
-  let running = true, visible = true, raf = 0, last = performance.now(), idleAt = performance.now(), sway = 0, started = false;
+  // ---------- loop: draws while something moves; idle frames need no redraw ----------
+  let running = true, visible = true, raf = 0, last = performance.now(), started = false;
   function wake(){ if (!raf && running && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
   function tick(now){
     raf = 0; const dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -434,14 +433,11 @@ export async function mountNSBody(stage, o = {}){
     else if (controls.update()) busy = moved = true;
     if (Math.abs(insetCur - inset) > .5) { insetCur += (inset - insetCur) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); applyInset(); camera.updateProjectionMatrix(); dirty = busy = moved = true; }
     else if (insetCur !== inset) { insetCur = inset; applyInset(); camera.updateProjectionMatrix(); dirty = moved = true; }
-    const want = !reduced && !sel && !tw && playing && now - idleAt > 6000 ? 1 : 0;
-    sway += (want - sway) * (1 - Math.exp(-dt * (want ? .5 : 3)));
-    if (Math.abs(sway) > .002 || group.rotation.y !== 0) { group.rotation.y = Math.sin(now / 1000 * .25) * .12 * sway; group.updateMatrixWorld(true); dirty = busy = moved = true; }
     if (stepSignals(dt)) dirty = busy = true;
     if (stepColors(dt)) dirty = busy = true;
-    if (dirty) { renderer.render(scene, camera); if (moved || ++labelTick % 12 === 0 || !(busy || want)) placeAnchors(); report(); dirty = false; }
+    if (dirty) { renderer.render(scene, camera); if (moved || ++labelTick % 12 === 0 || !busy) placeAnchors(); report(); dirty = false; }
     if (fading) { fading = false; o.onReady && o.onReady(); }
-    if (busy || want) wake();
+    if (busy) wake();
   }
   let labelTick = 0;
   const io = new IntersectionObserver(es => { visible = es.some(e => e.isIntersecting); if (visible) { dirty = true; wake(); } }); io.observe(stage);
@@ -453,7 +449,7 @@ export async function mountNSBody(stage, o = {}){
   const api = {
     canvas, ids: Object.keys(anchors),
     setHover(id){ if (hover !== id) { hover = id; wake(); } },
-    setSelected(id, related){ sel = id; rel = new Set(related || []); idleAt = id ? Infinity : performance.now(); wake(); },
+    setSelected(id, related){ sel = id; rel = new Set(related || []); wake(); },
     focus(id){
       if (id === 'brain') return flyTo(brainAt, [.9, .2, .5], brainFit, 950);
       if (BRAIN_VIEW[id] && items[id]) {   // a close-up of the brain, turned to the region and centred a little towards it
@@ -478,8 +474,6 @@ export async function mountNSBody(stage, o = {}){
     setInset(px){ if (inset !== px) { inset = px; wake(); } },
     setLayer(name, on){ if (name in layers) { layers[name] = !!on; dirty = true; wake(); } },
     setSignal(kind, on){ if (kind in sig) { sig[kind] = !!on; wake(); } },
-    setPlaying(on){ playing = !!on; idleAt = performance.now(); wake(); },
-    get playing(){ return playing; },
     fire,
     dispose(){
       running = false; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); controls.dispose(); document.removeEventListener('visibilitychange', onVis);
